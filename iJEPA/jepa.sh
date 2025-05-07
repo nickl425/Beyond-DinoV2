@@ -11,7 +11,7 @@ source ~/.bashrc
 micromamba activate dinov2_2
 
 DATA_PATH="LMDBDataset:split=ALL:root=/home/hk-project-p0021769/hgf_grc7525/workspace/hkfswork/hgf_grc7525-nick/plankton/:extra=*"
-OUTPUT_DIR="/home/hk-project-p0021769/hgf_grc7525/repo/iJEPA/output/"
+OUTPUT_DIR="/home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/output/"
 BATCH_SIZE=32
 EPOCHS=400
 N_NODES=1
@@ -26,5 +26,5 @@ torchrun \
     --rdzv_backend=c10d \
     --rdzv_endpoint=localhost:0 \
     --standalone \
-    /home/hk-project-p0021769/hgf_grc7525/repo/iJEPA/main_distributed.py \
-    --fname /home/hk-project-p0021769/hgf_grc7525/repo/iJEPA/configs/in1k_vith14_ep300.yaml
+    /home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/main_distributed.py \
+    --fname /home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/configs/in1k_vith14_ep300.yaml
