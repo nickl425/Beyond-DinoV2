@@ -22,7 +22,7 @@ import torch.nn.functional as F
 
 from pathlib import Path
 from PIL import Image
-from torchvision import datasets, transforms
+from torchvision import transforms
 from torchvision import models as torchvision_models
 from tensorboardX import SummaryWriter
 from models.head import iBOTHead
@@ -317,7 +317,7 @@ def train_ibot(args):
     momentum_schedule = utils.cosine_scheduler(args.momentum_teacher, 1,
                                             args.epochs, len(data_loader))
                   
-    print(f"Loss, optimizer and schedulers ready.")
+    print("Loss, optimizer and schedulers ready.")
 
     # ============ optionally resume training ... ============
     to_restore = {"epoch": 0}

@@ -1,7 +1,6 @@
 import os
 import torch
 
-from simclr import SimCLR
 from simclr.modules import LARS
 
 

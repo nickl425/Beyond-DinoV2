@@ -40,7 +40,6 @@ from src.helper import (
     init_model,
     init_opt)
 from src.transforms import make_transforms
-from src.memory_tracker import MemoryTracker, memory_tracked
 
 # --
 log_timings = True

@@ -18,7 +18,6 @@ import torch.backends.cudnn as cudnn
 import json
 import os
 import evaluation.classification_layer_decay.utils as utils
-import evaluation.classification_layer_decay.modeling_finetune
 
 from pathlib import Path
 from torchvision import datasets, transforms
@@ -206,10 +205,9 @@ def get_args():
     if known_args.enable_deepspeed:
         try:
             import deepspeed
-            from deepspeed import DeepSpeedConfig
             parser = deepspeed.add_config_arguments(parser)
             ds_init = deepspeed.initialize
-        except:
+        except ImportError:
             print("Please 'pip install deepspeed==0.4.0'")
             exit(0)
     else:

@@ -3,7 +3,7 @@ import gc
 import torch
 import psutil
 import functools
-from typing import Dict, Any, Optional, Callable
+from typing import Dict, Any
 from contextlib import contextmanager
 
 class MemoryTracker:

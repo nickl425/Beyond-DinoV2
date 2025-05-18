@@ -2,7 +2,6 @@ import os
 import argparse
 import torch
 import torchvision
-import torchvision.transforms as transforms
 import numpy as np
 
 from simclr import SimCLR

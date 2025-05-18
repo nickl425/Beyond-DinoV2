@@ -238,7 +238,7 @@ class CarsDataset(ImageFolder):
         self.loader = loader
         self.target_transform = target_transform
         data = scio.loadmat(os.path.join(root, \
-            f'cars_annos.mat'))['annotations'][0].tolist()
+            'cars_annos.mat'))['annotations'][0].tolist()
         data = [elem for elem in data if elem[-1].item() == int(not train)]
 
         targeter = {}
@@ -263,8 +263,8 @@ class FlwrsDataset(ImageFolder):
         self.target_transform = target_transform
         
         data = np.array(sorted(os.listdir(os.path.join(root, 'jpg'))))
-        labels = scio.loadmat(os.path.join(root, f'imagelabels.mat'))['labels'][0]
-        ids = scio.loadmat(os.path.join(root, f'setid.mat'))        
+        labels = scio.loadmat(os.path.join(root, 'imagelabels.mat'))['labels'][0]
+        ids = scio.loadmat(os.path.join(root, 'setid.mat'))        
         ids = np.concatenate((ids['trnid'], ids['valid']), axis=1)[0] if train else ids['tstid'][0]
         
         labels -= 1

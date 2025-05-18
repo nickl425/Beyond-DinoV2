@@ -1,14 +1,12 @@
 import math
 import random
-from typing import Optional, Sequence, Tuple, List
+from typing import Optional, Sequence, Tuple
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torchvision.transforms import InterpolationMode
 from torchvision.transforms.functional import resized_crop, get_dimensions
 from torchvision.transforms import RandomResizedCrop
-
-import matplotlib.pyplot as plt
 import warnings
 
 

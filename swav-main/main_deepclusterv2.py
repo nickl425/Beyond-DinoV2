@@ -24,7 +24,6 @@ from apex.parallel.LARC import LARC
 from scipy.sparse import csr_matrix
 
 from src.utils import (
-    bool_flag,
     initialize_exp,
     restart_from_checkpoint,
     fix_random_seeds,

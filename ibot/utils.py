@@ -20,9 +20,8 @@ import subprocess
 import numpy as np
 import torch
 import torch.distributed as dist
-
+import warnings
 from collections import defaultdict, deque
-from pathlib import Path
 from torch import nn
 from PIL import ImageFilter, ImageOps, Image, ImageDraw
 
@@ -231,7 +230,9 @@ def bool_flag(s):
     elif s.lower() in TRUTHY_STRINGS:
         return True
     else:
-        raise argparse.ArgumentTypeError("invalid value for a boolean flag")
+        raise AssertionError("Boolean flag should be one of: {} or {}".format(
+            ", ".join(FALSY_STRINGS), ", ".join(TRUTHY_STRINGS)
+        ))
 
 
 def fix_random_seeds(seed=31):
@@ -570,7 +571,7 @@ def _no_grad_trunc_normal_(tensor, mean, std, a, b):
 
 
 def trunc_normal_(tensor, mean=0., std=1., a=-2., b=2.):
-    # type: (Tensor, float, float, float, float) -> Tensor
+    # type: (tensors, float, float, float, float) -> tensors
     return _no_grad_trunc_normal_(tensor, mean, std, a, b)
 
 
@@ -853,15 +854,15 @@ def compute_map(ranks, gnd, kappas=[]):
 
         try:
             qgndj = np.array(gnd[i]['junk'])
-        except:
+        except KeyError:
             qgndj = np.empty(0)
 
         # sorted positions of positive and junk images (0 based)
         pos  = np.arange(ranks.shape[0])[np.in1d(ranks[:,i], qgnd)]
         junk = np.arange(ranks.shape[0])[np.in1d(ranks[:,i], qgndj)]
 
-        k = 0;
-        ij = 0;
+        k = 0
+        ij = 0
         if len(junk):
             # decrease positions of positives based on the number of
             # junk images appearing before them
@@ -881,7 +882,7 @@ def compute_map(ranks, gnd, kappas=[]):
         # compute precision @ k
         pos += 1 # get it to 1-based
         for j in np.arange(len(kappas)):
-            kq = min(max(pos), kappas[j]); 
+            kq = min(max(pos), kappas[j]) 
             prs[i, j] = (pos <= kq).sum() / kq
         pr = pr + prs[i, :]
 

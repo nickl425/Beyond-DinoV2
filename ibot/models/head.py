@@ -55,8 +55,10 @@ class CustomSequential(nn.Sequential):
         for module in self:
             dim = len(input.shape)
             if isinstance(module, self.bn_types) and dim > 2:
-                perm = list(range(dim - 1)); perm.insert(1, dim - 1)
-                inv_perm = list(range(dim)) + [1]; inv_perm.pop(1)
+                perm = list(range(dim - 1))
+                perm.insert(1, dim - 1)
+                inv_perm = list(range(dim)) + [1]
+                inv_perm.pop(1)
                 input = module(input.permute(*perm)).permute(*inv_perm)
             else:
                 input = module(input)

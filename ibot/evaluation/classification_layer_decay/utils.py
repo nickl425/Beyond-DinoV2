@@ -514,4 +514,4 @@ def bool_flag(s):
     elif s.lower() in TRUTHY_STRINGS:
         return True
     else:
-        raise argparse.ArgumentTypeError("invalid value for a boolean flag")
+        raise TypeError("invalid value for a boolean flag in argparse")

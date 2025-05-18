@@ -34,7 +34,8 @@ def eval_knn(args):
             test_features = torch.load(os.path.join(args.load_features, "testfeat.pth"))
             train_labels = torch.load(os.path.join(args.load_features, "trainlabels.pth"))
             test_labels = torch.load(os.path.join(args.load_features, "testlabels.pth"))
-        except:
+        except Exception as e:
+            print("Error loading features, please check the path and try again.")
             train_features, test_features, train_labels, test_labels = extract_feature_pipeline(args)
     else:
         # need to extract features !

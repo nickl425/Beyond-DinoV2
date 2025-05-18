@@ -2,15 +2,13 @@ import argparse
 import torch
 import torchvision
 from torch.utils.data import DataLoader
-import pytorch_lightning as pl
 from pytorch_lightning import Trainer, LightningModule
-
+from simclr.modules import LARS
 
 # SimCLR
 from simclr import SimCLR
 from simclr.modules import NT_Xent, get_resnet
 from simclr.modules.transformations import TransformsSimCLR
-from simclr.modules.sync_batchnorm import convert_model
 
 from utils import yaml_config_hook
 

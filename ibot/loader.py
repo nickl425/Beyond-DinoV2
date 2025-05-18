@@ -58,7 +58,7 @@ class ImageFolderMask(ImageFolder):
         for img in output[0]:
             try:
                 H, W = img.shape[1] // self.psz, img.shape[2] // self.psz
-            except:
+            except Exception as e:
                 # skip non-image
                 continue
             
