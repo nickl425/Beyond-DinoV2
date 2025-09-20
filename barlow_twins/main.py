@@ -49,8 +49,6 @@ parser.add_argument('--local_rank', type=int, default=0,
 
 def main():
     args = parser.parse_args()
-
-    # overwrite with torchrun env vars:
     args.local_rank = int(os.environ.get('LOCAL_RANK', args.local_rank))
     args.gpu = args.local_rank
     args.rank = int(os.environ.get('RANK', 0))
