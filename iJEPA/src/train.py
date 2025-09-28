@@ -41,6 +41,7 @@ from src.helper import (
     init_opt)
 from src.transforms import make_transforms
 
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap
 # --
 log_timings = True
 log_freq = 10
@@ -184,21 +185,47 @@ def main(args, resume_preempt=False):
         color_jitter=color_jitter)
 
     # -- init data-loaders/samplers
-    _, unsupervised_loader, unsupervised_sampler = make_imagenet1k(
-            transform=transform,
-            batch_size=batch_size,
-            collator=mask_collator,
-            pin_mem=pin_mem,
-            training=True,
-            num_workers=num_workers,
-            world_size=world_size,
-            rank=rank,
-            root_path=root_path,
-            image_folder=image_folder,
-            copy_data=copy_data,
-            drop_last=True)
-    ipe = len(unsupervised_loader)
-    print('Rank %d: ipe = %d' % (rank, ipe))
+    # #_, unsupervised_loader, unsupervised_sampler = make_imagenet1k(
+    #         transform=transform,
+    #         batch_size=batch_size,
+    #         collator=mask_collator,
+    #         pin_mem=pin_mem,
+    #         training=True,
+    #         num_workers=num_workers,
+    #         world_size=world_size,
+    #         rank=rank,
+    #         root_path=root_path,
+    #         image_folder=image_folder,
+    #         copy_data=copy_data,
+    #         drop_last=True)
+    # ipe = len(unsupervised_loader)
+    # print('Rank %d: ipe = %d' % (rank, ipe))
+
+
+    lmdb_files = []
+
+    if lmdb_files_path is not None:
+        with open(lmdb_files_path, "r") as f:
+            lmdb_files = [Path(line.strip()) for line in f.readlines()]
+    else:
+        lmdb_files = get_lmdb_files_from_str(
+            dataset_str, blacklisted_lmdbs=blacklisted_lmdbs
+        )
+
+
+    print(lmdb_files)
+
+    dataset = AqQuaDatasetMap(
+        lmdb_files=lmdb_files,
+        transform=transform,
+        return_img_key=True,
+    )
+
+    _, unsupervised_loader, unsupervised_sampler = make_aqqua_dataloader(
+
+    )
+
+    
     # -- init optimizer and scheduler
     optimizer, scaler, scheduler, wd_scheduler = init_opt(
         encoder=encoder,

@@ -1,17 +1,17 @@
-#!/bin/sh
-#SBATCH --gres=gpu:2
+#!/bin/bash
+#SBATCH --account=hai_aqqua
 #SBATCH --nodes=1
-#SBATCH --cpus-per-gpu=19
-#SBATCH -e /home/hk-project-p0021769/hgf_grc7525/repo/iJEPA/output/log_%j.err
-#SBATCH --output /home/hk-project-p0021769/hgf_grc7525/repo/iJEPA/output/log_%j.out
-#SBATCH --time 00:10:00
-#SBATCH --partition=accelerated-h100
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=48
+#SBATCH --gres=gpu:4
+#SBATCH --output=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/iJEPA/logs/log_%j.out
+#SBATCH --error=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/iJEPA/logs/log_%j.err
+#SBATCH --time=02:00:00
+#SBATCH --partition=booster
 
-source ~/.bashrc
-micromamba activate dinov2_2
+source .ven/bin/activate
 
-DATA_PATH="LMDBDataset:split=ALL:root=/home/hk-project-p0021769/hgf_grc7525/workspace/hkfswork/hgf_grc7525-nick/plankton/:extra=*"
-OUTPUT_DIR="/home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/output/"
+DATA_PATH="/p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV/"
 BATCH_SIZE=32
 EPOCHS=400
 N_NODES=1
@@ -26,5 +26,5 @@ torchrun \
     --rdzv_backend=c10d \
     --rdzv_endpoint=localhost:0 \
     --standalone \
-    /home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/main_distributed.py \
-    --fname /home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/configs/in1k_vith14_ep300.yaml
+    /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/iJEPA/main_distributed.py \
+    --fname /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/iJEPA/configs/in1k_vith14_ep300.yaml
