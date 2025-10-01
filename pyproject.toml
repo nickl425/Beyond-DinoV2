@@ -14,5 +14,7 @@ dependencies = [
     "matplotlib>=3.10.6",
     "numpy>=2.3.3",
     "pandas>=2.3.2",
+    "pyyaml>=6.0.3",
     "torch>=2.8.0",
+    "torchvision>=0.23.0",
 ]

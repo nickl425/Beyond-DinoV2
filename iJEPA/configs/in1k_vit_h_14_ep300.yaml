@@ -1,19 +1,19 @@
 data:
-  batch_size: 128
+  batch_size: 2
   color_jitter_strength: 0.0
   crop_scale:
   - 0.3
   - 1.0
   crop_size: 224
-  image_folder: /home/hk-project-p0021769/hgf_grc7525/datasets/imagenet-mini/
-  num_workers: 10
+  image_folder: /home/nick/Documents/data/data/mvco_TV/
+  num_workers: 1
   pin_mem: true
-  root_path: /home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/
+  root_path: /home/nick/Documents/Beyond-DinoV2
   use_color_distortion: false
   use_gaussian_blur: false
   use_horizontal_flip: false
 logging:
-  folder: /home/hk-project-p0021769/hgf_grc7525/repo/Beyond-DinoV2/iJEPA/output/
+  folder: iJEPA/output/
   write_tag: jepa
 mask:
   allow_overlap: false
@@ -36,7 +36,7 @@ meta:
   model_name: vit_huge
   pred_depth: 12
   pred_emb_dim: 384
-  read_checkpoint: /home/hk-project-p0021769/hgf_grc7525/checkpoints/iJEPA/IN1K-vit.h.14-300e.pth.tar
+  read_checkpoint: /home/nick/Documents/Beyond-DinoV2/iJEPA/checkpoints/IN1K-vit.h.14-300e.pth.tar
   use_bfloat16: true
 optimization:
   ema:

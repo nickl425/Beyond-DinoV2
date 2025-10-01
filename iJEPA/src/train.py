@@ -41,7 +41,10 @@ from src.helper import (
     init_opt)
 from src.transforms import make_transforms
 
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
+
+from pathlib import Path
+
 # --
 log_timings = True
 log_freq = 10
@@ -202,28 +205,53 @@ def main(args, resume_preempt=False):
     # print('Rank %d: ipe = %d' % (rank, ipe))
 
 
-    lmdb_files = []
+    print("image_folder", image_folder)
 
-    if lmdb_files_path is not None:
-        with open(lmdb_files_path, "r") as f:
-            lmdb_files = [Path(line.strip()) for line in f.readlines()]
-    else:
-        lmdb_files = get_lmdb_files_from_str(
-            dataset_str, blacklisted_lmdbs=blacklisted_lmdbs
-        )
+    lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
 
-
-    print(lmdb_files)
+    print("lmdb_files", lmdb_files)
 
     dataset = AqQuaDatasetMap(
         lmdb_files=lmdb_files,
         transform=transform,
-        return_img_key=True,
+        read_multiple=1,
     )
 
-    _, unsupervised_loader, unsupervised_sampler = make_aqqua_dataloader(
-
+    sampler = AqQuaSampler.make_sampler(
+        sampler_type="sequential",
+        dataset=dataset,
+        path_index_files=None,
+        read_multiple=1,
+        advance=0,
     )
+
+    unsupervised_loader = make_aqqua_dataloader(
+        dataset=dataset,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        sampler_type="sequential", 
+        sampler_advance=0,
+        read_multiple=10,
+        collate_fn=mask_collator,
+        persistent_workers=(num_workers > 0),
+    )
+
+
+    ipe = len(dataset) // (batch_size * world_size)
+    print(f'Rank {rank}: ipe = {ipe}')
+
+    # For compatibility, create a sampler object with set_epoch method
+    class SamplerWrapper:
+        def __init__(self, sampler):
+            self._sampler = sampler
+        
+        def set_epoch(self, epoch):
+            # AqQua samplers don't need epoch-based shuffling
+            # as they sample sequentially or from pre-computed indices
+            pass
+
+    unsupervised_sampler = SamplerWrapper(sampler)
+
 
     
     # -- init optimizer and scheduler
