@@ -8,16 +8,18 @@
 import os
 
 # -- FOR DISTRIBUTED TRAINING ENSURE ONLY 1 DEVICE VISIBLE PER PROCESS
-
+import os
 import copy
 import logging
 import sys
 import yaml
+from pathlib import Path
 
 import numpy as np
 
 import torch
-import torch.multiprocessing as mp
+import torch.distributed as dist
+
 import torch.nn.functional as F
 from torch.nn.parallel import DistributedDataParallel
 
@@ -74,13 +76,6 @@ def main(args, resume_preempt=False):
     copy_data = args['meta']['copy_data']
     pred_depth = args['meta']['pred_depth']
     pred_emb_dim = args['meta']['pred_emb_dim']
-    if not torch.cuda.is_available():
-        device = torch.device('cpu')
-    else:
-        local_rank = int(os.environ.get("LOCAL_RANK", 0))
-        device = torch.device("cuda", local_rank)
-        torch.cuda.set_device(device)
-        
 
     # -- DATA
     use_gaussian_blur = args['data']['use_gaussian_blur']
@@ -128,18 +123,28 @@ def main(args, resume_preempt=False):
         yaml.dump(args, f)
     # ----------------------------------------------------------------------- #
 
-    try:
-        mp.set_start_method('spawn')
-    except Exception:
-        pass
 
-    # -- init torch distributed backend
-    world_size, rank = init_distributed()
-    print('Rank %d: world_size = %d' % (rank, world_size))
+    rank = int(os.environ.get("RANK", 0))
+    world_size = int(os.environ.get("WORLD_SIZE", 1))
+    local_rank = int(os.environ.get("LOCAL_RANK", 0))
+
+    # set device
+    if not torch.cuda.is_available():
+        device = torch.device('cpu')
+    else:
+        torch.cuda.set_device(local_rank)
+        device = torch.device("cuda", local_rank)
+
+    # init process group using env:// (matches torchrun)
+    dist.init_process_group(backend="nccl", init_method="env://")
+    print(f"Rank {rank}: Initialized distributed: world_size={world_size}, local_rank={local_rank}")
     logger.info(f'Initialized (rank/world-size) {rank}/{world_size}')
     if rank > 0:
         logger.setLevel(logging.ERROR)
 
+    # set seeds with rank to get different shuffling per process
+    np.random.seed(_GLOBAL_SEED + rank)
+    torch.manual_seed(_GLOBAL_SEED + rank)
     # -- log/checkpointing paths
     log_file = os.path.join(folder, f'{tag}_r{rank}.csv')
     save_path = os.path.join(folder, f'{tag}' + '-ep{epoch}.pth.tar')
@@ -164,7 +169,8 @@ def main(args, resume_preempt=False):
         crop_size=crop_size,
         pred_depth=pred_depth,
         pred_emb_dim=pred_emb_dim,
-        model_name=model_name)
+        model_name=model_name,
+        grayscale=True)
     target_encoder = copy.deepcopy(encoder)
 
     # -- make data transforms
@@ -187,28 +193,8 @@ def main(args, resume_preempt=False):
         color_distortion=use_color_distortion,
         color_jitter=color_jitter)
 
-    # -- init data-loaders/samplers
-    # #_, unsupervised_loader, unsupervised_sampler = make_imagenet1k(
-    #         transform=transform,
-    #         batch_size=batch_size,
-    #         collator=mask_collator,
-    #         pin_mem=pin_mem,
-    #         training=True,
-    #         num_workers=num_workers,
-    #         world_size=world_size,
-    #         rank=rank,
-    #         root_path=root_path,
-    #         image_folder=image_folder,
-    #         copy_data=copy_data,
-    #         drop_last=True)
-    # ipe = len(unsupervised_loader)
-    # print('Rank %d: ipe = %d' % (rank, ipe))
-
-
     print("image_folder", image_folder)
-
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
-
     print("lmdb_files", lmdb_files)
 
     dataset = AqQuaDatasetMap(
@@ -216,40 +202,21 @@ def main(args, resume_preempt=False):
         transform=transform,
         read_multiple=1,
     )
-
-    sampler = AqQuaSampler.make_sampler(
-        sampler_type="sequential",
-        dataset=dataset,
-        path_index_files=None,
-        read_multiple=1,
-        advance=0,
-    )
+    print("batch_size", batch_size)
 
     unsupervised_loader = make_aqqua_dataloader(
         dataset=dataset,
         batch_size=batch_size,
         num_workers=num_workers,
-        sampler_type="sequential", 
-        sampler_advance=0,
+        sampler_type="sequential",
         read_multiple=10,
         collate_fn=mask_collator,
         persistent_workers=(num_workers > 0),
     )
+    
 
-
-    ipe = len(dataset) // (batch_size * world_size)
+    ipe = len(unsupervised_loader) 
     print(f'Rank {rank}: ipe = {ipe}')
-
-    class SamplerWrapper:
-        def __init__(self, sampler):
-            self._sampler = sampler
-        
-        def set_epoch(self, epoch):
-            # AqQua sampler doesnt need epoch-based shuffling
-            pass
-
-    unsupervised_sampler = SamplerWrapper(sampler)
-
 
     
     # -- init optimizer and scheduler
@@ -318,7 +285,7 @@ def main(args, resume_preempt=False):
         logger.info('Epoch %d' % (epoch + 1))
 
         # -- update distributed-data-loader epoch
-        unsupervised_sampler.set_epoch(epoch)
+        #unsupervised_sampler.set_epoch(epoch)
 
         loss_meter = AverageMeter()
         maskA_meter = AverageMeter()

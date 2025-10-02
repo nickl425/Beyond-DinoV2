@@ -23,7 +23,7 @@ def make_transforms(
     horizontal_flip=False,
     color_distortion=False,
     gaussian_blur=False,
-    normalization=((0.485, 0.456, 0.406),
+    normalization=((0.456, 0.456, 0.456),
                    (0.229, 0.224, 0.225))
 ):
     logger.info('making imagenet data transforms')
@@ -39,15 +39,17 @@ def make_transforms(
         return color_distort
 
     transform_list = []
+    transform_list += [transforms.ToPILImage()]
     transform_list += [transforms.RandomResizedCrop(crop_size, scale=crop_scale)]
     if horizontal_flip:
         transform_list += [transforms.RandomHorizontalFlip()]
-    if color_distortion:
-        transform_list += [get_color_distortion(s=color_jitter)]
+    # if color_distortion:
+    #     transform_list += [get_color_distortion(s=color_jitter)]
     if gaussian_blur:
         transform_list += [GaussianBlur(p=0.5)]
+    transform_list += [transforms.Grayscale(num_output_channels=1)]
     transform_list += [transforms.ToTensor()]
-    transform_list += [transforms.Normalize(normalization[0], normalization[1])]
+    transform_list += [transforms.Normalize(0.456, 0.224)]
 
     transform = transforms.Compose(transform_list)
     return transform

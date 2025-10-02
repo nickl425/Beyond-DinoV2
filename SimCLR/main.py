@@ -7,7 +7,6 @@ import argparse
 
 # distributed training
 import torch.distributed as dist
-import torch.multiprocessing as mp
 from torch.nn.parallel import DataParallel
 from torch.nn.parallel import DistributedDataParallel as DDP
 from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
@@ -28,11 +27,14 @@ from utils import yaml_config_hook
 def train(args, train_loader, model, criterion, optimizer, writer):
     loss_epoch = 0
 
+    # Check if this process is the "main" process for logging/printing
+    is_main_process = dist.get_rank() == 0 if dist.is_initialized() else True
 
     for step, (x_i, x_j) in enumerate(train_loader):
         optimizer.zero_grad()
-        x_i = x_i.cuda(non_blocking=True)
-        x_j = x_j.cuda(non_blocking=True)
+        # Use args.device for cuda or local gpu index
+        x_i = x_i.to(args.device, non_blocking=True)
+        x_j = x_j.to(args.device, non_blocking=True)
 
         # positive pair, with encoding
         h_i, h_j, z_i, z_j = model(x_i, x_j)
@@ -42,62 +44,43 @@ def train(args, train_loader, model, criterion, optimizer, writer):
 
         optimizer.step()
 
+        # All-reduce the loss in DDP for correct epoch loss calculation
         if dist.is_available() and dist.is_initialized():
-            loss = loss.data.clone()
-            dist.all_reduce(loss.div_(dist.get_world_size()))
+            # NOTE: dist.all_reduce performs an in-place operation and requires the tensor to be on the GPU for NCCL backend
+            loss_tensor = loss.data.clone().to(args.device)
+            dist.all_reduce(loss_tensor.div_(dist.get_world_size()))
+            loss_item = loss_tensor.item()
+        else:
+            loss_item = loss.item()
 
-        if args.nr == 0 and step % 50 == 0:
-            print(f"Step [{step}/{len(train_loader)}]\t Loss: {loss.item()}")
+        if is_main_process and step % 50 == 0:
+            print(f"Step [{step}/{len(train_loader)}]\t Loss: {loss_item}")
 
-        if args.nr == 0:
-            writer.add_scalar("Loss/train_epoch", loss.item(), args.global_step)
+        if is_main_process:
+            writer.add_scalar("Loss/train_epoch", loss_item, args.global_step)
             args.global_step += 1
 
-        loss_epoch += loss.item()
+        loss_epoch += loss_item
     return loss_epoch
 
 
-def main(gpu, args):
-    rank = args.nr * args.gpus + gpu
+def main(args):
 
-    if args.nodes > 1:
-        dist.init_process_group("nccl", rank=rank, world_size=args.world_size)
-        torch.cuda.set_device(gpu)
+    args.rank = int(os.environ["RANK"])
+    args.world_size = int(os.environ["WORLD_SIZE"])
+    args.local_rank = int(os.environ["LOCAL_RANK"])
+    
+    torch.cuda.set_device(args.local_rank)
+    args.device = torch.device("cuda", args.local_rank)
+    dist.init_process_group(backend="nccl", init_method="env://")
+    args.is_distributed = True
 
-    torch.manual_seed(args.seed)
-    np.random.seed(args.seed)
+    
+    is_main_process = args.rank == 0
 
-    # if args.dataset == "STL10":
-    #     train_dataset = torchvision.datasets.STL10(
-    #         args.dataset_dir,
-    #         split="unlabeled",
-    #         download=True,
-    #         transform=TransformsSimCLR(size=args.image_size),
-    #     )
-    # elif args.dataset == "CIFAR10":
-    #     train_dataset = torchvision.datasets.CIFAR10(
-    #         args.dataset_dir,
-    #         download=True,
-    #         transform=TransformsSimCLR(size=args.image_size),
-    #     )
-    # else:
-    #     raise NotImplementedError
-
-    # if args.nodes > 1:
-    #     train_sampler = torch.utils.data.distributed.DistributedSampler(
-    #         train_dataset, num_replicas=args.world_size, rank=rank, shuffle=True
-    #     )
-    # else:
-    #     train_sampler = None
-
-    # train_loader = torch.utils.data.DataLoader(
-    #     train_dataset,
-    #     batch_size=args.batch_size,
-    #     shuffle=(train_sampler is None),
-    #     drop_last=True,
-    #     num_workers=args.workers,
-    #     sampler=train_sampler,
-    # )
+    
+    torch.manual_seed(args.seed + args.rank) # Use rank in seed for diversity
+    np.random.seed(args.seed + args.rank)
 
     print("image_folder", args.dataset_dir)
 
@@ -112,17 +95,15 @@ def main(gpu, args):
     )
 
 
+
     train_loader = make_aqqua_dataloader(
         dataset=dataset,
         batch_size=args.batch_size,
         num_workers=args.workers,
-        sampler_type="sequential", 
+        sampler_type="sequential",
         sampler_advance=0,
-        #read_multiple=10,
-        #persistent_workers=(args.workers > 0),
+        #sampler=sampler, # Pass sampler if manually created
     )
-
-
 
     # initialize ResNet
     encoder = get_grayscale_resnet(args.resnet, pretrained=False)
@@ -131,47 +112,55 @@ def main(gpu, args):
     # initialize model
     model = SimCLR(encoder, args.projection_dim, n_features)
     if args.reload:
+        # Map location ensures the checkpoint is loaded correctly on the specific device
         model_fp = os.path.join(
             args.model_path, "checkpoint_{}.tar".format(args.epoch_num)
         )
-        model.load_state_dict(torch.load(model_fp, map_location=args.device.type))
+        map_location = {'cuda:%d' % 0: 'cuda:%d' % args.local_rank} if args.is_distributed else args.device
+        model.load_state_dict(torch.load(model_fp, map_location=map_location))
+        
     model = model.to(args.device)
 
     # optimizer / loss
     optimizer, scheduler = load_optimizer(args, model)
-    criterion = NT_Xent(args.batch_size, args.temperature, args.world_size)
+    # The world_size for NT_Xent is now determined from the environment/initialization
+    criterion = NT_Xent(args.batch_size, args.temperature, args.world_size) 
+    criterion = criterion.to(args.device) # Move criterion to device
 
     # DDP / DP
-    if args.dataparallel:
-        model = convert_model(model)
-        model = DataParallel(model)
-    else:
-        if args.nodes > 1:
-            model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
-            model = DDP(model, device_ids=[gpu])
+    # DataParallel (DP) is generally discouraged in favor of DDP
+    # if args.dataparallel and not args.is_distributed: # Only use DP if not distributed
+    #     model = convert_model(model)
+    #     model = DataParallel(model)
+    # elif args.is_distributed:
+        # Use DDP with local rank as the device_ids
+    model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
+    # Pass device_ids=[args.local_rank] or simply model = DDP(model, device_ids=[args.local_rank])
+    # If your model is already on the correct GPU (as done above), DDP(model, device_ids=[local_rank]) is better
+    model = DDP(model, device_ids=[args.local_rank])
 
-    model = model.to(args.device)
 
     writer = None
-    if args.nr == 0:
+    if is_main_process:
         writer = SummaryWriter()
 
     args.global_step = 0
     args.current_epoch = 0
     for epoch in range(args.start_epoch, args.epochs):
-        # if train_sampler is not None: # könnte noch wichtig seins
-        #     train_sampler.set_epoch(epoch)
+        # Set epoch for sampler if a DDP-compatible sampler is used
+        if args.is_distributed and hasattr(train_loader.sampler, 'set_epoch'):
+            train_loader.sampler.set_epoch(epoch)
         
         lr = optimizer.param_groups[0]["lr"]
         loss_epoch = train(args, train_loader, model, criterion, optimizer, writer)
 
-        if args.nr == 0 and scheduler:
+        if is_main_process and scheduler:
             scheduler.step()
 
-        if args.nr == 0 and epoch % 10 == 0:
+        if is_main_process and epoch % 10 == 0:
             save_model(args, model, optimizer)
 
-        if args.nr == 0:
+        if is_main_process:
             writer.add_scalar("Loss/train", loss_epoch / len(train_loader), epoch)
             writer.add_scalar("Misc/learning_rate", lr, epoch)
             print(
@@ -180,7 +169,8 @@ def main(gpu, args):
             args.current_epoch += 1
 
     ## end training
-    save_model(args, model, optimizer)
+    if is_main_process:
+        save_model(args, model, optimizer)
 
 
 if __name__ == "__main__":
@@ -191,22 +181,7 @@ if __name__ == "__main__":
         parser.add_argument(f"--{k}", default=v, type=type(v))
 
     args = parser.parse_args()
-
-    # Master address for distributed data parallel
-    os.environ["MASTER_ADDR"] = "127.0.0.1"
-    os.environ["MASTER_PORT"] = "8000"
-
     if not os.path.exists(args.model_path):
         os.makedirs(args.model_path)
-
-    args.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    args.num_gpus = torch.cuda.device_count()
-    args.world_size = args.gpus * args.nodes
-
-    if args.nodes >= 1:
-        print(
-            f"Training with {args.nodes} nodes, waiting until all nodes join before starting training"
-        )
-        mp.spawn(main, args=(args,), nprocs=args.gpus, join=True)
-    else:
-        main(0, args)
+    
+    main(args)
