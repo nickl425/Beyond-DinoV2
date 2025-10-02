@@ -32,7 +32,7 @@ class WarmupCosineSchedule(object):
         self._step += 1
         if self._step < self.warmup_steps:
             progress = float(self._step) / float(max(1, self.warmup_steps))
-            new_lr = self.start_lr + progress * (self.ref_lr - self.start_lr)
+            new_lr = float(self.start_lr + progress * (self.ref_lr - self.start_lr))
         else:
             # -- progress after warmup
             progress = float(self._step - self.warmup_steps) / float(max(1, self.T_max))

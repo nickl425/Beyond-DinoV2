@@ -13,8 +13,10 @@ class TransformsSimCLR:
         color_jitter = torchvision.transforms.ColorJitter(
             0.8 * s, 0.8 * s, 0.8 * s, 0.2 * s
         )
+        
         self.train_transform = torchvision.transforms.Compose(
-            [
+            [   
+                torchvision.transforms.ToPILImage(), 
                 torchvision.transforms.RandomResizedCrop(size=size),
                 torchvision.transforms.RandomHorizontalFlip(),  # with 0.5 probability
                 torchvision.transforms.RandomApply([color_jitter], p=0.8),
@@ -24,7 +26,8 @@ class TransformsSimCLR:
         )
 
         self.test_transform = torchvision.transforms.Compose(
-            [
+            [   
+                torchvision.transforms.ToPILImage(), 
                 torchvision.transforms.Resize(size=size),
                 torchvision.transforms.ToTensor(),
             ]

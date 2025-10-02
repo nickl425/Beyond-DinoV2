@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import numpy as np
 import torch
 import torchvision
@@ -9,13 +10,14 @@ import torch.distributed as dist
 import torch.multiprocessing as mp
 from torch.nn.parallel import DataParallel
 from torch.nn.parallel import DistributedDataParallel as DDP
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
 
 # TensorBoard
 from torch.utils.tensorboard import SummaryWriter
 
 # SimCLR
 from simclr import SimCLR
-from simclr.modules import NT_Xent, get_resnet
+from simclr.modules import NT_Xent, get_resnet, get_grayscale_resnet
 from simclr.modules.transformations import TransformsSimCLR
 from simclr.modules.sync_batchnorm import convert_model
 
@@ -25,7 +27,9 @@ from utils import yaml_config_hook
 
 def train(args, train_loader, model, criterion, optimizer, writer):
     loss_epoch = 0
-    for step, ((x_i, x_j), _) in enumerate(train_loader):
+
+
+    for step, (x_i, x_j) in enumerate(train_loader):
         optimizer.zero_grad()
         x_i = x_i.cuda(non_blocking=True)
         x_j = x_j.cuda(non_blocking=True)
@@ -63,40 +67,65 @@ def main(gpu, args):
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
 
-    if args.dataset == "STL10":
-        train_dataset = torchvision.datasets.STL10(
-            args.dataset_dir,
-            split="unlabeled",
-            download=True,
-            transform=TransformsSimCLR(size=args.image_size),
-        )
-    elif args.dataset == "CIFAR10":
-        train_dataset = torchvision.datasets.CIFAR10(
-            args.dataset_dir,
-            download=True,
-            transform=TransformsSimCLR(size=args.image_size),
-        )
-    else:
-        raise NotImplementedError
+    # if args.dataset == "STL10":
+    #     train_dataset = torchvision.datasets.STL10(
+    #         args.dataset_dir,
+    #         split="unlabeled",
+    #         download=True,
+    #         transform=TransformsSimCLR(size=args.image_size),
+    #     )
+    # elif args.dataset == "CIFAR10":
+    #     train_dataset = torchvision.datasets.CIFAR10(
+    #         args.dataset_dir,
+    #         download=True,
+    #         transform=TransformsSimCLR(size=args.image_size),
+    #     )
+    # else:
+    #     raise NotImplementedError
 
-    if args.nodes > 1:
-        train_sampler = torch.utils.data.distributed.DistributedSampler(
-            train_dataset, num_replicas=args.world_size, rank=rank, shuffle=True
-        )
-    else:
-        train_sampler = None
+    # if args.nodes > 1:
+    #     train_sampler = torch.utils.data.distributed.DistributedSampler(
+    #         train_dataset, num_replicas=args.world_size, rank=rank, shuffle=True
+    #     )
+    # else:
+    #     train_sampler = None
 
-    train_loader = torch.utils.data.DataLoader(
-        train_dataset,
-        batch_size=args.batch_size,
-        shuffle=(train_sampler is None),
-        drop_last=True,
-        num_workers=args.workers,
-        sampler=train_sampler,
+    # train_loader = torch.utils.data.DataLoader(
+    #     train_dataset,
+    #     batch_size=args.batch_size,
+    #     shuffle=(train_sampler is None),
+    #     drop_last=True,
+    #     num_workers=args.workers,
+    #     sampler=train_sampler,
+    # )
+
+    print("image_folder", args.dataset_dir)
+
+    lmdb_files = list(Path(args.dataset_dir).rglob("*.lmdb"))
+
+    print("lmdb_files", lmdb_files)
+
+    dataset = AqQuaDatasetMap(
+        lmdb_files=lmdb_files,
+        transform=TransformsSimCLR(size=args.image_size),
+        read_multiple=1,
     )
 
+
+    train_loader = make_aqqua_dataloader(
+        dataset=dataset,
+        batch_size=args.batch_size,
+        num_workers=args.workers,
+        sampler_type="sequential", 
+        sampler_advance=0,
+        #read_multiple=10,
+        #persistent_workers=(args.workers > 0),
+    )
+
+
+
     # initialize ResNet
-    encoder = get_resnet(args.resnet, pretrained=False)
+    encoder = get_grayscale_resnet(args.resnet, pretrained=False)
     n_features = encoder.fc.in_features  # get dimensions of fc layer
 
     # initialize model
@@ -130,8 +159,8 @@ def main(gpu, args):
     args.global_step = 0
     args.current_epoch = 0
     for epoch in range(args.start_epoch, args.epochs):
-        if train_sampler is not None:
-            train_sampler.set_epoch(epoch)
+        # if train_sampler is not None: # könnte noch wichtig seins
+        #     train_sampler.set_epoch(epoch)
         
         lr = optimizer.param_groups[0]["lr"]
         loss_epoch = train(args, train_loader, model, criterion, optimizer, writer)
@@ -157,7 +186,7 @@ def main(gpu, args):
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="SimCLR")
-    config = yaml_config_hook("./config/config.yaml")
+    config = yaml_config_hook("/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimCLR/config/config.yaml")
     for k, v in config.items():
         parser.add_argument(f"--{k}", default=v, type=type(v))
 
@@ -174,7 +203,7 @@ if __name__ == "__main__":
     args.num_gpus = torch.cuda.device_count()
     args.world_size = args.gpus * args.nodes
 
-    if args.nodes > 1:
+    if args.nodes >= 1:
         print(
             f"Training with {args.nodes} nodes, waiting until all nodes join before starting training"
         )

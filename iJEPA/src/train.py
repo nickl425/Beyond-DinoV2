@@ -240,14 +240,12 @@ def main(args, resume_preempt=False):
     ipe = len(dataset) // (batch_size * world_size)
     print(f'Rank {rank}: ipe = {ipe}')
 
-    # For compatibility, create a sampler object with set_epoch method
     class SamplerWrapper:
         def __init__(self, sampler):
             self._sampler = sampler
         
         def set_epoch(self, epoch):
-            # AqQua samplers don't need epoch-based shuffling
-            # as they sample sequentially or from pre-computed indices
+            # AqQua sampler doesnt need epoch-based shuffling
             pass
 
     unsupervised_sampler = SamplerWrapper(sampler)
