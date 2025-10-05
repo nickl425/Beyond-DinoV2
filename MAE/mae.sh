@@ -1,18 +1,19 @@
-#!/bin/sh
-#SBATCH --gres=gpu:4
+#!/bin/bash
+#SBATCH --account=hai_aqqua
 #SBATCH --nodes=1
-#SBATCH --cpus-per-gpu=19
-#SBATCH -e /home/hk-project-p0021769/hgf_grc7525/repo/mae/output/log_%j.err
-#SBATCH --output /home/hk-project-p0021769/hgf_grc7525/repo/mae/output/log_%j.out
-#SBATCH --time 00:20:00
-#SBATCH --partition=accelerated-h100
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=48
+#SBATCH --gres=gpu:4
+#SBATCH --output=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/logs/log_%j.out
+#SBATCH --error=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/logs/log_%j.err
+#SBATCH --time=00:20:00
+#SBATCH --partition=booster
 
-source ~/.bashrc
-micromamba activate dinov2_2
+source Beyond-DinoV2/.venv/bin/activate
 
 
-DATA_PATH="LMDBDataset:split=ALL:root=/home/hk-project-p0021769/hgf_grc7525/workspace/hkfswork/hgf_grc7525-nick/plankton/:extra=*"
-OUTPUT_DIR="/home/hk-project-p0021769/hgf_grc7525/repo/mae/output/"
+DATA_PATH="/p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV"
+OUTPUT_DIR="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output"
 BATCH_SIZE=1600
 EPOCHS=400
 N_NODES=1
@@ -22,13 +23,10 @@ WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 torchrun \
     --nnodes=$N_NODES \
     --nproc_per_node=$N_GPUS_PER_NODE \
-    --rdzv_id=$SLURM_JOB_ID \
-    --rdzv_backend=c10d \
-    --rdzv_endpoint=localhost:0 \
-    /home/hk-project-p0021769/hgf_grc7525/repo/mae/main_pretrain.py \
+    /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/main_pretrain.py \
     --data_path $DATA_PATH \
     --output_dir $OUTPUT_DIR \
     --batch_size $BATCH_SIZE \
     --epochs $EPOCHS \
     --world_size $WORLD_SIZE \
-    --train_dataset="LMDBDataset:split=ALL:root=/home/hk-project-p0021769/hgf_grc7525/workspace/hkfswork/hgf_grc7525-nick/data/lmdb_without_labels/IFCB_with_metadata/:extra=*" \
+    --train_dataset="/p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV" \

@@ -34,6 +34,8 @@ from util.config import ImageConfig
 import models_mae
 
 from engine_pretrain import train_one_epoch
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
+
 
 
 def get_args_parser():
@@ -129,7 +131,7 @@ def main(args):
 
 
     if misc.is_main_process() and not args.no_wandb:
-        wandb.init(project="ds4w-org", entity="ds4w", config=args, name=run_name)
+        wandb.init(project="Beyond-DinoV3", entity="Beyond-DinoV3", config=args, name=run_name)
 
     device = torch.device(args.device)
 
@@ -147,16 +149,11 @@ def main(args):
             transforms.Normalize(mean=[0.485], std=[0.229])])
     #dataset_train = datasets.ImageFolder(os.path.join(args.data_path, 'train'), transform=transform_train)
     args.transform = transform_train
-    ImageConfig.read_mode = ImageReadMode.GRAY if args.gray_scale else ImageReadMode.RGB
-    dataset_train = build_dataset(is_train=True, data_string=args.train_dataset, args=args)
-    print(dataset_train)
+
 
     num_tasks = misc.get_world_size()
     global_rank = misc.get_rank()
-    sampler_train = torch.utils.data.DistributedSampler(
-        dataset_train, num_replicas=num_tasks, rank=global_rank, shuffle=True
-    )
-    print("Sampler_train = %s" % str(sampler_train))
+
 
     if global_rank == 0 and args.log_dir is not None:
         os.makedirs(args.log_dir, exist_ok=True)
@@ -164,13 +161,28 @@ def main(args):
     else:
         log_writer = None
 
-    data_loader_train = torch.utils.data.DataLoader(
-        dataset_train, sampler=sampler_train,
+
+    print("image_folder", args.data_path)
+    lmdb_files = list(Path(args.data_path).rglob("*.lmdb"))
+    print("lmdb_files", lmdb_files)
+
+    dataset = AqQuaDatasetMap(
+        lmdb_files=lmdb_files,
+        transform=transform_train,
+        read_multiple=1,
+    )
+    print("batch_size", args.batch_size)
+
+    loader = make_aqqua_dataloader(
+        dataset=dataset,
         batch_size=args.batch_size,
         num_workers=args.num_workers,
-        pin_memory=args.pin_mem,
-        drop_last=True,
+        sampler_type="sequential",
+        read_multiple=10,
+        persistent_workers=(args.num_workers > 0),
     )
+    
+    
     
     # define the model
     model = models_mae.__dict__[args.model](norm_pix_loss=args.norm_pix_loss)
@@ -224,10 +236,9 @@ def main(args):
     print(f"Start training for {args.epochs} epochs")
     start_time = time.time()
     for epoch in range(args.start_epoch, args.epochs):
-        if args.distributed:
-            data_loader_train.sampler.set_epoch(epoch)
+
         train_stats = train_one_epoch(
-            model, data_loader_train,
+            model, loader,
             optimizer, device, epoch, loss_scaler,
             log_writer=log_writer,
             args=args
