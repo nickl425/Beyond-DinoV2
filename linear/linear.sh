@@ -9,7 +9,7 @@
 #SBATCH --time=00:20:00
 #SBATCH --partition=booster
 
-source .venv/bin/activate
+source Beyond-DinoV2/.venv/bin/activate
 
 MAIN_REPO_DIR=$(pwd)
 export PYTHONPATH="${PYTHONPATH}:${MAIN_REPO_DIR}/Beyond-DinoV2"

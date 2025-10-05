@@ -20,6 +20,9 @@ from torch import nn, optim
 import torch
 import torchvision
 import torchvision.transforms as transforms
+from torchvision.transforms import functional as F
+
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
 
 parser = argparse.ArgumentParser(description='Barlow Twins Training')
 parser.add_argument('data', type=Path, metavar='DIR',
@@ -46,6 +49,7 @@ parser.add_argument('--checkpoint-dir', default='./checkpoint/', type=Path,
                     metavar='DIR', help='path to checkpoint directory')
 parser.add_argument('--local_rank', type=int, default=0,
                     help='Local process rank (provided by torchrun)')
+parser.add_argument("--grayscale", action="store_true",)
 
 def main():
     args = parser.parse_args()
@@ -108,19 +112,43 @@ def main_worker(args):
     else:
         start_epoch = 0
 
-    dataset = torchvision.datasets.ImageFolder(args.data / 'train', Transform())
-    sampler = torch.utils.data.distributed.DistributedSampler(dataset)
-    assert args.batch_size % args.world_size == 0
-    per_device_batch_size = args.batch_size // args.world_size
-    loader = torch.utils.data.DataLoader(
-        dataset, batch_size=per_device_batch_size, num_workers=args.workers,
-        pin_memory=True, sampler=sampler)
+    # dataset = torchvision.datasets.ImageFolder(args.data / 'train', Transform())
+    # sampler = torch.utils.data.distributed.DistributedSampler(dataset)
+    # assert args.batch_size % args.world_size == 0
+    # per_device_batch_size = args.batch_size // args.world_size
+    # loader = torch.utils.data.DataLoader(
+    #     dataset, batch_size=per_device_batch_size, num_workers=args.workers,
+    #     pin_memory=True, sampler=sampler)
+
+    print("image_folder", args.data)
+    lmdb_files = list(Path(args.data).rglob("*.lmdb"))
+    print("lmdb_files", lmdb_files)
+
+    dataset = AqQuaDatasetMap(
+        lmdb_files=lmdb_files,
+        transform=Transform(),
+        read_multiple=1,
+    )
+    print("batch_size", args.batch_size)
+
+    loader = make_aqqua_dataloader(
+        dataset=dataset,
+        batch_size=args.batch_size,
+        num_workers=args.workers,
+        sampler_type="sequential",
+        read_multiple=10,
+        persistent_workers=(args.workers > 0),
+    )
+    
+    
+
+
 
     start_time = time.time()
     scaler = torch.cuda.amp.GradScaler()
     for epoch in range(start_epoch, args.epochs):
-        sampler.set_epoch(epoch)
-        for step, ((y1, y2), _) in enumerate(loader, start=epoch * len(loader)):
+        #sampler.set_epoch(epoch)
+        for step, (y1, y2) in enumerate(loader, start=epoch * len(loader)):
             y1 = y1.cuda(args.gpu, non_blocking=True)
             y2 = y2.cuda(args.gpu, non_blocking=True)
             adjust_learning_rate(args, optimizer, loader, step)
@@ -181,12 +209,63 @@ def off_diagonal(x):
     assert n == m
     return x.flatten()[:-1].view(n - 1, n + 1)[:, 1:].flatten()
 
+import torchvision
+import torch
+
+
+def get_resnet(name, pretrained=False):
+    resnets = {
+        "resnet18": torchvision.models.resnet18(pretrained=pretrained),
+        "resnet50": torchvision.models.resnet50(pretrained=pretrained),
+    }
+    if name not in resnets.keys():
+        raise KeyError(f"{name} is not a valid ResNet version")
+    return resnets[name]
+
+
+def get_grayscale_resnet(name, pretrained=False):
+    if name == "resnet18":
+        model = torchvision.models.resnet18(pretrained=pretrained)
+    elif name == "resnet50":
+        model = torchvision.models.resnet50(pretrained=pretrained)
+    else:
+        raise KeyError(f"{name} is not a valid ResNet version")
+
+    original_conv1 = model.conv1
+    
+    model.conv1 = torch.nn.Conv2d(
+        in_channels=1, 
+        out_channels=original_conv1.out_channels, 
+        kernel_size=original_conv1.kernel_size, 
+        stride=original_conv1.stride, 
+        padding=original_conv1.padding, 
+        bias=False
+    )
+    
+    return model
+
+
 
 class BarlowTwins(nn.Module):
     def __init__(self, args):
         super().__init__()
         self.args = args
-        self.backbone = torchvision.models.resnet50(zero_init_residual=True)
+
+        if args.grayscale:
+            model = torchvision.models.resnet50(zero_init_residual=True)
+            original_conv1 = model.conv1
+    
+            model.conv1 = torch.nn.Conv2d(
+                in_channels=1, 
+                out_channels=original_conv1.out_channels, 
+                kernel_size=original_conv1.kernel_size, 
+                stride=original_conv1.stride, 
+                padding=original_conv1.padding, 
+                bias=False
+            )
+            self.backbone = model
+        else:
+            self.backbone = torchvision.models.resnet50(zero_init_residual=True)
         self.backbone.fc = nn.Identity()
 
         # projector
@@ -266,21 +345,22 @@ class GaussianBlur(object):
     def __init__(self, p):
         self.p = p
 
-    def __call__(self, img):
+    def __call__(self, img, kernel_size=21):
         if random.random() < self.p:
             sigma = random.random() * 1.9 + 0.1
-            return img.filter(ImageFilter.GaussianBlur(sigma))
+            return F.gaussian_blur(img, kernel_size=kernel_size, sigma=sigma)
         else:
             return img
 
 
 class Solarization(object):
-    def __init__(self, p):
+    def __init__(self, p, threshold=128):
         self.p = p
+        self.threshold = threshold / 255.0
 
     def __call__(self, img):
         if random.random() < self.p:
-            return ImageOps.solarize(img)
+            return F.solarize(img, threshold=self.threshold)
         else:
             return img
 
@@ -288,34 +368,33 @@ class Solarization(object):
 class Transform:
     def __init__(self):
         self.transform = transforms.Compose([
-            transforms.RandomResizedCrop(224, interpolation=Image.BICUBIC),
+            transforms.ToTensor(),
+            transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
             transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomApply(
-                [transforms.ColorJitter(brightness=0.4, contrast=0.4,
-                                        saturation=0.2, hue=0.1)],
-                p=0.8
-            ),
+            transforms.RandomApply([
+                transforms.ColorJitter(brightness=0.4, contrast=0.4,
+                                      saturation=0.2, hue=0.1)
+            ], p=0.8),
             transforms.RandomGrayscale(p=0.2),
             GaussianBlur(p=1.0),
             Solarization(p=0.0),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                                 std=[0.229, 0.224, 0.225])
+            transforms.Normalize(mean=[0.456],
+                                std=[0.224])
         ])
+        
         self.transform_prime = transforms.Compose([
-            transforms.RandomResizedCrop(224, interpolation=Image.BICUBIC),
+            transforms.ToTensor(),
+            transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
             transforms.RandomHorizontalFlip(p=0.5),
-            transforms.RandomApply(
-                [transforms.ColorJitter(brightness=0.4, contrast=0.4,
-                                        saturation=0.2, hue=0.1)],
-                p=0.8
-            ),
+            transforms.RandomApply([
+                transforms.ColorJitter(brightness=0.4, contrast=0.4,
+                                      saturation=0.2, hue=0.1)
+            ], p=0.8),
             transforms.RandomGrayscale(p=0.2),
             GaussianBlur(p=0.1),
             Solarization(p=0.2),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                                 std=[0.229, 0.224, 0.225])
+            transforms.Normalize(mean=[0.456],
+                                std=[0.224])
         ])
 
     def __call__(self, x):
