@@ -9,12 +9,12 @@
 #SBATCH --time=00:20:00
 #SBATCH --partition=booster
 
-source Beyond-DinoV2/.venv/bin/activate
+source .venv/bin/activate
 
 
 DATA_PATH="/p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV"
 OUTPUT_DIR="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output"
-BATCH_SIZE=1600
+BATCH_SIZE=256 
 EPOCHS=400
 N_NODES=1
 N_GPUS_PER_NODE=4

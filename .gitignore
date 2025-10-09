@@ -1,2 +1,5 @@
 runs/
 linear/logs/
+output_dir/
+wandb/
+*core.j*

@@ -84,9 +84,9 @@ def get_args_parser():
     parser.add_argument('--train_dataset', default='train', type=str,)
     parser.add_argument('--eval_dataset', default='val', type=str,)
 
-    parser.add_argument('--output_dir', default='./output_dir',
+    parser.add_argument('--output_dir', default='/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoints',
                         help='path where to save, empty for no saving')
-    parser.add_argument('--log_dir', default='./output_dir',
+    parser.add_argument('--log_dir', default='/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/logs',
                         help='path where to tensorboard log')
     parser.add_argument('--device', default='cuda',
                         help='device to use for training / testing')
@@ -131,7 +131,7 @@ def main(args):
 
 
     if misc.is_main_process() and not args.no_wandb:
-        wandb.init(project="Beyond-DinoV3", entity="Beyond-DinoV3", config=args, name=run_name)
+        wandb.init(project="Beyond-DinoV3", entity="nicklechtenborger", config=args, name=run_name, settings=wandb.Settings(mode='offline'))
 
     device = torch.device(args.device)
 
@@ -144,6 +144,7 @@ def main(args):
 
     # simple augmentation
     transform_train = transforms.Compose([
+            transforms.ToTensor(),
             transforms.RandomResizedCrop(args.input_size, scale=(0.2, 1.0), interpolation=3),  # 3 is bicubic
             transforms.RandomHorizontalFlip(),
             transforms.Normalize(mean=[0.485], std=[0.229])])
@@ -241,6 +242,7 @@ def main(args):
             model, loader,
             optimizer, device, epoch, loss_scaler,
             log_writer=log_writer,
+            labels= False,
             args=args
         )
         if args.output_dir and (epoch % 2 == 0 or epoch + 1 == args.epochs):
