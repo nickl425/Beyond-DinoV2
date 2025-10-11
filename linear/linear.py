@@ -10,7 +10,7 @@ import yaml
 from argparse import Namespace
 from dinov2.models import build_model_from_cfg, build_model
 from dinov2.eval.setup import setup_and_build_model
-
+from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
 
 class SSLArchitectureWrapper(ABC):
     """Base class for SSL architecture wrappers."""
@@ -37,6 +37,12 @@ class SSLArchitectureWrapper(ABC):
 
 
 
+class SimCLRWrapper(SSLArchitectureWrapper):
+    """Wrapper for SIMCLR"""
+    def load_model(self):
+        self.model = get_grayscale_resnet('resnet50', pretrained=False)
+        self.model.load_state_dict(torch.load(self.checkpoint_path))
+        return super().load_model()
 
 class DINOv2Wrapper(SSLArchitectureWrapper):
     """Wrapper for DINO v2 models."""
@@ -45,15 +51,13 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
         args.pretrained_weights = self.checkpoint_path
         args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/AqQua_DinoV2/dinov2/configs/train/vits14_rgb.yaml"
         args.num_nodes = 1
-        args.arch = None  # Will be read from config
-        args.patch_size = None  # Will be read from config
+        args.arch = None
+        args.patch_size = None
         args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
         args.opts = []
         
-        # Use the DINOv2 setup function to load the model
         self.model, autocast_dtype = setup_and_build_model(args)
         
-        # Get embedding dimension
         if hasattr(self.model, 'embed_dim'):
             self.embed_dim = self.model.embed_dim
         else:
@@ -86,7 +90,7 @@ class SSLBenchmarkPipeline:
     """Main pipeline for benchmarking SSL architectures."""
     
     ARCHITECTURE_MAP = {
-        #'simclr': SimCLRWrapper,
+        'simclr': SimCLRWrapper,
         #'ibot': IBOTWrapper,
         #'ijepa': IJEPAWrapper,
         #'dino': DINOWrapper,
@@ -137,7 +141,6 @@ class SSLBenchmarkPipeline:
         best_val_acc = 0.0
         
         for epoch in range(epochs):
-            # Training
             self.linear_probe.train()
             train_loss = 0.0
             train_correct = 0
@@ -152,15 +155,12 @@ class SSLBenchmarkPipeline:
                     images = images.to(self.device)
                     labels = labels.to(self.device)
                 
-                # Extract features
                 with torch.no_grad():
                     features = self.wrapper.forward(images)
                 
-                # Forward pass through linear probe
                 outputs = self.linear_probe(features)
                 loss = criterion(outputs, labels)
                 
-                # Backward pass
                 optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
@@ -172,7 +172,6 @@ class SSLBenchmarkPipeline:
             
             train_acc = 100. * train_correct / train_total
             
-            # Validation
             val_acc = self.evaluate(val_loader)
             
             if val_acc > best_val_acc:
@@ -257,6 +256,7 @@ if __name__ == "__main__":
     checkpoints = {
         #'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
         'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
+        'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
     }
     
     num_classes = 10  # Adjust for your downstream task
