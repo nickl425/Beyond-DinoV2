@@ -9,7 +9,7 @@
 #SBATCH --time=00:20:00
 #SBATCH --partition=booster
 
-source Beyond-DinoV2/.venv/bin/activate
+
 
 MAIN_REPO_DIR=$(pwd)
 export PYTHONPATH="${PYTHONPATH}:${MAIN_REPO_DIR}/Beyond-DinoV2"
@@ -17,7 +17,7 @@ export PYTHONPATH="${PYTHONPATH}:${MAIN_REPO_DIR}/Beyond-DinoV2"
 N_NODES=1
 N_GPUS_PER_NODE=4
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
-torchrun \
+uv run torchrun \
     --nnodes=$N_NODES \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \

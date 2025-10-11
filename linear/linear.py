@@ -6,8 +6,10 @@ from abc import ABC, abstractmethod
 from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
 import torchvision
 from torchvision import transforms
-
-from AqQua_DinoV2.dinov2.models import build_model_from_cfg, build_model
+import yaml
+from argparse import Namespace
+from dinov2.models import build_model_from_cfg, build_model
+from dinov2.eval.setup import setup_and_build_model
 
 
 class SSLArchitectureWrapper(ABC):
@@ -38,37 +40,32 @@ class SSLArchitectureWrapper(ABC):
 
 class DINOv2Wrapper(SSLArchitectureWrapper):
     """Wrapper for DINO v2 models."""
-    
     def load_model(self):
-        self.model.load_state_dict(torch.load(self.checkpoint_path, map_location=self.device), weights_only=True)
-        print("Loaded checkpoint keys:", self.model.state_dict().keys())
-        print("Checkpoint type:", type(self.model))
-        print(self.model)
-        if 'model' in self.model:
-            self.model = self.model['model']
-        else:
-            self.model = self.model
-
-        self.model.eval()
-        self.model.to(self.device)
+        args = Namespace()
+        args.pretrained_weights = self.checkpoint_path
+        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/AqQua_DinoV2/dinov2/configs/train/vits14_rgb.yaml"
+        args.num_nodes = 1
+        args.arch = None  # Will be read from config
+        args.patch_size = None  # Will be read from config
+        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.opts = []
         
+        # Use the DINOv2 setup function to load the model
+        self.model, autocast_dtype = setup_and_build_model(args)
+        
+        # Get embedding dimension
         if hasattr(self.model, 'embed_dim'):
             self.embed_dim = self.model.embed_dim
         else:
-            with torch.no_grad():
-                dummy = torch.randn(1, 3, 224, 224).to(self.device)
-                out = self.model(dummy)
-                self.embed_dim = out.shape[-1]
-    
+            self.embed_dim = 384
+
+        self.model.eval()
+        self.model.to(self.device)
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
-            # DINOv2 can return dict with multiple features
             output = self.model(x)
-            if isinstance(output, dict):
-                features = output['x_norm_clstoken']  # CLS token
-            else:
-                features = output
-        return features
+        return output['x_norm_clstoken'] if isinstance(output, dict) else output
 
 
 
