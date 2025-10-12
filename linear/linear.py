@@ -42,7 +42,11 @@ class SimCLRWrapper(SSLArchitectureWrapper):
     def load_model(self):
         self.model = get_grayscale_resnet('resnet50', pretrained=False)
         self.model.load_state_dict(torch.load(self.checkpoint_path))
-        return super().load_model()
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            features = self.model(x)
+        return features
 
 class DINOv2Wrapper(SSLArchitectureWrapper):
     """Wrapper for DINO v2 models."""
