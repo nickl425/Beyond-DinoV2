@@ -16,7 +16,8 @@ dist/
 .history
 outputs
 sbatch_logs/
-
+output/
 debug
 wandb
 swanlog
+logs/

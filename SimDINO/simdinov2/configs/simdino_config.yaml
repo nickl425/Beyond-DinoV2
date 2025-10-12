@@ -67,6 +67,8 @@ ibot:
   head_n_prototypes: 256
   remove_last_layer: true
 train:
+  dataset_path: /p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV/
+  aqqua_sampler_type: sequential
   output_dir: /dinov2/outputs/vitl16_reg4_simdinov2
   centering: none
 student:

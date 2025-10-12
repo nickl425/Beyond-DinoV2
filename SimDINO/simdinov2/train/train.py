@@ -18,6 +18,7 @@ import traceback
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')))
 from simdinov2.utils.checkpoint import PeriodicCheckpointer
 from simdinov2.data import SamplerType, make_data_loader, make_dataset
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
 from simdinov2.data import collate_data_and_cast, DataAugmentationDINO, MaskingGenerator
 import simdinov2.distributed as dist
 from simdinov2.fsdp import DCPCheckpointer as FSDPCheckpointer
@@ -27,6 +28,7 @@ from simdinov2.utils.utils import CosineScheduler
 from torch.distributed.checkpoint.state_dict import get_model_state_dict, StateDictOptions
 from simdinov2.train.ssl_meta_arch_sim import SimSSLMetaArch
 import pickle
+from pathlib import Path
 torch.backends.cuda.matmul.allow_tf32 = True  # PyTorch 1.12 sets this to False by default
 logger = logging.getLogger("dinov2")
 def oom_observer(device, alloc, device_alloc, device_free):
@@ -187,11 +189,44 @@ def do_train(cfg, model, resume=False):
         local_crops_size=cfg.crops.local_crops_size,
     )
 
-    dataset = make_dataset(
-        dataset_str=cfg.train.dataset_path,
-        transform=data_transform,
-        target_transform=lambda _: (),
-    )
+    logger.info("Using AqQua dataset from: %s", cfg.train.dataset_path)
+    lmdb_files = list(Path(cfg.train.dataset_path).rglob("*.lmdb"))
+    
+    if len(lmdb_files) == 0:
+        raise ValueError(f"No LMDB files found in {cfg.train.dataset_path}")
+    
+    logger.info(f"Found {len(lmdb_files)} LMDB files")
+    
+    # Choose dataset type
+    use_iterable = getattr(cfg.train, 'aqqua_use_iterable', False)
+    
+    if use_iterable:
+        logger.info("Using AqQuaDatasetIterable")
+        dataset = AqQuaDatasetIterable(
+            lmdb_files=lmdb_files,
+            seed=cfg.train.seed,
+            shuffle=True,
+            buffer_size=getattr(cfg.train, 'aqqua_buffer_size', 1024),
+            advance=0,  # Will be updated based on checkpoint
+            transform=data_transform,
+            return_img_key=False,
+            return_metadata=False,
+        )
+    else:
+        logger.info("Using AqQuaDatasetMap")
+        dataset = AqQuaDatasetMap(
+            lmdb_files=lmdb_files,
+            read_multiple=getattr(cfg.train, 'aqqua_read_multiple', 1),
+            transform=data_transform,
+            return_img_key=False,
+            return_metadata=False,
+        )
+
+    # dataset = make_dataset(
+    #     dataset_str=cfg.train.dataset_path,
+    #     transform=data_transform,
+    #     target_transform=lambda _: (),
+    # )
     OFFICIAL_EPOCH_LENGTH = cfg.train.OFFICIAL_EPOCH_LENGTH
     #for example, imagenet1k training set have 1281167 images. for 4nodes(32gpu) and 32 batch size per gpu, approximately 1250 iterations per epoch
     if OFFICIAL_EPOCH_LENGTH <= 0:
@@ -250,21 +285,40 @@ def do_train(cfg, model, resume=False):
     )
 
     # setup data loader
-    # sampler_type = SamplerType.INFINITE
-    sampler_type = SamplerType.SHARDED_INFINITE
-    data_loader = make_data_loader(
+    # # sampler_type = SamplerType.INFINITE
+    # sampler_type = SamplerType.SHARDED_INFINITE
+    # data_loader = make_data_loader(
+    #     dataset=dataset,
+    #     batch_size=cfg.train.batch_size_per_gpu,
+    #     num_workers=cfg.train.num_workers,
+    #     shuffle=True,
+    #     seed=cfg.train.seed,  # TODO: Fix this -- cfg.train.seed
+    #     sampler_type=sampler_type,
+    #     sampler_advance=start_iter * cfg.train.batch_size_per_gpu,  # TODO(qas): fix this -- start_iter * cfg.train.batch_size_per_gpu,
+    #     drop_last=True,
+    #     collate_fn=collate_fn,
+    # )
+
+    sampler_type = cfg.train.aqqua_sampler_type
+    aqqua_index_path = getattr(cfg.train, 'aqqua_index_path', None)
+    path_index_files = Path(aqqua_index_path) if aqqua_index_path else None
+    print(f"Using sampler type: {sampler_type}, index path: {path_index_files}")
+    # For iterable dataset, sampler_type should be None
+    if use_iterable:
+        sampler_type = None
+    print(f"Final sampler type: {sampler_type}")
+    data_loader = make_aqqua_dataloader(
         dataset=dataset,
         batch_size=cfg.train.batch_size_per_gpu,
         num_workers=cfg.train.num_workers,
-        shuffle=True,
-        seed=cfg.train.seed,  # TODO: Fix this -- cfg.train.seed
         sampler_type=sampler_type,
-        sampler_advance=start_iter * cfg.train.batch_size_per_gpu,  # TODO(qas): fix this -- start_iter * cfg.train.batch_size_per_gpu,
-        drop_last=True,
+        sampler_advance=start_iter * cfg.train.batch_size_per_gpu,
+        read_multiple=1,
+        path_index_files=path_index_files,
         collate_fn=collate_fn,
     )
-
-    # training loop
+    logger.info(f"AqQua dataloader created with sampler_type={sampler_type}")
+# training loop
 
     iteration = start_iter
 
