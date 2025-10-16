@@ -216,7 +216,7 @@ def do_train(cfg, model, resume=False):
         logger.info("Using AqQuaDatasetMap")
         dataset = AqQuaDatasetMap(
             lmdb_files=lmdb_files,
-            read_multiple=getattr(cfg.train, 'aqqua_read_multiple', 1),
+            read_multiple=cfg.train.read_multiple,
             transform=data_transform,
             return_img_key=False,
             return_metadata=False,
@@ -299,11 +299,13 @@ def do_train(cfg, model, resume=False):
     #     collate_fn=collate_fn,
     # )
 
+    print("####"* 50)
+    print(start_iter, max_iter, cfg.train.batch_size_per_gpu, dist.get_global_size())
     sampler_type = cfg.train.aqqua_sampler_type
     aqqua_index_path = getattr(cfg.train, 'aqqua_index_path', None)
     path_index_files = Path(aqqua_index_path) if aqqua_index_path else None
     print(f"Using sampler type: {sampler_type}, index path: {path_index_files}")
-    # For iterable dataset, sampler_type should be None
+    # iterable dataset sampler_type should be None
     if use_iterable:
         sampler_type = None
     print(f"Final sampler type: {sampler_type}")
@@ -313,7 +315,7 @@ def do_train(cfg, model, resume=False):
         num_workers=cfg.train.num_workers,
         sampler_type=sampler_type,
         sampler_advance=start_iter * cfg.train.batch_size_per_gpu,
-        read_multiple=1,
+        read_multiple=cfg.train.read_multiple,
         path_index_files=path_index_files,
         collate_fn=collate_fn,
     )

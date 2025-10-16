@@ -123,20 +123,11 @@ def main(args):
 
     # optimizer / loss
     optimizer, scheduler = load_optimizer(args, model)
-    # The world_size for NT_Xent is now determined from the environment/initialization
     criterion = NT_Xent(args.batch_size, args.temperature, args.world_size) 
-    criterion = criterion.to(args.device) # Move criterion to device
+    criterion = criterion.to(args.device)
 
-    # DDP / DP
-    # DataParallel (DP) is generally discouraged in favor of DDP
-    # if args.dataparallel and not args.is_distributed: # Only use DP if not distributed
-    #     model = convert_model(model)
-    #     model = DataParallel(model)
-    # elif args.is_distributed:
-        # Use DDP with local rank as the device_ids
+
     model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
-    # Pass device_ids=[args.local_rank] or simply model = DDP(model, device_ids=[args.local_rank])
-    # If your model is already on the correct GPU (as done above), DDP(model, device_ids=[local_rank]) is better
     model = DDP(model, device_ids=[args.local_rank])
 
 

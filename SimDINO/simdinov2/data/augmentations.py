@@ -95,8 +95,10 @@ class DataAugmentationDINO(object):
 
     def __call__(self, image):
         output = {}
-
+        #image = transforms.ToTensor()(image)
         # global crops:
+        image = transforms.ToPILImage()(image)
+        image = image.convert("RGB") #TODO this is stupid
         im1_base = self.geometric_augmentation_global(image)
         global_crop_1 = self.global_transfo1(im1_base)
 
