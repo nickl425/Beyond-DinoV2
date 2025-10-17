@@ -1,3 +1,8 @@
+import os
+pwd = os.getcwd()
+
+print("Current working directory:", pwd)
+
 import torch
 import torch.nn as nn
 from pathlib import Path
@@ -8,8 +13,10 @@ import torchvision
 from torchvision import transforms
 import yaml
 from argparse import Namespace
+import dinov2
 from dinov2.models import build_model_from_cfg, build_model
 from dinov2.eval.setup import setup_and_build_model
+import SimDINO
 from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
 
 class SSLArchitectureWrapper(ABC):
@@ -75,8 +82,31 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
             output = self.model(x)
         return output['x_norm_clstoken'] if isinstance(output, dict) else output
 
+class SimDINOWrapper(SSLArchitectureWrapper):
+    def load_model(self):
+        args = Namespace()
+        args.pretrained_weights = self.checkpoint_path
+        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/simdinov2/configs/ssl_default_config.yaml"
+        args.num_nodes = 1
+        args.arch = None
+        args.patch_size = None
+        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.opts = []
 
+        self.model, autocast_dtype = SimDINO.simdinov2.eval.setup_and_build_model(args)
 
+        if hasattr(self.model, 'embed_dim'):
+            self.embed_dim = self.model.embed_dim
+        else:
+            self.embed_dim = 384
+
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            output = self.model(x)
+        return output['x_norm_clstoken'] if isinstance(output, dict) else output
 
 
 class LinearProbe(nn.Module):
@@ -100,6 +130,7 @@ class SSLBenchmarkPipeline:
         #'dino': DINOWrapper,
         'dinov2': DINOv2Wrapper,
         #'dinov3': DINOv3Wrapper,
+        'simdino': SimDINOWrapper,
     }
     
     def __init__(self, checkpoint_path: str, architecture: str, num_classes: int, device: str = "cuda"):

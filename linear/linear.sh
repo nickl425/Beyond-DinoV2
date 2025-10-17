@@ -11,8 +11,10 @@
 
 
 
-MAIN_REPO_DIR=$(pwd)
-export PYTHONPATH="${PYTHONPATH}:${MAIN_REPO_DIR}/Beyond-DinoV2"
+MAIN_REPO_DIR="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2"
+export PYTHONPATH="${MAIN_REPO_DIR}:${PYTHONPATH}"
+
+cd $MAIN_REPO_DIR
 
 N_NODES=1
 N_GPUS_PER_NODE=4
