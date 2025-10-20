@@ -4,6 +4,7 @@ ignore = ["E741","F401","F405","F841"]
 [tool.uv.sources]
 aqqua-pytorch-lmdb-dataloader = { git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git" }
 dinov2 = { path = "../AqQua_DinoV2" }
+aqqua-pytorch-lmdb-dataloader-dev = { path = "../AqQua-pytorch-lmdb-dataloader", editable = true }
 
 [project]
 name = "Beyond-DinoV2"
@@ -12,6 +13,7 @@ description = "My project description"
 requires-python = ">=3.12"
 dependencies = [
     "aqqua-pytorch-lmdb-dataloader",
+    "aqqua-pytorch-lmdb-dataloader-dev",
     "dinov2",
     "imageio>=2.37.0",
     "matplotlib>=3.10.6",

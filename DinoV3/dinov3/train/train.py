@@ -35,6 +35,9 @@ from dinov3.data import (
     make_dataset,
     CombinedDataLoader,
 )
+
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+
 from dinov3.logging import MetricLogger, setup_logging
 from dinov3.train.cosine_lr_scheduler import CosineScheduler, linear_warmup_cosine_decay
 from dinov3.train.multidist_meta_arch import MultiDistillationMetaArch
@@ -306,28 +309,57 @@ def build_data_loader_from_cfg(
     batch_size = dataloader_batch_size_per_gpu
     num_workers = cfg.train.num_workers
     dataset_path = cfg.train.dataset_path
-    dataset = make_dataset(
-        dataset_str=dataset_path,
-        transform=model.build_data_augmentation_dino(cfg),
-        target_transform=lambda _: (),
-    )
+
+    lmdb_files = list(Path(cfg.train.dataset_path).rglob("*.lmdb"))
+
+    # dataset = make_dataset(
+    #     dataset_str=dataset_path,
+    #     transform=model.build_data_augmentation_dino(cfg),
+    #     target_transform=lambda _: (),
+    # )
+    dataset = AqQuaDatasetMap(
+            lmdb_files=lmdb_files,
+            read_multiple=cfg.train.read_multiple,
+            transform=model.build_data_augmentation_dino(cfg),
+            return_img_key=False,
+            return_metadata=False,
+            as_pil=True,
+        )
 
     if isinstance(dataset, torch.utils.data.IterableDataset):
         sampler_type = SamplerType.INFINITE
     else:
         sampler_type = SamplerType.SHARDED_INFINITE if cfg.train.cache_dataset else SamplerType.INFINITE
 
-    data_loader = make_data_loader(
+    print("####"* 50)
+    aqqua_index_path = getattr(cfg.train, 'aqqua_index_path', None)
+    path_index_files = Path(aqqua_index_path) if aqqua_index_path else None
+    # iterable dataset sampler_type should be None
+    print(f"Final sampler type: {sampler_type}")
+    data_loader = make_aqqua_dataloader(
         dataset=dataset,
-        batch_size=batch_size,
-        num_workers=num_workers,
-        shuffle=True,
-        seed=cfg.train.seed + start_iter + 1,
-        sampler_type=sampler_type,
-        sampler_advance=start_iter * dataloader_batch_size_per_gpu,
-        drop_last=True,
+        batch_size=cfg.train.batch_size_per_gpu,
+        num_workers=cfg.train.num_workers,
+        sampler_type=cfg.train.aqqua_sampler_type,
+        sampler_advance=start_iter * cfg.train.batch_size_per_gpu,
+        read_multiple=cfg.train.read_multiple,
+        path_index_files=path_index_files,
         collate_fn=collate_fn,
+        # drop_last=True, # we currently do not support this in AqQua dataloader
     )
+    logger.info(f"AqQua dataloader created with sampler_type={sampler_type}")
+
+    # data_loader = make_data_loader(
+    #     dataset=dataset,
+    #     batch_size=batch_size,
+    #     num_workers=num_workers,
+    #     shuffle=True,
+    #     seed=cfg.train.seed + start_iter + 1,
+    #     sampler_type=sampler_type,
+    #     sampler_advance=start_iter * dataloader_batch_size_per_gpu,
+    #     drop_last=True,
+    #     collate_fn=collate_fn,
+    # )
     return data_loader
 
 

@@ -178,6 +178,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "aqqua-pytorch-lmdb-dataloader-dev"
+source = { editable = "../AqQua-pytorch-lmdb-dataloader" }
+dependencies = [
+    { name = "blosc2" },
+    { name = "lmdb" },
+    { name = "torch" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "blosc2", specifier = ">=3.3.1" },
+    { name = "lmdb", specifier = ">=1.6.2" },
+    { name = "pytest", marker = "extra == 'ci'", specifier = ">=8.3.5" },
+    { name = "torch", specifier = ">=2.7.1" },
+]
+provides-extras = ["ci"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8.3.5" },
+    { name = "pytest-cov", specifier = ">=6.2.1" },
+]
+
+[[package]]
 name = "attrs"
 version = "25.4.0"
 source = { registry = "https://pypi.org/simple" }
@@ -201,6 +225,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "aqqua-pytorch-lmdb-dataloader" },
+    { name = "aqqua-pytorch-lmdb-dataloader-dev" },
     { name = "dinov2" },
     { name = "imageio" },
     { name = "matplotlib" },
@@ -220,6 +245,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "aqqua-pytorch-lmdb-dataloader", git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git" },
+    { name = "aqqua-pytorch-lmdb-dataloader-dev", editable = "../AqQua-pytorch-lmdb-dataloader" },
     { name = "dinov2", directory = "../AqQua_DinoV2" },
     { name = "imageio", specifier = ">=2.37.0" },
     { name = "matplotlib", specifier = ">=3.10.6" },

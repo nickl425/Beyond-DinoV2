@@ -14,7 +14,7 @@ import signal
 import subprocess
 import sys
 import time
-
+import timm
 from PIL import Image, ImageOps, ImageFilter
 from torch import nn, optim
 import torch
@@ -50,6 +50,20 @@ parser.add_argument('--checkpoint-dir', default='./checkpoint/', type=Path,
 parser.add_argument('--local_rank', type=int, default=0,
                     help='Local process rank (provided by torchrun)')
 parser.add_argument("--grayscale", action="store_true",)
+parser.add_argument('--modernization',action="store_true",
+                    help='Use modern optimizer (AdamW) and ViT backbone instead of LARS and ResNet50')
+parser.add_argument('--vit-model', type=str, default='vit_base_patch16_224',
+                    choices=['vit_small_patch16_224', 'vit_base_patch16_224', 'vit_large_patch16_224'],
+                    help='ViT model variant (only used if modernization=true)')
+parser.add_argument('--optimizer', type=str, default='adamw',
+                    choices=['adamw', 'lion'],
+                    help='Modern optimizer choice (only used if modernization=true)')
+parser.add_argument('--lr-modern', default=1.5e-4, type=float, metavar='LR',
+                    help='base learning rate for modern optimizer (scaled by batch_size/256)')
+parser.add_argument('--warmup-epochs', default=10, type=int, metavar='N',
+                    help='number of warmup epochs')
+parser.add_argument('--layer-decay', default=0.65, type=float,
+                    help='layer-wise learning rate decay for ViT (1.0 = no decay)')
 
 def main():
     args = parser.parse_args()
@@ -87,20 +101,59 @@ def main_worker(args):
     print(os.environ.get('SLURM_JOB_ID'))
 
 
+    
+    if args.rank == 0:
+        mode = "MODERN" if args.modernization else "LEGACY"
+        print(f"\n{'='*50}")
+        print(f"Running in {mode} mode")
+        if args.modernization:
+            print(f"  Backbone: {args.vit_model}")
+            print(f"  Optimizer: {args.optimizer.upper()}")
+            print(f"  Base LR: {args.lr_modern}")
+            print(f"  Layer decay: {args.layer_decay}")
+        else:
+            print(f"  Backbone: ResNet50")
+            print(f"  Optimizer: LARS")
+            print(f"  LR weights: {args.learning_rate_weights}")
+            print(f"  LR biases: {args.learning_rate_biases}")
+        print(f"{'='*50}\n")
+
     model = BarlowTwins(args).cuda()
     model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
-    param_weights = []
-    param_biases = []
-    for param in model.parameters():
-        if param.ndim == 1:
-            param_biases.append(param)
+
+    if args.modernization:
+        if args.layer_decay < 1.0:
+            param_groups = get_layer_wise_param_groups(model, args)
         else:
-            param_weights.append(param)
-    parameters = [{'params': param_weights}, {'params': param_biases}]
-    model = torch.nn.parallel.DistributedDataParallel(model)
-    optimizer = LARS(parameters, lr=0, weight_decay=args.weight_decay,
-                     weight_decay_filter=True,
-                     lars_adaptation_filter=True)
+            param_groups = [{'params': model.parameters()}]
+        
+        if args.optimizer == 'adamw':
+            # Scale learning rate with batch size
+            scaled_lr = args.lr_modern * (args.batch_size / 256)
+            optimizer = optim.AdamW(
+                param_groups,
+                lr=scaled_lr,
+                betas=(0.9, 0.95),
+                weight_decay=0.05
+            )
+
+    else:
+        # Legacy LARS optimizer
+        param_weights = []
+        param_biases = []
+        for param in model.parameters():
+            if param.ndim == 1:
+                param_biases.append(param)
+            else:
+                param_weights.append(param)
+        parameters = [{'params': param_weights}, {'params': param_biases}]
+        model = torch.nn.parallel.DistributedDataParallel(model)
+        optimizer = LARS(parameters, lr=0, weight_decay=args.weight_decay,
+                         weight_decay_filter=True,
+                         lars_adaptation_filter=True)
+
+    if args.modernization:
+        model = torch.nn.parallel.DistributedDataParallel(model)
 
     # automatically resume from checkpoint if it exists
     if (args.checkpoint_dir / 'checkpoint.pth').is_file():
@@ -112,21 +165,13 @@ def main_worker(args):
     else:
         start_epoch = 0
 
-    # dataset = torchvision.datasets.ImageFolder(args.data / 'train', Transform())
-    # sampler = torch.utils.data.distributed.DistributedSampler(dataset)
-    # assert args.batch_size % args.world_size == 0
-    # per_device_batch_size = args.batch_size // args.world_size
-    # loader = torch.utils.data.DataLoader(
-    #     dataset, batch_size=per_device_batch_size, num_workers=args.workers,
-    #     pin_memory=True, sampler=sampler)
-
     print("image_folder", args.data)
     lmdb_files = list(Path(args.data).rglob("*.lmdb"))
     print("lmdb_files", lmdb_files)
 
     dataset = AqQuaDatasetMap(
         lmdb_files=lmdb_files,
-        transform=Transform(),
+        transform=Transform(grayscale=args.grayscale),
         read_multiple=1,
     )
     print("batch_size", args.batch_size)
@@ -139,46 +184,139 @@ def main_worker(args):
         read_multiple=10,
         persistent_workers=(args.workers > 0),
     )
-    
-    
-
-
 
     start_time = time.time()
-    scaler = torch.cuda.amp.GradScaler()
+    scaler = torch.amp.GradScaler("cuda")
     for epoch in range(start_epoch, args.epochs):
-        #sampler.set_epoch(epoch)
         for step, (y1, y2) in enumerate(loader, start=epoch * len(loader)):
             y1 = y1.cuda(args.gpu, non_blocking=True)
             y2 = y2.cuda(args.gpu, non_blocking=True)
-            adjust_learning_rate(args, optimizer, loader, step)
+
+            if args.modernization:
+                adjust_learning_rate_modern(args, optimizer, loader, step)
+            else:
+                adjust_learning_rate(args, optimizer, loader, step)
+            
             optimizer.zero_grad()
-            with torch.cuda.amp.autocast():
+            with torch.amp.autocast("cuda"):
                 loss = model.forward(y1, y2)
             scaler.scale(loss).backward()
             scaler.step(optimizer)
             scaler.update()
+            
             if step % args.print_freq == 0:
                 if args.rank == 0:
-                    stats = dict(epoch=epoch, step=step,
-                                 lr_weights=optimizer.param_groups[0]['lr'],
-                                 lr_biases=optimizer.param_groups[1]['lr'],
-                                 loss=loss.item(),
-                                 time=int(time.time() - start_time))
+                    if args.modernization:
+                        stats = dict(epoch=epoch, step=step,
+                                     lr=optimizer.param_groups[0]['lr'],
+                                     loss=loss.item(),
+                                     time=int(time.time() - start_time))
+                    else:
+                        stats = dict(epoch=epoch, step=step,
+                                     lr_weights=optimizer.param_groups[0]['lr'],
+                                     lr_biases=optimizer.param_groups[1]['lr'],
+                                     loss=loss.item(),
+                                     time=int(time.time() - start_time))
                     print(json.dumps(stats))
                     print(json.dumps(stats), file=stats_file)
+        
         if args.rank == 0:
             # save checkpoint
             state = dict(epoch=epoch + 1, model=model.state_dict(),
                          optimizer=optimizer.state_dict())
             torch.save(state, args.checkpoint_dir / 'checkpoint.pth')
+    
     if args.rank == 0:
         # save final model
-        torch.save(model.module.backbone.state_dict(),
-                   args.checkpoint_dir / 'resnet50.pth')
+        if args.modernization:
+            torch.save(model.module.backbone.state_dict(),
+                       args.checkpoint_dir / f'{args.vit_model}.pth')
+        else:
+            torch.save(model.module.backbone.state_dict(),
+                       args.checkpoint_dir / 'resnet50.pth')
+
+
+def get_layer_wise_param_groups(model, args):
+    """Create parameter groups with layer-wise learning rate decay for ViT."""
+    param_groups = []
+    
+    if hasattr(model.module if hasattr(model, 'module') else model, 'backbone'):
+        backbone = model.module.backbone if hasattr(model, 'module') else model.backbone
+        if hasattr(backbone, 'blocks'):
+            num_layers = len(backbone.blocks)
+        else:
+            # Not a ViT return all params in one group
+            return [{'params': model.parameters()}]
+    else:
+        return [{'params': model.parameters()}]
+    
+    # Layer-wise decay: earlier layers get smaller learning rates
+    layer_scales = [args.layer_decay ** (num_layers - i) for i in range(num_layers + 1)]
+    
+    # Patch embedding
+    param_groups.append({
+        'params': backbone.patch_embed.parameters(),
+        'lr_scale': layer_scales[0]
+    })
+    
+    # Transformer blocks
+    for i, block in enumerate(backbone.blocks):
+        param_groups.append({
+            'params': block.parameters(),
+            'lr_scale': layer_scales[i + 1]
+        })
+    
+    # Norm layer
+    if hasattr(backbone, 'norm'):
+        param_groups.append({
+            'params': backbone.norm.parameters(),
+            'lr_scale': 1.0
+        })
+    
+    # Projector gets full learning rate
+    if hasattr(model.module if hasattr(model, 'module') else model, 'projector'):
+        projector = model.module.projector if hasattr(model, 'module') else model.projector
+        param_groups.append({
+            'params': projector.parameters(),
+            'lr_scale': 1.0
+        })
+    
+    # BN layer
+    if hasattr(model.module if hasattr(model, 'module') else model, 'bn'):
+        bn = model.module.bn if hasattr(model, 'module') else model.bn
+        param_groups.append({
+            'params': bn.parameters(),
+            'lr_scale': 1.0
+        })
+    
+    return param_groups
+
+
+def adjust_learning_rate_modern(args, optimizer, loader, step):
+    """Modern cosine learning rate schedule with warmup."""
+    max_steps = args.epochs * len(loader)
+    warmup_steps = args.warmup_epochs * len(loader)
+    base_lr = args.lr_modern * (args.batch_size / 256)
+    
+    if step < warmup_steps:
+        # Linear warmup
+        lr = base_lr * step / warmup_steps
+    else:
+        # Cosine decay
+        step -= warmup_steps
+        max_steps -= warmup_steps
+        lr = 0.5 * base_lr * (1 + math.cos(math.pi * step / max_steps))
+    
+    # Apply learning rate with layer-wise scaling if present
+    for param_group in optimizer.param_groups:
+        if 'lr_scale' in param_group:
+            param_group['lr'] = lr * param_group['lr_scale']
+        else:
+            param_group['lr'] = lr
 
 
 def adjust_learning_rate(args, optimizer, loader, step):
+    """Legacy learning rate schedule for LARS."""
     max_steps = args.epochs * len(loader)
     warmup_steps = 10 * len(loader)
     base_lr = args.batch_size / 256
@@ -208,9 +346,6 @@ def off_diagonal(x):
     n, m = x.shape
     assert n == m
     return x.flatten()[:-1].view(n - 1, n + 1)[:, 1:].flatten()
-
-import torchvision
-import torch
 
 
 def get_resnet(name, pretrained=False):
@@ -245,31 +380,62 @@ def get_grayscale_resnet(name, pretrained=False):
     return model
 
 
+def get_vit_model(model_name, grayscale=False):
+    """Get Vision Transformer model, optionally modified for grayscale."""
+    model = timm.create_model(model_name, pretrained=False, num_classes=0)
+    
+    if grayscale:
+        original_patch_embed = model.patch_embed.proj
+        model.patch_embed.proj = torch.nn.Conv2d(
+            in_channels=1,
+            out_channels=original_patch_embed.out_channels,
+            kernel_size=original_patch_embed.kernel_size,
+            stride=original_patch_embed.stride,
+            padding=original_patch_embed.padding,
+            bias=False
+        )
+    
+    return model
+
 
 class BarlowTwins(nn.Module):
     def __init__(self, args):
         super().__init__()
         self.args = args
+        self.use_modern = (args.modernization == 'true')
 
-        if args.grayscale:
-            model = torchvision.models.resnet50(zero_init_residual=True)
-            original_conv1 = model.conv1
-    
-            model.conv1 = torch.nn.Conv2d(
-                in_channels=1, 
-                out_channels=original_conv1.out_channels, 
-                kernel_size=original_conv1.kernel_size, 
-                stride=original_conv1.stride, 
-                padding=original_conv1.padding, 
-                bias=False
-            )
-            self.backbone = model
+        if self.use_modern:
+            # Modern: Use ViT backbone
+            self.backbone = get_vit_model(args.vit_model, args.grayscale)
+            if hasattr(self.backbone, 'num_features'):
+                backbone_dim = self.backbone.num_features
+            elif hasattr(self.backbone, 'embed_dim'):
+                backbone_dim = self.backbone.embed_dim
+            else:
+                # Default for ViT-B
+                backbone_dim = 768
         else:
-            self.backbone = torchvision.models.resnet50(zero_init_residual=True)
-        self.backbone.fc = nn.Identity()
+            # Legacy: Use ResNet50 backbone
+            if args.grayscale:
+                model = torchvision.models.resnet50(zero_init_residual=True)
+                original_conv1 = model.conv1
+        
+                model.conv1 = torch.nn.Conv2d(
+                    in_channels=1, 
+                    out_channels=original_conv1.out_channels, 
+                    kernel_size=original_conv1.kernel_size, 
+                    stride=original_conv1.stride, 
+                    padding=original_conv1.padding, 
+                    bias=False
+                )
+                self.backbone = model
+            else:
+                self.backbone = torchvision.models.resnet50(zero_init_residual=True)
+            self.backbone.fc = nn.Identity()
+            backbone_dim = 2048
 
         # projector
-        sizes = [2048] + list(map(int, args.projector.split('-')))
+        sizes = [backbone_dim] + list(map(int, args.projector.split('-')))
         layers = []
         for i in range(len(sizes) - 2):
             layers.append(nn.Linear(sizes[i], sizes[i + 1], bias=False))
@@ -306,7 +472,6 @@ class LARS(optim.Optimizer):
                         lars_adaptation_filter=lars_adaptation_filter)
         super().__init__(params, defaults)
 
-
     def exclude_bias_and_norm(self, p):
         return p.ndim == 1
 
@@ -340,7 +505,6 @@ class LARS(optim.Optimizer):
                 p.add_(mu, alpha=-g['lr'])
 
 
-
 class GaussianBlur(object):
     def __init__(self, p):
         self.p = p
@@ -366,7 +530,14 @@ class Solarization(object):
 
 
 class Transform:
-    def __init__(self):
+    def __init__(self, grayscale=False):
+        # Adjust normalization based on grayscale
+        if grayscale:
+            normalize = transforms.Normalize(mean=[0.456], std=[0.224])
+        else:
+            normalize = transforms.Normalize(mean=[0.485, 0.456, 0.406], 
+                                            std=[0.229, 0.224, 0.225])
+        
         self.transform = transforms.Compose([
             transforms.ToTensor(),
             transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
@@ -378,8 +549,7 @@ class Transform:
             transforms.RandomGrayscale(p=0.2),
             GaussianBlur(p=1.0),
             Solarization(p=0.0),
-            transforms.Normalize(mean=[0.456],
-                                std=[0.224])
+            normalize
         ])
         
         self.transform_prime = transforms.Compose([
@@ -393,8 +563,7 @@ class Transform:
             transforms.RandomGrayscale(p=0.2),
             GaussianBlur(p=0.1),
             Solarization(p=0.2),
-            transforms.Normalize(mean=[0.456],
-                                std=[0.224])
+            normalize
         ])
 
     def __call__(self, x):

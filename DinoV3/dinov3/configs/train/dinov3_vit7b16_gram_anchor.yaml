@@ -48,8 +48,8 @@ gram:
   compute_stats: false
   loss_weight: 1.0
   ema_teacher: false
-  ckpt: ignore
-  it_load_ema_teacher: -1
+  ckpt: null # was ignore before
+  it_load_ema_teacher: 100000 # -1
   rep_update: true
   update_frequency: 10000
   it_first_update: 1010000
@@ -69,7 +69,10 @@ gram:
     cosine_epochs: 1
 train:
   batch_size_per_gpu: 16
-  dataset_path: null
+  dataset_path: /p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV/
+  aqqua_sampler_type: sequential
+  read_multiple: 10
+  output_dir: /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/output
   saveckp_freq: 20
   seed: 0
   num_workers: 10
