@@ -18,7 +18,7 @@ N_GPUS_PER_NODE=4
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 
 # Use torchrun for distributed training
-torchrun \
+uv run torchrun \
     --nnodes=$N_NODES \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \

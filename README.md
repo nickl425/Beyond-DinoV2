@@ -7,7 +7,7 @@ transforms not decided on
 
 MAE: GPU Hang warning, Batchsize scaling tests: on h100 horeka used 1600
 
-Barlow Twins - works, vit upgrade and adamw, layerwise lr shedule stilll wonky, return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+Barlow Twins - works, vit upgrade and adamw, layerwise lr shedule stilll wonky, optimizer state broken when loading an RGB checkpoint while using grayscale, return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
 SimCLR: still converts unecessarily to pil, wandb
 iJEPA: OOM on VITH needs fsdp or h100, still converts unecessarily to pil, wandb
 svaw - not startet yet

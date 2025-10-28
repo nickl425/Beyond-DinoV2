@@ -12,7 +12,7 @@ class TransformsSimCLR:
         s = 1
         color_jitter = torchvision.transforms.ColorJitter(
             0.8 * s, 0.8 * s, 0.8 * s, 0.2 * s
-        )
+        ) #hä?
         
         self.train_transform = torchvision.transforms.Compose(
             [   

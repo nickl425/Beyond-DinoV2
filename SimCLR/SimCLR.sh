@@ -6,16 +6,15 @@
 #SBATCH --gres=gpu:4
 #SBATCH --output=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimCLR/logs/log_%j.out
 #SBATCH --error=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimCLR/logs/log_%j.err
-#SBATCH --time=00:20:00
+#SBATCH --time=00:02:00
 #SBATCH --partition=booster
 
-source .venv/bin/activate
+
 N_NODES=1
 N_GPUS_PER_NODE=4
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 
-# Use torchrun for distributed training
-torchrun \
+uv run torchrun \
     --nnodes=$N_NODES \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \

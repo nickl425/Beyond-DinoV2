@@ -9,6 +9,14 @@ def load_optimizer(args, model):
     scheduler = None
     if args.optimizer == "Adam":
         optimizer = torch.optim.Adam(model.parameters(), lr=3e-4)  # TODO: LARS
+    elif args.optimizer == "AdamW":
+        optimizer = torch.optim.AdamW(
+            model.parameters(),
+            lr=args.learning_rate,
+            weight_decay=args.weight_decay,
+            exclude_from_weight_decay=["batch_normalization", "bias"],        
+        )
+    
     elif args.optimizer == "LARS":
         # optimized using LARS with linear learning rate scaling
         # (i.e. LearningRate = 0.3 × BatchSize/256) and weight decay of 10−6.
