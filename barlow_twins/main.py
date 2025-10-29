@@ -230,7 +230,7 @@ def main_worker(args):
             else:
                 adjust_learning_rate(args, optimizer, steps_per_logical_epoch,
                                    logical_epoch, step_in_epoch)
-            
+            #print(y1.shape, y2.shape)
             optimizer.zero_grad()
             with torch.amp.autocast("cuda"):
                 loss = model.forward(y1, y2)
@@ -610,19 +610,19 @@ class Transform:
                 normalize
             ])
         
-        self.transform_prime = transforms.Compose([
-            transforms.ToTensor(),
-            transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
-            transforms.RandomHorizontalFlip(p=0.5),
-            # transforms.RandomApply([
-            #     transforms.ColorJitter(brightness=0.4, contrast=0.4,
-            #                          saturation=0.2, hue=0.1)
-            # ], p=0.8),
-            transforms.RandomGrayscale(p=0.2),
-            GaussianBlur(p=0.1),
-            Solarization(p=0.2),
-            normalize
-        ])
+            self.transform_prime = transforms.Compose([
+                transforms.ToTensor(),
+                transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
+                transforms.RandomHorizontalFlip(p=0.5),
+                # transforms.RandomApply([
+                #     transforms.ColorJitter(brightness=0.4, contrast=0.4,
+                #                          saturation=0.2, hue=0.1)
+                # ], p=0.8),
+                transforms.RandomGrayscale(p=0.2),
+                GaussianBlur(p=0.1),
+                Solarization(p=0.2),
+                normalize
+            ])
 
     def __call__(self, x):
         y1 = self.transform(x)
