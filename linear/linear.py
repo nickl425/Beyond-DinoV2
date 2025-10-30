@@ -8,9 +8,12 @@ import torch.nn as nn
 from pathlib import Path
 from typing import Dict, Tuple, Optional, Callable
 from abc import ABC, abstractmethod
+import torch.nn.functional as F
 from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
 import torchvision
 from torchvision import transforms
+import torch.distributed as dist
+
 import yaml
 from argparse import Namespace
 import dinov2
@@ -18,10 +21,10 @@ from dinov2.models import build_model_from_cfg, build_model
 from dinov2.eval.setup import setup_and_build_model
 import SimDINO
 from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
+from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
 
 class SSLArchitectureWrapper(ABC):
     """Base class for SSL architecture wrappers."""
-    
     def __init__(self, checkpoint_path: str, device: str = "cuda"):
         self.checkpoint_path = checkpoint_path
         self.device = device
@@ -81,6 +84,42 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
         with torch.no_grad():
             output = self.model(x)
         return output['x_norm_clstoken'] if isinstance(output, dict) else output
+    
+class DINOv3Wrapper(SSLArchitectureWrapper):
+    """Wrapper for DINO v3 models."""
+    def load_model(self):
+        if not dist.is_initialized():
+            dist.init_process_group(
+                backend="nccl",       # use "gloo" for CPU or debugging
+                init_method="env://", # standard for multi-GPU jobs
+                world_size=int(os.environ.get("WORLD_SIZE", 1)),
+                rank=int(os.environ.get("RANK", 0)),
+            )
+            print(f"Initialized distributed process group: rank {dist.get_rank()} / world_size {dist.get_world_size()}")
+
+        args = Namespace()
+        args.pretrained_weights = self.checkpoint_path
+        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
+        args.num_nodes = 1
+        args.arch = None
+        args.patch_size = None
+        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.opts = []
+
+        self.model, autocast_dtype = dinov3_setup_and_build_model(config_file=args.config_file,output_dir=args.output_dir,pretrained_weights=args.pretrained_weights)
+
+        if hasattr(self.model, 'embed_dim'):
+            self.embed_dim = self.model.embed_dim
+        else:
+            self.embed_dim = 384
+
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            output = self.model(x)
+        return output['x_norm_clstoken'] if isinstance(output, dict) else output
 
 class SimDINOWrapper(SSLArchitectureWrapper):
     def load_model(self):
@@ -124,13 +163,13 @@ class SSLBenchmarkPipeline:
     """Main pipeline for benchmarking SSL architectures."""
     
     ARCHITECTURE_MAP = {
-        'simclr': SimCLRWrapper,
+        #'simclr': SimCLRWrapper,
         #'ibot': IBOTWrapper,
         #'ijepa': IJEPAWrapper,
         #'dino': DINOWrapper,
         'dinov2': DINOv2Wrapper,
         #'dinov3': DINOv3Wrapper,
-        'simdino': SimDINOWrapper,
+        #'simdino': SimDINOWrapper,
     }
     
     def __init__(self, checkpoint_path: str, architecture: str, num_classes: int, device: str = "cuda"):
@@ -154,18 +193,17 @@ class SSLBenchmarkPipeline:
         all_labels = []
         
         for batch in dataloader:
-            if isinstance(batch, dict):
-                images = batch['image'].to(self.device)
-                labels = batch['label'].to(self.device)
-            else:
-                images, labels = batch
-                images = images.to(self.device)
-                labels = labels.to(self.device)
-            
+
+            images = batch[0].to(self.device)
+            labels = batch[1]["image-classification"].to(self.device)
+
             features = self.wrapper.forward(images)
             all_features.append(features.cpu())
             all_labels.append(labels.cpu())
-        
+        # onehot encode labels
+        all_labels = F.one_hot(all_labels, num_classes=self.num_classes).float()
+
+
         return torch.cat(all_features), torch.cat(all_labels)
     
     def train_linear_probe(self, train_loader, val_loader, epochs: int = 100, lr: float = 0.001):
@@ -182,13 +220,8 @@ class SSLBenchmarkPipeline:
             train_total = 0
             
             for batch in train_loader:
-                if isinstance(batch, dict):
-                    images = batch['image'].to(self.device)
-                    labels = batch['label'].to(self.device)
-                else:
-                    images, labels = batch
-                    images = images.to(self.device)
-                    labels = labels.to(self.device)
+                images = batch[0].to(self.device)
+                labels = batch[1]["image-classification"].to(self.device)
                 
                 with torch.no_grad():
                     features = self.wrapper.forward(images)
@@ -290,8 +323,9 @@ if __name__ == "__main__":
     # Benchmark multiple checkpoints
     checkpoints = {
         #'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
-        'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
-        'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
+        #'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
+        #'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
+        'dinov3': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
     }
     
     num_classes = 10  # Adjust for your downstream task

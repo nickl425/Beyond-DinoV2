@@ -9,10 +9,8 @@
 #SBATCH --time=00:20:00
 #SBATCH --partition=booster
 
-
-
 MAIN_REPO_DIR="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2"
-export PYTHONPATH="${MAIN_REPO_DIR}:${PYTHONPATH}"
+export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${PYTHONPATH}"
 
 cd $MAIN_REPO_DIR
 

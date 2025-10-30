@@ -65,8 +65,6 @@ parser.add_argument('--lr-modern', default=1.5e-4, type=float, metavar='LR',
                     help='base learning rate for modern optimizer (scaled by batch_size/256)')
 parser.add_argument('--warmup-epochs', default=10, type=int, metavar='N',
                     help='number of warmup epochs')
-parser.add_argument('--layer-decay', default=0.65, type=float,
-                    help='layer-wise learning rate decay for ViT (1.0 = no decay)')
 parser.add_argument('--images-per-epoch', default=10_000_000, type=int,
                     help='number of images to define one epoch (default: 10M)')
 parser.add_argument('--total-images', default=200_000_000, type=int,
@@ -123,7 +121,6 @@ def main_worker(args):
             print(f"  Backbone: {args.vit_model}")
             print(f"  Optimizer: {args.optimizer.upper()}")
             print(f"  Base LR: {args.lr_modern}")
-            print(f"  Layer decay: {args.layer_decay}")
         else:
             print(f"  Backbone: ResNet50")
             print(f"  Optimizer: LARS")
@@ -138,10 +135,8 @@ def main_worker(args):
     model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
     
     if args.modernization:
-        if args.layer_decay < 1.0:
-            param_groups = get_layer_wise_param_groups(model, args)
-        else:
-            param_groups = [{'params': model.parameters()}]
+        # Simplified: always use a single parameter group (no layer-wise decay)
+        param_groups = [{'params': model.parameters()}]
         
         if args.optimizer == 'adamw':
             # Scale learning rate with batch size
@@ -281,60 +276,7 @@ def main_worker(args):
                       args.checkpoint_dir / 'resnet50.pth')
 
 
-def get_layer_wise_param_groups(model, args):
-    """Create parameter groups with layer-wise learning rate decay for ViT."""
-    param_groups = []
-    
-    if hasattr(model.module if hasattr(model, 'module') else model, 'backbone'):
-        backbone = model.module.backbone if hasattr(model, 'module') else model.backbone
-        if hasattr(backbone, 'blocks'):
-            num_layers = len(backbone.blocks)
-        else:
-            # Not a ViT
-            return [{'params': model.parameters()}]
-    else:
-        return [{'params': model.parameters()}]
-    
-    # Layer-wise decay: earlier layers get smaller learning rates
-    layer_scales = [args.layer_decay ** (num_layers - i) for i in range(num_layers + 1)]
-    
-    # Patch embedding
-    param_groups.append({
-        'params': backbone.patch_embed.parameters(),
-        'lr_scale': layer_scales[0]
-    })
-    
-    # Transformer blocks
-    for i, block in enumerate(backbone.blocks):
-        param_groups.append({
-            'params': block.parameters(),
-            'lr_scale': layer_scales[i + 1]
-        })
-    
-    # Norm layer
-    if hasattr(backbone, 'norm'):
-        param_groups.append({
-            'params': backbone.norm.parameters(),
-            'lr_scale': 1.0
-        })
-    
-    # Projector gets full learning rate
-    if hasattr(model.module if hasattr(model, 'module') else model, 'projector'):
-        projector = model.module.projector if hasattr(model, 'module') else model.projector
-        param_groups.append({
-            'params': projector.parameters(),
-            'lr_scale': 1.0
-        })
-    
-    # BN layer
-    if hasattr(model.module if hasattr(model, 'module') else model, 'bn'):
-        bn = model.module.bn if hasattr(model, 'module') else model.bn
-        param_groups.append({
-            'params': bn.parameters(),
-            'lr_scale': 1.0
-        })
-    
-    return param_groups
+# Removed get_layer_wise_param_groups function.
 
 
 def adjust_learning_rate_modern(args, optimizer, steps_per_epoch, epoch, step_in_epoch):
@@ -357,12 +299,10 @@ def adjust_learning_rate_modern(args, optimizer, steps_per_epoch, epoch, step_in
         progress = (current_step - warmup_steps) / (max_steps - warmup_steps)
         lr = 0.5 * base_lr * (1 + math.cos(math.pi * progress))
     
-    # Apply learning rate with layer-wise scaling if present
+    # Simplified: apply learning rate without layer-wise scaling
     for param_group in optimizer.param_groups:
-        if 'lr_scale' in param_group:
-            param_group['lr'] = lr * param_group['lr_scale']
-        else:
-            param_group['lr'] = lr
+        # Removed 'lr_scale' logic
+        param_group['lr'] = lr
 
 
 def adjust_learning_rate(args, optimizer, steps_per_epoch, epoch, step_in_epoch):
@@ -560,41 +500,11 @@ class Transform:
         else:
             normalize = transforms.Normalize(mean=[0.485, 0.456, 0.406],
                                            std=[0.229, 0.224, 0.225])
-        
         if grayscale:
             print("Using grayscale transforms")
             self.transform = create_torchvision_compose()
-            # self.transform = transforms.Compose([
-            #     transforms.ToTensor(),
-            #     transforms.Grayscale(num_output_channels=1),
-            #     transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
-            #     transforms.RandomHorizontalFlip(p=0.5),
-            #     # transforms.RandomApply([
-            #     #     transforms.ColorJitter(brightness=0.4, contrast=0.4,
-            #     #                          saturation=0.2, hue=0.1)
-            #     # ], p=0.8),
-            #     #transforms.RandomGrayscale(p=0.2),
-            #     GaussianBlur(p=1.0),
-            #     #Solarization(p=0.2),
-            #     normalize
-            # ])
-
             self.transform_prime = create_torchvision_compose()
 
-            # transforms.Compose([
-            #     transforms.ToTensor(),
-            #     transforms.Grayscale(num_output_channels=1),
-            #     transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
-            #     transforms.RandomHorizontalFlip(p=0.5),
-            #     # transforms.RandomApply([
-            #     # transforms.ColorJitter(brightness=0.4, contrast=0.4,
-            #     #                      saturation=0.2, hue=0.1)
-            #     # ], p=0.8),
-            #     #transforms.RandomGrayscale(p=0.2),
-            #     GaussianBlur(p=0.1),
-            #     #Solarization(p=0.2),
-            #     normalize
-            # ])
         else:
             self.transform = transforms.Compose([
                 transforms.ToTensor(),

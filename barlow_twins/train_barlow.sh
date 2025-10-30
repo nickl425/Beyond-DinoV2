@@ -12,7 +12,7 @@
 
 DATA_PATH="/p/scratch/hai_aqqua/aqqua-dataset/processed/CEFAS_PlanktonImager"
 OUTPUT_DIR="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/barlow_twins/output"
-BATCH_SIZE=256
+BATCH_SIZE=400
 EPOCHS=1000
 N_NODES=1
 N_GPUS_PER_NODE=4
@@ -29,4 +29,6 @@ uv run torchrun \
     --checkpoint-dir $OUTPUT_DIR \
     --print-freq 1000 \
     --grayscale \
+    --vit-model vit_base_patch16_224 \
+    --optimizer adamw \
 
