@@ -1,27 +1,59 @@
 import os
-pwd = os.getcwd()
-
-print("Current working directory:", pwd)
-
 import torch
 import torch.nn as nn
 from pathlib import Path
-from typing import Dict, Tuple, Optional, Callable
+from typing import Dict, Tuple, Optional, List
 from abc import ABC, abstractmethod
 import torch.nn.functional as F
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap
 import torchvision
 from torchvision import transforms
 import torch.distributed as dist
-
-import yaml
 from argparse import Namespace
 import dinov2
-from dinov2.models import build_model_from_cfg, build_model
 from dinov2.eval.setup import setup_and_build_model
 import SimDINO
 from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
 from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
+
+pwd = os.getcwd()
+print("Current working directory:", pwd)
+
+
+class LabelMapper:
+    """Creates and maintains consistent label-to-index mapping."""
+    
+    def __init__(self):
+        self.label_to_idx: Dict[str, int] = {}
+        self.idx_to_label: Dict[int, str] = {}
+        self._is_fitted = False
+    
+    def fit(self, labels: List[str]):
+        """Create mapping from unique labels."""
+        unique_labels = sorted(set(labels))
+        self.label_to_idx = {label: idx for idx, label in enumerate(unique_labels)}
+        self.idx_to_label = {idx: label for label, idx in self.label_to_idx.items()}
+        self._is_fitted = True
+        print(f"Label mapping created with {len(self.label_to_idx)} classes:")
+        for label, idx in self.label_to_idx.items():
+            print(f"  {idx}: {label}")
+        return self
+    
+    def transform(self, labels: List[str]) -> torch.Tensor:
+        """Convert string labels to indices."""
+        if not self._is_fitted:
+            raise RuntimeError("LabelMapper must be fitted before transform")
+        return torch.tensor([self.label_to_idx[label] for label in labels])
+    
+    def fit_transform(self, labels: List[str]) -> torch.Tensor:
+        """Fit and transform in one step."""
+        self.fit(labels)
+        return self.transform(labels)
+    
+    @property
+    def num_classes(self) -> int:
+        return len(self.label_to_idx)
+
 
 class SSLArchitectureWrapper(ABC):
     """Base class for SSL architecture wrappers."""
@@ -46,17 +78,18 @@ class SSLArchitectureWrapper(ABC):
         return self.embed_dim
 
 
-
 class SimCLRWrapper(SSLArchitectureWrapper):
     """Wrapper for SIMCLR"""
     def load_model(self):
         self.model = get_grayscale_resnet('resnet50', pretrained=False)
         self.model.load_state_dict(torch.load(self.checkpoint_path))
+        self.embed_dim = 2048  # ResNet50 output dimension
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
             features = self.model(x)
         return features
+
 
 class DINOv2Wrapper(SSLArchitectureWrapper):
     """Wrapper for DINO v2 models."""
@@ -84,14 +117,15 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
         with torch.no_grad():
             output = self.model(x)
         return output['x_norm_clstoken'] if isinstance(output, dict) else output
-    
+
+
 class DINOv3Wrapper(SSLArchitectureWrapper):
     """Wrapper for DINO v3 models."""
     def load_model(self):
         if not dist.is_initialized():
             dist.init_process_group(
-                backend="nccl",       # use "gloo" for CPU or debugging
-                init_method="env://", # standard for multi-GPU jobs
+                backend="nccl",
+                init_method="env://",
                 world_size=int(os.environ.get("WORLD_SIZE", 1)),
                 rank=int(os.environ.get("RANK", 0)),
             )
@@ -106,7 +140,11 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
         args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
         args.opts = []
 
-        self.model, autocast_dtype = dinov3_setup_and_build_model(config_file=args.config_file,output_dir=args.output_dir,pretrained_weights=args.pretrained_weights)
+        self.model, autocast_dtype = dinov3_setup_and_build_model(
+            config_file=args.config_file,
+            output_dir=args.output_dir,
+            pretrained_weights=args.pretrained_weights
+        )
 
         if hasattr(self.model, 'embed_dim'):
             self.embed_dim = self.model.embed_dim
@@ -120,6 +158,7 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
         with torch.no_grad():
             output = self.model(x)
         return output['x_norm_clstoken'] if isinstance(output, dict) else output
+
 
 class SimDINOWrapper(SSLArchitectureWrapper):
     def load_model(self):
@@ -163,19 +202,16 @@ class SSLBenchmarkPipeline:
     """Main pipeline for benchmarking SSL architectures."""
     
     ARCHITECTURE_MAP = {
-        #'simclr': SimCLRWrapper,
-        #'ibot': IBOTWrapper,
-        #'ijepa': IJEPAWrapper,
-        #'dino': DINOWrapper,
+        # 'simclr': SimCLRWrapper,
         'dinov2': DINOv2Wrapper,
-        #'dinov3': DINOv3Wrapper,
-        #'simdino': SimDINOWrapper,
+        # 'dinov3': DINOv3Wrapper,
+        # 'simdino': SimDINOWrapper,
     }
     
-    def __init__(self, checkpoint_path: str, architecture: str, num_classes: int, device: str = "cuda"):
+    def __init__(self, checkpoint_path: str, architecture: str, device: str = "cuda"):
         self.architecture = architecture.lower()
-        self.num_classes = num_classes
         self.device = device
+        self.label_mapper = None
         
         if self.architecture not in self.ARCHITECTURE_MAP:
             raise ValueError(f"Unknown architecture: {architecture}. Supported: {list(self.ARCHITECTURE_MAP.keys())}")
@@ -184,34 +220,46 @@ class SSLBenchmarkPipeline:
         self.wrapper = wrapper_class(checkpoint_path, device)
         self.wrapper.load_model()
         
+        self.linear_probe = None  # Will be initialized after label mapping
+    
+    def create_label_mapping(self, dataloader) -> LabelMapper:
+        print("Creating label mapping...")
+        all_labels = []
+        for batch in dataloader:
+            #print(batch[1])
+            labels = batch[1]["image-classification"]
+            all_labels.extend(labels if isinstance(labels, list) else labels.tolist())
+        
+        self.label_mapper = LabelMapper().fit(all_labels)
         embed_dim = self.wrapper.get_embedding_dim()
-        self.linear_probe = LinearProbe(embed_dim, num_classes).to(device)
+        self.linear_probe = LinearProbe(embed_dim, self.label_mapper.num_classes).to(self.device)
+        
+        return self.label_mapper
         
     def extract_features(self, dataloader) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Extract features from dataset."""
         all_features = []
         all_labels = []
         
         for batch in dataloader:
-
             images = batch[0].to(self.device)
-            labels = batch[1]["image-classification"].to(self.device)
-
+            labels_str = batch[1]["image-classification"]
+            
+            # Convert string labels to indices
+            labels_idx = self.label_mapper.transform(labels_str).to(self.device)
+            
             features = self.wrapper.forward(images)
             all_features.append(features.cpu())
-            all_labels.append(labels.cpu())
-        # onehot encode labels
-        all_labels = F.one_hot(all_labels, num_classes=self.num_classes).float()
-
-
+            all_labels.append(labels_idx.cpu())
+        
         return torch.cat(all_features), torch.cat(all_labels)
     
     def train_linear_probe(self, train_loader, val_loader, epochs: int = 100, lr: float = 0.001):
-        """Train linear probe on extracted features."""
         optimizer = torch.optim.Adam(self.linear_probe.parameters(), lr=lr)
         criterion = nn.CrossEntropyLoss()
         
         best_val_acc = 0.0
+
+        print("Starting linear probe training...")
         
         for epoch in range(epochs):
             self.linear_probe.train()
@@ -221,7 +269,8 @@ class SSLBenchmarkPipeline:
             
             for batch in train_loader:
                 images = batch[0].to(self.device)
-                labels = batch[1]["image-classification"].to(self.device)
+                labels_str = batch[1]["image-classification"]
+                labels = self.label_mapper.transform(labels_str).to(self.device)
                 
                 with torch.no_grad():
                     features = self.wrapper.forward(images)
@@ -239,7 +288,6 @@ class SSLBenchmarkPipeline:
                 train_correct += predicted.eq(labels).sum().item()
             
             train_acc = 100. * train_correct / train_total
-            
             val_acc = self.evaluate(val_loader)
             
             if val_acc > best_val_acc:
@@ -252,20 +300,15 @@ class SSLBenchmarkPipeline:
         return best_val_acc
     
     def evaluate(self, dataloader) -> float:
-        """Evaluate linear probe."""
         self.linear_probe.eval()
         correct = 0
         total = 0
         
         with torch.no_grad():
             for batch in dataloader:
-                if isinstance(batch, dict):
-                    images = batch['image'].to(self.device)
-                    labels = batch['label'].to(self.device)
-                else:
-                    images, labels = batch
-                    images = images.to(self.device)
-                    labels = labels.to(self.device)
+                images = batch[0].to(self.device)
+                labels_str = batch[1]["image-classification"]
+                labels = self.label_mapper.transform(labels_str).to(self.device)
                 
                 features = self.wrapper.forward(images)
                 outputs = self.linear_probe(features)
@@ -277,58 +320,70 @@ class SSLBenchmarkPipeline:
         return 100. * correct / total
 
 
-
-
 if __name__ == "__main__":
-
-    
-
-    image_folder = "/p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV"
+    image_folder = "/p/project1/hai_aqqua/lechtenboerger1/data"
     crop_size = 224
-    crop_scale = (0.08, 1.0)
-    use_gaussian_blur = True
-    use_horizontal_flip = True
-    use_color_distortion = True
-    color_jitter = 0.4
     batch_size = 256
-    num_workers = 8
+    num_workers = 96
 
-    transform = torchvision.transforms.Compose(
-            [   
-                torchvision.transforms.ToPILImage(), 
-                torchvision.transforms.RandomResizedCrop(size=224),
-                torchvision.transforms.RandomHorizontalFlip(),
-                torchvision.transforms.RandomApply([color_jitter], p=0.8),
-                torchvision.transforms.ToTensor(),
-            ]
-        )
+    transform = torchvision.transforms.Compose([   
+        torchvision.transforms.ToTensor(),
+        torchvision.transforms.RandomResizedCrop(size=224),        
+    ])
     
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
-    
+    cutoff = int(0.8 * len(lmdb_files))
+
+    train_files = lmdb_files[:cutoff]
+    val_files = lmdb_files[cutoff:]
+
     dataset = AqQuaDatasetMap(
         lmdb_files=lmdb_files,
         transform=transform,
-        read_multiple=1,
+        return_metadata=True,
     )
-    
-    train_loader = make_aqqua_dataloader(
+
+    train_dataset = AqQuaDatasetMap(
+        lmdb_files=train_files,
+        transform=transform,
+        return_metadata=True,
+    )
+
+    eval_dataset = AqQuaDatasetMap(
+        lmdb_files=val_files,
+        transform=transform,
+        return_metadata=True,
+    )
+
+    label_loader = make_aqqua_dataloader(
         dataset=dataset,
         batch_size=batch_size,
         num_workers=num_workers,
         sampler_type="sequential",
-        read_multiple=10,
-        persistent_workers=(num_workers > 0),
     )
-    
-    # Benchmark multiple checkpoints
+
+    train_loader = make_aqqua_dataloader(
+        dataset=train_dataset,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        sampler_type="sequential",
+    )
+
+    val_loader = make_aqqua_dataloader(
+        dataset=eval_dataset,
+        batch_size=batch_size,
+        num_workers=num_workers,
+        sampler_type="sequential",
+    )
+
+
     checkpoints = {
         #'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
-        #'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
+        'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
         #'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
-        'dinov3': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
+        #'dinov3': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
     }
     
-    num_classes = 10  # Adjust for your downstream task
     results = {}
     
     for arch_name, ckpt_path in checkpoints.items():
@@ -337,9 +392,10 @@ if __name__ == "__main__":
         pipeline = SSLBenchmarkPipeline(
             checkpoint_path=ckpt_path,
             architecture=arch_name,
-            num_classes=num_classes,
             device="cuda"
         )
+        
+        pipeline.create_label_mapping(label_loader)
         
         # Train and evaluate
         val_acc = pipeline.train_linear_probe(

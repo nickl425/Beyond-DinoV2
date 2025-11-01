@@ -98,7 +98,7 @@ def main_worker(args):
         wandb.init(
                 project="Beyond-DinoV3",
                 name=f"barlowtwins_{slurm_job_id}",
-                dir=str(args.checkpoint_dir),
+                dir="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/wandb",
                 reinit=True,
                 mode="offline"
             )

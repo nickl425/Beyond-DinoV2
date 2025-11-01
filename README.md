@@ -15,3 +15,4 @@ Dino- not startet yet
 DinoV3 - fp8 error on a100, check if the collate changes make sense
 SimDINO - wierd swiglu errors when using /Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitg14.yaml, had to reduce batchsize to below 16 to train on A100, check if this makes sense
 
+linear: current code is retarded. I just need to do forward pass once and then sample from the resulting embeddings. no stupid dataloader shit
