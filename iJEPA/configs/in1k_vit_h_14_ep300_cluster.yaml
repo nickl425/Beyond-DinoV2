@@ -5,7 +5,7 @@ data:
   - 0.3
   - 1.0
   crop_size: 224
-  image_folder: /p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV
+  image_folder: /p/scratch/hai_aqqua/masterthesis_data
   num_workers: 10
   pin_mem: true
   root_path: /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2

@@ -15,6 +15,8 @@ import numpy as np
 import os
 import time
 from pathlib import Path
+import torchvision.utils as vutils
+import math
 
 import torch
 import torch.backends.cudnn as cudnn
@@ -34,7 +36,8 @@ from util.config import ImageConfig
 import models_mae
 
 from engine_pretrain import train_one_epoch
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_transforms import create_torchvision_compose
 
 
 
@@ -114,16 +117,62 @@ def get_args_parser():
     parser.add_argument('--dist_url', default='env://',
                         help='url used to set up distributed training')
     
-    parser.add_argument('--batches_per_epoch', default=100, type=int,
+    parser.add_argument('--batches_per_epoch', default=1000000, type=int,
                         help='If set, stop each “epoch” after this many batches.')
     
     parser.add_argument('--no_wandb', action='store_true',
                         help='Disable Weights & Biases logging')
+    parser.add_argument('--visualize_and_exit', action='store_true',
+                        help='Load checkpoint, visualize one batch of reconstructions, and exit.')
+    parser.add_argument('--vis_output_file', type=str, default='reconstruction.png',
+                        help='File name to save the visualization grid.')
     return parser
+
+def visualize_reconstruction(model, data_loader, device, output_file, args, num_images=16):
+    """
+    Saves a grid of original, masked, and reconstructed images for one batch.
+    """
+    print("Running visualization...")
+    model.eval()
+
+    samples = next(iter(data_loader))
+    if isinstance(samples, list):
+        samples = samples[0]
+
+
+    samples = samples.to(device, non_blocking=True)
+    
+    num_images = min(num_images, samples.shape[0])
+    samples = samples[:num_images] # (N, C, H, W)
+
+    with torch.no_grad():
+        # loss, y, mask
+        # y is (N, L, P*P*C), containing predictions for *all* patches
+        loss, y, mask = model(samples, mask_ratio=args.mask_ratio)
+
+        model_without_ddp = model.module if hasattr(model, 'module') else model
+        recon_img_norm = model_without_ddp.unpatchify(y)
+
+        orig_img_norm = samples
+
+        patches = model_without_ddp.patchify(samples) # (N, L, P*P*C)
+        
+
+        mask_broadcast = mask.unsqueeze(-1) # (N, L, 1)
+        masked_patches = patches * (1 - mask_broadcast) # Zeros out the masked patches
+
+        masked_img_norm = model_without_ddp.unpatchify(masked_patches)
+        all_images_stacked = torch.stack([orig_img_norm, masked_img_norm, recon_img_norm], dim=1)
+        
+ 
+        C = samples.shape[1]
+        all_images_flat = all_images_stacked.view(num_images * 3, C, args.input_size, args.input_size)
+        
+        vutils.save_image(all_images_flat, output_file, nrow=3, normalize=False)
 
 
 def main(args):
-    run_name = f"{args.model}-bs{args.batch_size*args.accum_iter*misc.get_world_size()}-ep{args.epochs}-{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
+    run_name = f"MAE-{args.model}-bs{args.batch_size*args.accum_iter*misc.get_world_size()}-ep{args.epochs}-{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
     misc.init_distributed_mode(args)
 
     print('job dir: {}'.format(os.path.dirname(os.path.realpath(__file__))))
@@ -142,13 +191,14 @@ def main(args):
 
     cudnn.benchmark = True
 
+    transform_train = create_torchvision_compose(use_foreground_crop=False)
     # simple augmentation
-    transform_train = transforms.Compose([
-            transforms.ToTensor(),
-            transforms.RandomResizedCrop(args.input_size, scale=(0.2, 1.0), interpolation=3),  # 3 is bicubic
-            transforms.RandomHorizontalFlip(),
-            transforms.Normalize(mean=[0.485], std=[0.229])])
-    #dataset_train = datasets.ImageFolder(os.path.join(args.data_path, 'train'), transform=transform_train)
+    # transform_train = transforms.Compose([
+    #         transforms.ToTensor(),
+    #         transforms.RandomResizedCrop(args.input_size, scale=(0.2, 1.0), interpolation=3),  # 3 is bicubic
+    #         transforms.RandomHorizontalFlip(),
+    #         transforms.Normalize(mean=[0.485], std=[0.229])])
+    # #dataset_train = datasets.ImageFolder(os.path.join(args.data_path, 'train'), transform=transform_train)
     args.transform = transform_train
 
 
@@ -162,15 +212,13 @@ def main(args):
     else:
         log_writer = None
 
-
-    print("image_folder", args.data_path)
-    lmdb_files = list(Path(args.data_path).rglob("*.lmdb"))
+    print("image_folder", args.train_dataset)
+    lmdb_files = list(Path(args.train_dataset).rglob("*.lmdb"))
     print("lmdb_files", lmdb_files)
 
-    dataset = AqQuaDatasetMap(
+    dataset = AqQuaDatasetIterable(
         lmdb_files=lmdb_files,
         transform=transform_train,
-        read_multiple=1,
     )
     print("batch_size", args.batch_size)
 
@@ -178,8 +226,6 @@ def main(args):
         dataset=dataset,
         batch_size=args.batch_size,
         num_workers=args.num_workers,
-        sampler_type="sequential",
-        read_multiple=10,
         persistent_workers=(args.num_workers > 0),
     )
     
@@ -233,6 +279,19 @@ def main(args):
     loss_scaler = NativeScaler()
 
     misc.load_model(args=args, model_without_ddp=model_without_ddp, optimizer=optimizer, loss_scaler=loss_scaler)
+
+
+    if args.visualize_and_exit:
+        # Check if we are resuming from a checkpoint
+        if not args.resume:
+            print("Warning: --visualize_and_exit called without --resume.")
+            print("Visualizing reconstructions from a randomly initialized model.")
+        
+        # Run the visualization function
+        visualize_reconstruction(model, loader, device, args.vis_output_file, args)
+        
+        print(f"Visualization grid saved to {args.vis_output_file}. Exiting.")
+        exit(0) # Exit the script
 
     print(f"Start training for {args.epochs} epochs")
     start_time = time.time()

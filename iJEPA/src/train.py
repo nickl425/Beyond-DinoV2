@@ -23,6 +23,8 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch.nn.parallel import DistributedDataParallel
 
+import wandb
+
 from src.masks.multiblock import MaskCollator as MBMaskCollator
 from src.masks.utils import apply_masks
 from src.utils.distributed import (
@@ -42,8 +44,10 @@ from src.helper import (
     init_model,
     init_opt)
 from src.transforms import make_transforms
+from aqqua_transforms import create_torchvision_compose
 
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
+
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
 
 from pathlib import Path
 
@@ -142,6 +146,30 @@ def main(args, resume_preempt=False):
     if rank > 0:
         logger.setLevel(logging.ERROR)
 
+    if rank == 0:
+        os.environ["WANDB_MODE"] = "offline"
+        
+        wandb.init(
+            project="Beyond-DinoV3",
+            name=tag,
+            config={
+                "model_name": model_name,
+                "batch_size": batch_size,
+                "learning_rate": lr,
+                "num_epochs": num_epochs,
+                "crop_size": crop_size,
+                "patch_size": patch_size,
+                "num_enc_masks": num_enc_masks,
+                "num_pred_masks": num_pred_masks,
+                "weight_decay": wd,
+                "warmup": warmup,
+                "world_size": world_size,
+                "use_bfloat16": use_bfloat16,
+                "pred_depth": pred_depth,
+                "pred_emb_dim": pred_emb_dim,
+            }
+        )
+
     # set seeds with rank to get different shuffling per process
     np.random.seed(_GLOBAL_SEED + rank)
     torch.manual_seed(_GLOBAL_SEED + rank)
@@ -185,22 +213,23 @@ def main(args, resume_preempt=False):
         allow_overlap=allow_overlap,
         min_keep=min_keep)
 
-    transform = make_transforms(
-        crop_size=crop_size,
-        crop_scale=crop_scale,
-        gaussian_blur=use_gaussian_blur,
-        horizontal_flip=use_horizontal_flip,
-        color_distortion=use_color_distortion,
-        color_jitter=color_jitter)
+    # transform = make_transforms(
+    #     crop_size=crop_size,
+    #     crop_scale=crop_scale,
+    #     gaussian_blur=use_gaussian_blur,
+    #     horizontal_flip=use_horizontal_flip,
+    #     color_distortion=use_color_distortion,
+    #     color_jitter=color_jitter)
+    
+    transform = create_torchvision_compose(use_foreground_crop=True)
 
     print("image_folder", image_folder)
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
     print("lmdb_files", lmdb_files)
 
-    dataset = AqQuaDatasetMap(
+    dataset = AqQuaDatasetIterable(
         lmdb_files=lmdb_files,
         transform=transform,
-        read_multiple=1,
     )
     print("batch_size", batch_size)
 
@@ -208,8 +237,6 @@ def main(args, resume_preempt=False):
         dataset=dataset,
         batch_size=batch_size,
         num_workers=num_workers,
-        sampler_type="sequential",
-        read_multiple=10,
         collate_fn=mask_collator,
         persistent_workers=(num_workers > 0),
     )
@@ -380,6 +407,31 @@ def main(args, resume_preempt=False):
                                        grad_stats.last_layer,
                                        grad_stats.min,
                                        grad_stats.max))
+                
+                # -- WandB Logging (only rank 0)
+                if rank == 0 and itr % log_freq == 0:
+                    wandb_log = {
+                        "train/loss": loss_meter.avg,
+                        "train/loss_step": loss,
+                        "train/mask_A": maskA_meter.avg,
+                        "train/mask_B": maskB_meter.avg,
+                        "train/learning_rate": _new_lr,
+                        "train/weight_decay": _new_wd,
+                        "train/time_ms": time_meter.avg,
+                        "train/memory_allocated_mb": torch.cuda.max_memory_allocated() / 1024.**2,
+                        "epoch": epoch + 1,
+                        "iteration": itr,
+                    }
+                    
+                    if grad_stats is not None:
+                        wandb_log.update({
+                            "train/grad_first_layer": grad_stats.first_layer,
+                            "train/grad_last_layer": grad_stats.last_layer,
+                            "train/grad_min": grad_stats.min,
+                            "train/grad_max": grad_stats.max,
+                        })
+                    
+                    wandb.log(wandb_log)
 
             log_stats()
 
@@ -387,7 +439,18 @@ def main(args, resume_preempt=False):
 
         # -- Save Checkpoint after every epoch
         logger.info('avg. loss %.3f' % loss_meter.avg)
+        
+        if rank == 0:
+            wandb.log({
+                "epoch_summary/avg_loss": loss_meter.avg,
+                "epoch_summary/avg_time_ms": time_meter.avg,
+                "epoch_summary/epoch": epoch + 1,
+            })
+        
         save_checkpoint(epoch+1)
+
+    if rank == 0:
+        wandb.finish()
 
 
 if __name__ == "__main__":

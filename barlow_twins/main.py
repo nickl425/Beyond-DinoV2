@@ -53,6 +53,7 @@ parser.add_argument('--checkpoint-dir', default='./checkpoint/', type=Path,
 parser.add_argument('--local_rank', type=int, default=0,
                     help='Local process rank (provided by torchrun)')
 parser.add_argument("--grayscale", action="store_true",)
+parser.add_argument("--foregroundCrop", action="store_true",)
 parser.add_argument('--modernization',action="store_true",
                     help='Use modern optimizer (AdamW) and ViT backbone instead of LARS and ResNet50')
 parser.add_argument('--vit-model', type=str, default='vit_base_patch16_224',
@@ -181,7 +182,7 @@ def main_worker(args):
     
     dataset = AqQuaDatasetMap(
         lmdb_files=lmdb_files,
-        transform=Transform(grayscale=args.grayscale),
+        transform=Transform(grayscale=args.grayscale, use_foreground_crop=args.foregroundCrop),
         read_multiple=1,
     )
     
@@ -494,7 +495,7 @@ class Solarization(object):
 
 
 class Transform:
-    def __init__(self, grayscale=False):
+    def __init__(self, grayscale=False, use_foreground_crop=False):
         if grayscale:
             normalize = transforms.Normalize(mean=[0.456], std=[0.224])
         else:
@@ -502,8 +503,8 @@ class Transform:
                                            std=[0.229, 0.224, 0.225])
         if grayscale:
             print("Using grayscale transforms")
-            self.transform = create_torchvision_compose()
-            self.transform_prime = create_torchvision_compose()
+            self.transform = create_torchvision_compose(use_foreground_crop=use_foreground_crop)
+            self.transform_prime = create_torchvision_compose(use_foreground_crop=use_foreground_crop)
 
         else:
             self.transform = transforms.Compose([
