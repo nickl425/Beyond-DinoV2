@@ -1,0 +1,174 @@
+import os
+import torch
+import time
+import torch.nn as nn
+from pathlib import Path
+from typing import Dict, Tuple, Optional, List
+from abc import ABC, abstractmethod
+import torch.nn.functional as F
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
+
+from omegaconf import OmegaConf
+from dinov2.configs import dinov2_default_config
+
+import wandb
+import torchvision
+from torchvision import transforms
+import torch.distributed as dist
+from torch.nn.parallel import DistributedDataParallel as DDP
+from argparse import Namespace
+import dinov2
+from dinov2.eval.setup import setup_and_build_model, build_model_for_eval
+import SimDINO
+from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
+from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
+from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
+from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
+import MAE.models_vit as models_vit
+
+import h5py
+from torch.utils.data import Dataset, DataLoader
+
+pwd = os.getcwd()
+
+class SSLArchitectureWrapper(ABC):
+    """Base class for SSL architecture wrappers."""
+    def __init__(self, checkpoint_path: str, device: str = "cuda"):
+        self.checkpoint_path = checkpoint_path
+        self.device = device
+        self.model = None
+        self.embed_dim = None
+        
+    @abstractmethod
+    def load_model(self):
+        """Load model from checkpoint."""
+        pass
+    
+    @abstractmethod
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Extract features from input."""
+        pass
+    
+    def get_embedding_dim(self) -> int:
+        """Return embedding dimension."""
+        return self.embed_dim
+
+
+class SimCLRWrapper(SSLArchitectureWrapper):
+    """Wrapper for SIMCLR"""
+    def load_model(self):
+        self.model = get_grayscale_resnet('resnet50', pretrained=False)
+        self.model.load_state_dict(torch.load(self.checkpoint_path))
+        self.embed_dim = 2048
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            features = self.model(x)
+        return features
+
+
+class DINOv2Wrapper(SSLArchitectureWrapper):
+    """Wrapper for DINO v2 models."""   
+    def load_model(self):
+        config_path = "/p/project1/hai_aqqua/lechtenboerger1/AqQua_DinoV2/dinov2/configs/train/vits14_rgb.yaml"
+        config = OmegaConf.load(config_path)
+        default_cfg = OmegaConf.create(dinov2_default_config)
+        config = OmegaConf.merge(default_cfg, config)
+
+        self.model = build_model_for_eval(config, self.checkpoint_path)
+
+        if hasattr(self.model, 'embed_dim'):
+            self.embed_dim = self.model.embed_dim
+        else:
+            self.embed_dim = 384
+
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            output = self.model(x)
+        return output['x_norm_clstoken'] if isinstance(output, dict) else output
+
+
+class DINOv3Wrapper(SSLArchitectureWrapper):
+    """Wrapper for DINO v3 models."""
+    def load_model(self):
+        args = Namespace()
+        args.pretrained_weights = self.checkpoint_path
+        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
+        args.num_nodes = 1
+        args.arch = None
+        args.patch_size = None
+        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.opts = []
+
+        self.model, autocast_dtype = dinov3_setup_and_build_model(
+            config_file=args.config_file,
+            output_dir=args.output_dir,
+            pretrained_weights=args.pretrained_weights
+        )
+
+        if hasattr(self.model, 'embed_dim'):
+            self.embed_dim = self.model.embed_dim
+        else:
+            self.embed_dim = 384
+
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            output = self.model(x)
+        return output['x_norm_clstoken'] if isinstance(output, dict) else output
+
+
+class SimDINOWrapper(SSLArchitectureWrapper):  
+    def load_model(self):
+        args = Namespace()
+        args.pretrained_weights = self.checkpoint_path
+        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/simdinov2/configs/ssl_default_config.yaml"
+        args.num_nodes = 1
+        args.arch = None
+        args.patch_size = None
+        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.opts = []
+
+        self.model, autocast_dtype = SimDINO.simdinov2.eval.setup_and_build_model(args)
+
+        if hasattr(self.model, 'embed_dim'):
+            self.embed_dim = self.model.embed_dim
+        else:
+            self.embed_dim = 384
+
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            output = self.model(x)
+        return output['x_norm_clstoken'] if isinstance(output, dict) else output
+
+class MAEWrapper(SSLArchitectureWrapper):
+    """Wrapper for MAE models."""
+    def load_model(self):
+        model_arch = "vit_huge_patch14"
+        self.model = models_vit.__dict__[model_arch](
+            global_pool=False,
+            in_chans=3
+        )
+        checkpoint = torch.load(self.checkpoint_path, map_location='cpu')
+        self.model.load_state_dict(checkpoint['model'], strict=False)
+        self.embed_dim = self.model.embed_dim
+
+        self.model.eval()
+        self.model.to(self.device)
+        print(f"MAE model loaded with embedding dimension {self.embed_dim}")
+        print("device:", self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            features = self.model.forward_features(x)
+        return features

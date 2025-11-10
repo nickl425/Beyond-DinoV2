@@ -124,7 +124,7 @@ def get_args_parser():
                         help='Disable Weights & Biases logging')
     parser.add_argument('--visualize_and_exit', action='store_true',
                         help='Load checkpoint, visualize one batch of reconstructions, and exit.')
-    parser.add_argument('--vis_output_file', type=str, default='reconstruction.png',
+    parser.add_argument('--vis_output_file', type=str, default='reconstruction3.png',
                         help='File name to save the visualization grid.')
     return parser
 
@@ -139,36 +139,36 @@ def visualize_reconstruction(model, data_loader, device, output_file, args, num_
     if isinstance(samples, list):
         samples = samples[0]
 
-
     samples = samples.to(device, non_blocking=True)
     
     num_images = min(num_images, samples.shape[0])
-    samples = samples[:num_images] # (N, C, H, W)
+    samples = samples[:num_images]  # (N, C, H, W)
+
+
 
     with torch.no_grad():
-        # loss, y, mask
-        # y is (N, L, P*P*C), containing predictions for *all* patches
         loss, y, mask = model(samples, mask_ratio=args.mask_ratio)
-
         model_without_ddp = model.module if hasattr(model, 'module') else model
-        recon_img_norm = model_without_ddp.unpatchify(y)
+        recon_img = model_without_ddp.unpatchify(y)
+        orig_img = samples
+        patches = model_without_ddp.patchify(samples)  # (N, L, P*P*C)
+        mask_broadcast = mask.unsqueeze(-1)  # (N, L, 1)
 
-        orig_img_norm = samples
+        masked_patches = patches * (1 - mask_broadcast)
+        masked_img = model_without_ddp.unpatchify(masked_patches)
 
-        patches = model_without_ddp.patchify(samples) # (N, L, P*P*C)
+        all_images_stacked = torch.stack([orig_img, masked_img, recon_img], dim=1)
         
-
-        mask_broadcast = mask.unsqueeze(-1) # (N, L, 1)
-        masked_patches = patches * (1 - mask_broadcast) # Zeros out the masked patches
-
-        masked_img_norm = model_without_ddp.unpatchify(masked_patches)
-        all_images_stacked = torch.stack([orig_img_norm, masked_img_norm, recon_img_norm], dim=1)
-        
- 
         C = samples.shape[1]
         all_images_flat = all_images_stacked.view(num_images * 3, C, args.input_size, args.input_size)
+
+        print(f"Input range: [{samples.min().item():.3f}, {samples.max().item():.3f}]")
+        print(f"Masked range: [{masked_img.min().item():.3f}, {masked_img.max().item():.3f}]")
+        print(f"Recon range: [{recon_img.min().item():.3f}, {recon_img.max().item():.3f}]")
         
-        vutils.save_image(all_images_flat, output_file, nrow=3, normalize=False)
+        vutils.save_image(all_images_flat, output_file, nrow=3, normalize=False, value_range=(0, 1))
+        
+    print(f"Visualization saved to {output_file}")
 
 
 def main(args):
