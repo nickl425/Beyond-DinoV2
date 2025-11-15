@@ -30,6 +30,4 @@ TODO:
 normalization sucks. need to do it on a per dataset basis but doesnt work with multiple devices per batch
 Train from pre-trained checkpoint
 entropy and cosine logging
-
-
-MAE conv mnist
+Visualize first batch of each epoch to check randomness

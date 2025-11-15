@@ -15,7 +15,7 @@ from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap
 from torch.utils.tensorboard import SummaryWriter
 
 # SimCLR
-from simclr import SimCLR
+from simclr.simclr import SimCLR
 from simclr.modules import NT_Xent, get_resnet, get_grayscale_resnet
 from simclr.modules.transformations import TransformsSimCLR
 from simclr.modules.sync_batchnorm import convert_model

@@ -3,3 +3,4 @@ linear/logs/
 output_dir/
 wandb/
 *core.j*
+embedding_cache/

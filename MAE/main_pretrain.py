@@ -124,13 +124,14 @@ def get_args_parser():
                         help='Disable Weights & Biases logging')
     parser.add_argument('--visualize_and_exit', action='store_true',
                         help='Load checkpoint, visualize one batch of reconstructions, and exit.')
-    parser.add_argument('--vis_output_file', type=str, default='reconstruction3.png',
+    parser.add_argument('--vis_output_file', type=str, default='reconstruction_normalized.png',
                         help='File name to save the visualization grid.')
     return parser
 
-def visualize_reconstruction(model, data_loader, device, output_file, args, num_images=16):
+def visualize_reconstruction(model, data_loader, device, output_file, args, num_images=64):
     """
     Saves a grid of original, masked, and reconstructed images for one batch.
+    Fix: overwrite all unmasked patches in the reconstruction with the original patches.
     """
     print("Running visualization...")
     model.eval()
@@ -140,15 +141,13 @@ def visualize_reconstruction(model, data_loader, device, output_file, args, num_
         samples = samples[0]
 
     samples = samples.to(device, non_blocking=True)
-    
     num_images = min(num_images, samples.shape[0])
     samples = samples[:num_images]  # (N, C, H, W)
-
-
 
     with torch.no_grad():
         loss, y, mask = model(samples, mask_ratio=args.mask_ratio)
         model_without_ddp = model.module if hasattr(model, 'module') else model
+
         recon_img = model_without_ddp.unpatchify(y)
         orig_img = samples
         patches = model_without_ddp.patchify(samples)  # (N, L, P*P*C)
@@ -157,17 +156,22 @@ def visualize_reconstruction(model, data_loader, device, output_file, args, num_
         masked_patches = patches * (1 - mask_broadcast)
         masked_img = model_without_ddp.unpatchify(masked_patches)
 
+        # --- FIX: Overwrite unmasked patches in recon_img with original patches ---
+        recon_patches = model_without_ddp.patchify(recon_img)  # (N, L, P*P*C)
+        recon_patches = recon_patches * mask_broadcast + patches * (1 - mask_broadcast)
+        recon_img = model_without_ddp.unpatchify(recon_patches)
+        # -------------------------------------------------------------
         all_images_stacked = torch.stack([orig_img, masked_img, recon_img], dim=1)
-        
         C = samples.shape[1]
         all_images_flat = all_images_stacked.view(num_images * 3, C, args.input_size, args.input_size)
 
         print(f"Input range: [{samples.min().item():.3f}, {samples.max().item():.3f}]")
         print(f"Masked range: [{masked_img.min().item():.3f}, {masked_img.max().item():.3f}]")
-        print(f"Recon range: [{recon_img.min().item():.3f}, {recon_img.max().item():.3f}]")
-        
-        vutils.save_image(all_images_flat, output_file, nrow=3, normalize=False, value_range=(0, 1))
-        
+        print(f"Recon range (after fix): [{recon_img.min().item():.3f}, {recon_img.max().item():.3f}]")
+
+        # Save without normalization (as per your original)
+        vutils.save_image(all_images_flat, output_file, nrow=3, normalize=False)
+
     print(f"Visualization saved to {output_file}")
 
 

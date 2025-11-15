@@ -7,6 +7,7 @@ from typing import Dict, Tuple, Optional, List
 from abc import ABC, abstractmethod
 import torch.nn.functional as F
 from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
+from aqqua_transforms import create_torchvision_compose
 
 from omegaconf import OmegaConf
 from dinov2.configs import dinov2_default_config
@@ -43,11 +44,14 @@ from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3
 class EmbeddingCache:
     """Cache for storing and retrieving pre-computed embeddings."""
     
-    def __init__(self, cache_dir: str, architecture: str):
+    def __init__(self, cache_dir: str, architecture: str, ckpt_path: str):
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.architecture = architecture
-        self.cache_file = self.cache_dir / f"{architecture}_embeddings.h5"
+
+        ckpt_name = Path(ckpt_path).stem
+        self.cache_file = self.cache_dir / f"{architecture}_{ckpt_name}_embeddings.h5"
+
         
     def exists(self) -> bool:
         """Check if cache file exists."""
@@ -185,10 +189,7 @@ def compute_and_cache_embeddings(
             if is_main_process() and (batch_idx + 1) % 50 == 0:
                 print(f"Processed {batch_idx + 1}/{len(dataloader)} batches")
     
-    # Concatenate all embeddings
     embeddings_tensor = torch.cat(all_embeddings, dim=0)
-    
-    # Save to cache (only on main process to avoid conflicts)
     if is_main_process():
         print(f"Saving {len(all_labels)} embeddings to cache...")
         cache.save_embeddings(embeddings_tensor, all_labels, all_sample_ids, split)
@@ -223,21 +224,17 @@ def diagnose_bottleneck(pipeline, dataloader, num_batches=10):
         if batch_idx >= num_batches:
             break
             
-        iter_start = time.time()
-        
-        # Time data loading (this happens automatically when you iterate)
+        iter_start = time.time()        
         data_load_time = time.time() - iter_start
         
-        # Time moving to device
         device_start = time.time()
         images = batch[0].to(pipeline.device)
         device_time = time.time() - device_start
         
-        # Time forward pass
         forward_start = time.time()
         with torch.no_grad():
             features = pipeline.wrapper.forward(images)
-        torch.cuda.synchronize()  # Wait for GPU to finish
+        torch.cuda.synchronize()
         forward_time = time.time() - forward_start
         
         total_time = time.time() - iter_start
@@ -264,10 +261,9 @@ def diagnose_bottleneck(pipeline, dataloader, num_batches=10):
     print(f"\nTotal time for {num_batches} batches: {total_elapsed:.2f}s")
     print(f"Throughput: {dataloader.batch_size * num_batches / total_elapsed:.1f} images/sec")
     
-    # Identify bottleneck
     avg_times = {k: sum(v[1:]) / len(v[1:]) if len(v) > 1 else v[0] for k, v in times.items()}
     bottleneck = max(avg_times.items(), key=lambda x: x[1])
-    print(f"\n🔴 BOTTLENECK: {bottleneck[0]} ({bottleneck[1]:.3f}s)")
+    print(f"\n BOTTLENECK: {bottleneck[0]} ({bottleneck[1]:.3f}s)")
     
     return times
 
@@ -284,15 +280,11 @@ def train_linear_probe_from_embeddings(
 ):
     """
     Train linear probe using pre-computed embeddings.
-    
-    This is much faster than the original approach since we don't need
-    to run forward passes through the SSL model.
     """
-    # Create datasets
+
     train_dataset = EmbeddingDataset(train_embeddings, train_labels)
     val_dataset = EmbeddingDataset(val_embeddings, val_labels)
     
-    # Create dataloaders with distributed sampling if needed
     if dist.is_initialized():
         from torch.utils.data.distributed import DistributedSampler
         train_sampler = DistributedSampler(train_dataset, shuffle=True)
@@ -329,7 +321,6 @@ def train_linear_probe_from_embeddings(
         print("Starting linear probe training with cached embeddings...")
     
     for epoch in range(epochs):
-        # Set epoch for distributed sampler
         if train_sampler is not None:
             train_sampler.set_epoch(epoch)
         
@@ -360,7 +351,6 @@ def train_linear_probe_from_embeddings(
                 print(f"Epoch {epoch+1}/{epochs} - Batch {batch_idx+1}/{len(train_loader)} - "
                       f"Loss: {loss.item():.4f}")
         
-        # Aggregate metrics
         if dist.is_initialized():
             train_loss_tensor = torch.tensor([train_loss], device=pipeline.device)
             num_batches_tensor = torch.tensor([num_batches], device=pipeline.device)
@@ -372,14 +362,12 @@ def train_linear_probe_from_embeddings(
         train_metrics_dict = pipeline.train_metrics.compute()
         epoch_train_loss = train_loss / num_batches
         
-        # Evaluate
         val_metrics_dict = evaluate_from_embeddings(pipeline, val_loader)
         
         if val_metrics_dict['accuracy'] > best_val_acc:
             best_val_acc = val_metrics_dict['accuracy'].item()
         
         if is_main_process():
-            # Log to wandb
             wandb_log = {
                 "epoch": epoch + 1,
                 "train_loss": epoch_train_loss,
@@ -393,10 +381,13 @@ def train_linear_probe_from_embeddings(
             wandb.log(wandb_log)
             
             print(f"\nEpoch {epoch+1}/{epochs} Summary:")
-            print(f" Train Loss: {epoch_train_loss:.4f}")
-            print(f" Train Acc: {train_metrics_dict['accuracy'].item()*100:.2f}%")
-            print(f" Val Acc: {val_metrics_dict['accuracy'].item()*100:.2f}%")
-    
+            print("Train metrics:")
+            for key, value in train_metrics_dict.items():
+                print(f"  {key}: {value.item():.4f}")
+            print("Validation metrics:")
+            for key, value in val_metrics_dict.items():
+                print(f"  {key}: {value.item():.4f}")
+
     return best_val_acc * 100
 
 
@@ -486,6 +477,7 @@ class SSLBenchmarkPipeline:
         self.device = f"cuda:{local_rank}"
         self.local_rank = local_rank
         self.label_mapper = None
+        self.ckpt_path = checkpoint_path
         
         if self.architecture not in self.ARCHITECTURE_MAP:
             raise ValueError(f"Unknown architecture: {architecture}. Supported: {list(self.ARCHITECTURE_MAP.keys())}")
@@ -541,7 +533,6 @@ class SSLBenchmarkPipeline:
         else:
             num_classes = None
         
-        # Broadcast num_classes to all ranks
         if dist.is_initialized():
             if is_main_process():
                 num_classes_tensor = torch.tensor([num_classes], dtype=torch.long, device=self.device)
@@ -551,13 +542,11 @@ class SSLBenchmarkPipeline:
             dist.broadcast(num_classes_tensor, src=0)
             num_classes = num_classes_tensor.item()
             
-            # Broadcast label mapping dictionaries
             if is_main_process():
                 label_to_idx = self.label_mapper.label_to_idx
             else:
                 label_to_idx = None
             
-            # Use object list broadcasting
             label_to_idx_list = [label_to_idx]
             dist.broadcast_object_list(label_to_idx_list, src=0)
             
@@ -570,11 +559,9 @@ class SSLBenchmarkPipeline:
         embed_dim = self.wrapper.get_embedding_dim()
         self.linear_probe = LinearProbe(embed_dim, num_classes).to(self.device)
         
-        # Wrap with DDP if distributed
         if dist.is_initialized():
             self.linear_probe = DDP(self.linear_probe, device_ids=[self.local_rank])
         
-        # Initialize torchmetrics
         self._initialize_metrics(num_classes)
         
         if is_main_process():
@@ -583,8 +570,7 @@ class SSLBenchmarkPipeline:
         return self.label_mapper
     
     def _initialize_metrics(self, num_classes: int):
-        """Initialize torchmetrics for training and validation."""
-        # Training metrics
+
         self.train_metrics = MetricCollection({
             'accuracy': MulticlassAccuracy(num_classes=num_classes, average='micro'),
             'f1_micro': MulticlassF1Score(num_classes=num_classes, average='micro'),
@@ -595,7 +581,6 @@ class SSLBenchmarkPipeline:
             'precision_macro': MulticlassPrecision(num_classes=num_classes, average='macro'),
         }).to(self.device)
         
-        # Validation metrics
         self.val_metrics = MetricCollection({
             'accuracy': MulticlassAccuracy(num_classes=num_classes, average='micro'),
             'f1_micro': MulticlassF1Score(num_classes=num_classes, average='micro'),
@@ -641,10 +626,8 @@ class SSLBenchmarkPipeline:
                 train_loss += loss.item()
                 num_batches += 1
                 
-                # Update metrics
                 self.train_metrics.update(outputs, labels)
                 
-                # Print progress every 10 batches on main process
                 if is_main_process() and (batch_idx + 1) % 10 == 0:
                     print(f"Epoch {epoch+1}/{epochs} - Batch {batch_idx+1}/{len(train_loader)} - "
                           f"Loss: {loss.item():.4f}")
@@ -660,18 +643,15 @@ class SSLBenchmarkPipeline:
                 train_loss = train_loss_tensor.item()
                 num_batches = num_batches_tensor.item()
             
-            # Compute metrics (these are already synchronized across ranks)
             train_metrics_dict = self.train_metrics.compute()
             epoch_train_loss = train_loss / num_batches
             
-            # Evaluate
             val_metrics_dict = self.evaluate(val_loader)
             
             if val_metrics_dict['accuracy'] > best_val_acc:
                 best_val_acc = val_metrics_dict['accuracy'].item()
             
             if is_main_process():
-                # Log to wandb
                 wandb_log = {
                     "epoch": epoch + 1,
                     "train_loss": epoch_train_loss,
@@ -692,7 +672,6 @@ class SSLBenchmarkPipeline:
                 }
                 wandb.log(wandb_log)
                 
-                # Print summary
                 print(f"\nEpoch {epoch+1}/{epochs} Summary:")
                 print(f"  Train Loss: {epoch_train_loss:.4f}")
                 print(f"  Train Acc: {train_metrics_dict['accuracy'].item()*100:.2f}%")
@@ -700,7 +679,7 @@ class SSLBenchmarkPipeline:
                 print(f"  Val Acc: {val_metrics_dict['accuracy'].item()*100:.2f}%")
                 print(f"  Val F1 (micro/macro): {val_metrics_dict['f1_micro'].item():.4f} / {val_metrics_dict['f1_macro'].item():.4f}")
         
-        return best_val_acc * 100  # Return as percentage
+        return best_val_acc * 100
     
     def evaluate(self, dataloader) -> Dict[str, torch.Tensor]:
         """Evaluate the model and return all metrics."""
@@ -716,10 +695,8 @@ class SSLBenchmarkPipeline:
                 features = self.wrapper.forward(images)
                 outputs = self.linear_probe(features)
                 
-                # Update metrics
                 self.val_metrics.update(outputs, labels)
         
-        # Compute and return metrics (automatically synchronized across ranks)
         metrics_dict = self.val_metrics.compute()
         return metrics_dict
     
@@ -741,27 +718,23 @@ class SSLBenchmarkPipeline:
         2. Caches them to disk
         3. Trains the linear probe using cached embeddings (much faster!)
         """
-        cache = EmbeddingCache(cache_dir, self.architecture)
+        cache = EmbeddingCache(cache_dir, self.architecture, self.ckpt_path)
         
-        # Compute and cache embeddings for training set
         train_embeddings, train_labels_str = compute_and_cache_embeddings(
             self, train_loader, cache, split="train", force_recompute=force_recompute
         )
         
-        # Compute and cache embeddings for validation set
         val_embeddings, val_labels_str = compute_and_cache_embeddings(
             self, val_loader, cache, split="val", force_recompute=force_recompute
         )
-        
-        # Convert labels to indices
-        train_labels = self.label_mapper.transform(train_labels_str).to(self.device)
-        val_labels = self.label_mapper.transform(val_labels_str).to(self.device)
+
+        train_labels = self.label_mapper.transform(train_labels_str)
+        val_labels = self.label_mapper.transform(val_labels_str)
         
         if is_main_process():
             print(f"\nTraining with {len(train_labels)} cached training embeddings")
             print(f"Validating with {len(val_labels)} cached validation embeddings")
         
-        # Train using cached embeddings
         best_val_acc = train_linear_probe_from_embeddings(
             self,
             train_embeddings,
@@ -781,11 +754,12 @@ if __name__ == "__main__":
     batch_size = 256
     num_workers = 12
 
-    transform = torchvision.transforms.Compose([   
-        torchvision.transforms.ToTensor(),
-        torchvision.transforms.RandomResizedCrop(size=224),        
-    ])
-    
+    # transform = torchvision.transforms.Compose([   
+    #     torchvision.transforms.ToTensor(),
+    #     torchvision.transforms.RandomResizedCrop(size=224),        
+    # ])
+
+    transform = create_torchvision_compose(use_foreground_crop=False)
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
     cutoff = int(0.8 * len(lmdb_files))
 
@@ -798,6 +772,7 @@ if __name__ == "__main__":
         #'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
         #'dinov3': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
         'mae': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
+        #"mae": "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth"
     }
     
 
@@ -813,6 +788,8 @@ if __name__ == "__main__":
         print(f"Current working directory: {os.getcwd()}")
         print(f"Initialized distributed: rank {rank} / world_size {world_size}")
 
+
+    # Aqqua loaders
     dataset = AqQuaDatasetMap(
         lmdb_files=lmdb_files,
         transform=transform,
@@ -850,14 +827,11 @@ if __name__ == "__main__":
     
     results = {}
 
-
-    
-
     if is_main_process():
-        os.environ["WANDB_MODE"] = "offline"  # offline logging
+        os.environ["WANDB_MODE"] = "offline"
         wandb.init(
             project="Beyond-DinoV3",
-            name=f"run_{os.getpid()}_{os.environ.get('LOCAL_RANK', 0)}",
+            name=f"linear_{os.getpid()}_{os.environ.get('LOCAL_RANK', 0)}",
             config={
                 "batch_size": batch_size,
                 "num_workers": num_workers,
@@ -878,33 +852,26 @@ if __name__ == "__main__":
         )
         pipeline.create_label_mapping(dataset)
 
-        if is_main_process():
-            print("\n" + "="*50)
-            print("RUNNING DIAGNOSTIC")
-            print("="*50)
-            diagnose_bottleneck(pipeline, train_loader, num_batches=20)
-        
-        # Synchronization barrier before training
+        # if is_main_process():
+        #     print("\n" + "="*50)
+        #     print("RUNNING DIAGNOSTIC")
+        #     print("="*50)
+        #     diagnose_bottleneck(pipeline, train_loader, num_batches=20)  
         if dist.is_initialized():
             dist.barrier()
         
-        # NEW: Use cached embeddings approach for much faster training!
         val_acc = pipeline.train_with_cached_embeddings(
             train_loader=train_loader,
             val_loader=val_loader,
-            cache_dir="./embedding_cache",  # Directory to store cached embeddings
+            cache_dir="embedding_cache",
             epochs=5,
             lr=0.001,
-            batch_size=256,  # Batch size for linear probe training
-            force_recompute=False  # Set to True to recompute embeddings
+            batch_size=256,
+            force_recompute=False
         )
         
         results[arch_name] = val_acc
-        
-        if is_main_process():
-            print(f"{arch_name} Best Validation Accuracy: {val_acc:.2f}%")
 
-    
     if is_main_process():
         print("\n=== Final Results ===")
         for arch, acc in results.items():

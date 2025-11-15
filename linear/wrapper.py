@@ -154,12 +154,13 @@ class SimDINOWrapper(SSLArchitectureWrapper):
 class MAEWrapper(SSLArchitectureWrapper):
     """Wrapper for MAE models."""
     def load_model(self):
-        model_arch = "vit_huge_patch14"
+        model_arch = "vit_huge_patch14" # from MAE repo
+        #model_arch = "vit_base_patch16" # mine
         self.model = models_vit.__dict__[model_arch](
             global_pool=False,
             in_chans=3
         )
-        checkpoint = torch.load(self.checkpoint_path, map_location='cpu')
+        checkpoint = torch.load(self.checkpoint_path, map_location='cpu', weights_only=False)
         self.model.load_state_dict(checkpoint['model'], strict=False)
         self.embed_dim = self.model.embed_dim
 
