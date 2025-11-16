@@ -195,7 +195,7 @@ def main(args):
 
     cudnn.benchmark = True
 
-    transform_train = create_torchvision_compose(use_foreground_crop=False)
+    transform_train = create_torchvision_compose(use_foreground_crop=False,num_channels=3)
     # simple augmentation
     # transform_train = transforms.Compose([
     #         transforms.ToTensor(),
@@ -234,8 +234,6 @@ def main(args):
     )
     
     
-    
-    # define the model
     model = models_mae.__dict__[args.model](norm_pix_loss=args.norm_pix_loss)
 
     model.to(device)
@@ -286,16 +284,12 @@ def main(args):
 
 
     if args.visualize_and_exit:
-        # Check if we are resuming from a checkpoint
         if not args.resume:
             print("Warning: --visualize_and_exit called without --resume.")
             print("Visualizing reconstructions from a randomly initialized model.")
-        
-        # Run the visualization function
+
         visualize_reconstruction(model, loader, device, args.vis_output_file, args)
-        
         print(f"Visualization grid saved to {args.vis_output_file}. Exiting.")
-        exit(0) # Exit the script
 
     print(f"Start training for {args.epochs} epochs")
     start_time = time.time()

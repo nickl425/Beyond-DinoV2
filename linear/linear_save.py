@@ -759,7 +759,7 @@ if __name__ == "__main__":
     #     torchvision.transforms.RandomResizedCrop(size=224),        
     # ])
 
-    transform = create_torchvision_compose(use_foreground_crop=False)
+    transform = create_torchvision_compose(use_foreground_crop=False,num_channels=1)
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
     cutoff = int(0.8 * len(lmdb_files))
 
@@ -771,8 +771,8 @@ if __name__ == "__main__":
         #'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
         #'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
         #'dinov3': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
-        'mae': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
-        #"mae": "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth"
+        #'mae': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
+        "mae": "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth"
     }
     
 
