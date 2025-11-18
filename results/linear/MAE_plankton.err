@@ -1,0 +1,14 @@
+[W1117 19:36:41.557214161 socket.cpp:755] [c10d] The client socket cannot be initialized to connect to [localhost.localdomain]:45009 (errno: 97 - Address family not supported by protocol).
+[W1117 19:36:41.099112288 socket.cpp:755] [c10d] The client socket cannot be initialized to connect to [jwb0034.juwels]:44855 (errno: 97 - Address family not supported by protocol).
+/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/.venv/lib/python3.12/site-packages/dinov2/layers/swiglu_ffn.py:43: UserWarning: xFormers is available (SwiGLU)
+  warnings.warn("xFormers is available (SwiGLU)")
+/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/.venv/lib/python3.12/site-packages/dinov2/layers/attention.py:27: UserWarning: xFormers is available (Attention)
+  warnings.warn("xFormers is available (Attention)")
+/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/.venv/lib/python3.12/site-packages/dinov2/layers/block.py:33: UserWarning: xFormers is available (Block)
+  warnings.warn("xFormers is available (Block)")
+[W1117 19:37:55.081554528 socket.cpp:755] [c10d] The client socket cannot be initialized to connect to [jwb0034.juwels]:44855 (errno: 97 - Address family not supported by protocol).
+wandb: Tracking run with wandb version 0.22.2
+wandb: W&B syncing is set to `offline` in this directory. Run `wandb online` or set WANDB_MODE=online to enable cloud syncing.
+wandb: Run data is saved locally in /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/wandb/offline-run-20251117_193803-iiyj8fkp
+/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/.venv/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py:4807: UserWarning: No device id is provided via `init_process_group` or `barrier `. Using the current device set by the user. 
+  warnings.warn(  # warn only once

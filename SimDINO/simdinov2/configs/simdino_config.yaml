@@ -1,5 +1,5 @@
 MODEL:
-  WEIGHTS: ''
+  WEIGHTS: '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/vitl16_reg4_SimDINOv2_100ep.pth'
 compile: true
 compute_precision:
   grad_scaler: true
@@ -67,8 +67,9 @@ ibot:
   head_n_prototypes: 256
   remove_last_layer: true
 train:
-  dataset_path: /p/scratch/hai_aqqua/aqqua-dataset/processed/IFCB/mvco_TV/
+  dataset_path: /p/scratch/hai_aqqua/masterthesis_data
   aqqua_sampler_type: sequential
+  aqqua_use_iterable: true
   read_multiple: 10
   output_dir: /dinov2/outputs/vitl16_reg4_simdinov2
   centering: none

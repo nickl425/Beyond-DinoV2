@@ -40,6 +40,7 @@ from torch.utils.data import Dataset, DataLoader
 from tqdm import tqdm
 
 from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper
+from utils import count_class_occurrences, is_main_process, analyze_class_imbalance
 
 class EmbeddingCache:
     """Cache for storing and retrieving pre-computed embeddings."""
@@ -175,7 +176,9 @@ def compute_and_cache_embeddings(
             images = batch[0].to(pipeline.device)
             labels_str = batch[1]["image-classification"]
             
+            pipeline.label_mapper.update_counts(labels_str, split)
             # Get embeddings
+
             features = pipeline.wrapper.forward(images)
             
             all_embeddings.append(features.cpu())
@@ -194,7 +197,10 @@ def compute_and_cache_embeddings(
         print(f"Saving {len(all_labels)} embeddings to cache...")
         cache.save_embeddings(embeddings_tensor, all_labels, all_sample_ids, split)
         print("Cache saved successfully!")
-    
+    if is_main_process():
+        print("\n=== Class Distribution ===")
+        print(pipeline.label_mapper.get_counts())
+
     # Synchronize all processes
     if dist.is_initialized():
         dist.barrier()
@@ -419,6 +425,12 @@ class LabelMapper:
         self.label_to_idx: Dict[str, int] = {}
         self.idx_to_label: Dict[int, str] = {}
         self._is_fitted = False
+
+        self.counts = {
+            "train": {},
+            "val": {},
+            "all": {},
+        }
     
     def fit(self, labels: List[str]):
         """Create mapping from unique labels."""
@@ -442,6 +454,24 @@ class LabelMapper:
         """Fit and transform in one step."""
         self.fit(labels)
         return self.transform(labels)
+    
+    def update_counts(self, labels: List[str], split: str):
+        """
+        Update per-split and overall class counts.
+        split must be one of: 'train', 'val', 'test'
+        """
+        if split not in self.counts:
+            raise ValueError(f"Invalid split '{split}'. Must be train/val/test.")
+
+        for lbl in labels:
+            # Update per-split
+            self.counts[split][lbl] = self.counts[split].get(lbl, 0) + 1
+            # Update global
+            self.counts["all"][lbl] = self.counts["all"].get(lbl, 0) + 1
+
+    def get_counts(self) -> Dict[str, Dict[str, int]]:
+        """Return nested dictionary with class counts per split."""
+        return self.counts
     
     @property
     def num_classes(self) -> int:
