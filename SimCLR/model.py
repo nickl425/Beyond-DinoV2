@@ -40,7 +40,7 @@ def load_optimizer(args, model):
 
 
 def save_model(args, model, optimizer):
-    out = os.path.join(args.model_path, "checkpoint_{}.tar".format(args.current_epoch))
+    out = os.path.join(args.model_path, f"checkpoint_{args.slurm_id}_{args.current_epoch}.tar")
     if isinstance(model, torch.nn.DataParallel):
         torch.save(model.module.state_dict(), out)
     else:
