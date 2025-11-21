@@ -258,7 +258,7 @@ class Checkpointer:
             :func:`torch.nn.Module.load_state_dict`, but with extra support
             for ``incorrect_shapes``.
         """
-        checkpoint_state_dict = checkpoint.pop("model")
+        checkpoint_state_dict = checkpoint.pop("teacher")
         self._convert_ndarray_to_tensor(checkpoint_state_dict)
 
         # if the state_dict comes from a model that was wrapped in a

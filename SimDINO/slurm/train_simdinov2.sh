@@ -6,7 +6,7 @@
 #SBATCH --cpus-per-task=48
 #SBATCH --output /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/logs/log_%j.out
 #SBATCH --error /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/logs/log_%j.err
-#SBATCH --time 00:04:00
+#SBATCH --time 00:10:00
 #SBATCH --partition=booster
 
 N_GPUS=4
