@@ -83,7 +83,7 @@ ibot:
   head_normalize: true
 train:
   recipe: sim
-  batch_size_per_gpu: 4 # 128
+  batch_size_per_gpu: 128 # 128
   dataset_path: ImageNet:split=TRAIN:root=/data/datasets/imagenet1k:extra=/public/datasets/imagenet1k_dino_extra
   output_dir: .
   saveckp_freq: 100
@@ -94,7 +94,7 @@ train:
   centering: "centering" # or "sinkhorn_knopp"
   actions: []
 student:
-  arch: vit_large
+  arch: vit_base
   block: nested
   patch_size: 16
   drop_path_rate: 0.3

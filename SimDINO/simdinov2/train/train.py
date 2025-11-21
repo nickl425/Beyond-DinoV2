@@ -18,7 +18,7 @@ import traceback
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')))
 from simdinov2.utils.checkpoint import PeriodicCheckpointer
 from simdinov2.data import SamplerType, make_data_loader, make_dataset
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 from simdinov2.data import collate_data_and_cast, DataAugmentationDINO, MaskingGenerator
 import simdinov2.distributed as dist
 from simdinov2.fsdp import DCPCheckpointer as FSDPCheckpointer
@@ -206,7 +206,8 @@ def do_train(cfg, model, resume=False):
             lmdb_files=lmdb_files,
             seed=cfg.train.seed,
             shuffle=True,
-            buffer_size=1024,
+            buffer_size=getattr(cfg.train, 'aqqua_buffer_size', 4096),
+            advance=0,  # Will be updated based on checkpoint
             transform=data_transform,
             return_img_key=False,
             return_metadata=False,
