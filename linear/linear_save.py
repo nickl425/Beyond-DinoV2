@@ -3,11 +3,15 @@ import torch
 import time
 import torch.nn as nn
 from pathlib import Path
-from typing import Dict, Tuple, Optional, List
+from typing import Dict, Tuple, Optional, List, Union
 from abc import ABC, abstractmethod
 import torch.nn.functional as F
+import argparse
+
+
 from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 from aqqua_transforms import create_torchvision_compose
+
 
 from omegaconf import OmegaConf
 from dinov2.configs import dinov2_default_config
@@ -15,6 +19,7 @@ from dinov2.configs import dinov2_default_config
 import wandb
 import torchvision
 from torchvision import transforms
+from torchvision.datasets import ImageFolder
 import torch.distributed as dist
 from torch.nn.parallel import DistributedDataParallel as DDP
 from argparse import Namespace
@@ -27,31 +32,54 @@ from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
 from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
 import MAE.models_vit as models_vit
 
-pwd = os.getcwd()
-
-import os
-import torch
-import torch.nn as nn
-from pathlib import Path
-from typing import Dict, Tuple, Optional, List
 import h5py
 import numpy as np
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset, DataLoader, DistributedSampler
 from tqdm import tqdm
 
 from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper
 from utils import count_class_occurrences, is_main_process, analyze_class_imbalance
 
+pwd = os.getcwd()
+
+# --- Helper for flexible batch unpacking ---
+def unpack_batch(batch, device, class_names=None):
+    """
+    Unpacks batch from either AqQua (dict metadata) or ImageFolder (int tensor).
+    Returns: (images, labels_list_of_strings)
+    """
+    images = batch[0].to(device)
+    targets = batch[1]
+
+    # Case 1: AqQua (Dictionary with metadata)
+    if isinstance(targets, dict):
+        labels_str = targets["image-classification"]
+        return images, labels_str
+
+    # Case 2: ImageFolder (Tensor of indices)
+    elif isinstance(targets, torch.Tensor):
+        if class_names is None:
+            raise ValueError("class_names must be provided for ImageFolder batches")
+        
+        # Convert indices to string labels to maintain compatibility with EmbeddingCache
+        indices = targets.tolist()
+        labels_str = [class_names[i] for i in indices]
+        return images, labels_str
+    
+    else:
+        raise TypeError(f"Unknown batch target type: {type(targets)}")
+
 class EmbeddingCache:
     """Cache for storing and retrieving pre-computed embeddings."""
     
-    def __init__(self, cache_dir: str, architecture: str, ckpt_path: str):
+    def __init__(self, cache_dir: str, architecture: str, ckpt_path: str, data_path: str):
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.architecture = architecture
 
         ckpt_name = Path(ckpt_path).stem
-        self.cache_file = self.cache_dir / f"{architecture}_{ckpt_name}_embeddings.h5"
+        data_name = Path(data_path).stem
+        self.cache_file = self.cache_dir / f"{architecture}_{ckpt_name}_{data_name}_embeddings.h5"
 
         
     def exists(self) -> bool:
@@ -133,22 +161,10 @@ def compute_and_cache_embeddings(
     dataloader, 
     cache: EmbeddingCache,
     split: str = "train",
-    force_recompute: bool = False
+    force_recompute: bool = False,
+    class_names: List[str] = None 
 ) -> Tuple[torch.Tensor, List[str]]:
-    """
-    Compute embeddings for entire dataset and cache them.
-    
-    Args:
-        pipeline: SSLBenchmarkPipeline instance
-        dataloader: DataLoader for the dataset
-        cache: EmbeddingCache instance
-        split: Name of the split (train/val/test)
-        force_recompute: Whether to recompute even if cache exists
-    
-    Returns:
-        Tuple of (embeddings tensor, labels list)
-    """
-    # Check if cache exists and we don't need to recompute
+
     if cache.exists() and not force_recompute:
         try:
             if is_main_process():
@@ -173,20 +189,21 @@ def compute_and_cache_embeddings(
     
     with torch.no_grad():
         for batch_idx, batch in enumerate(tqdm(dataloader, disable=not is_main_process())):
-            images = batch[0].to(pipeline.device)
-            labels_str = batch[1]["image-classification"]
+            
+            # Use helper to handle AqQua vs ImageFolder differences
+            images, labels_str = unpack_batch(batch, pipeline.device, class_names)
             
             pipeline.label_mapper.update_counts(labels_str, split)
+            
             # Get embeddings
-
             features = pipeline.wrapper.forward(images)
             
             all_embeddings.append(features.cpu())
             all_labels.extend(labels_str)
             
-            # Generate sample IDs (you can modify this based on your needs)
-            batch_size = images.shape[0]
-            sample_ids = [f"{split}_{batch_idx}_{i}" for i in range(batch_size)]
+            # Generate sample IDs
+            batch_size_curr = images.shape[0]
+            sample_ids = [f"{split}_{batch_idx}_{i}" for i in range(batch_size_curr)]
             all_sample_ids.extend(sample_ids)
             
             if is_main_process() and (batch_idx + 1) % 50 == 0:
@@ -478,8 +495,6 @@ class LabelMapper:
         return len(self.label_to_idx)
 
 
-
-
 class LinearProbe(nn.Module):
     """Linear probe for downstream task evaluation."""
     
@@ -493,7 +508,7 @@ class LinearProbe(nn.Module):
 
 class SSLBenchmarkPipeline:
     """Main pipeline for benchmarking SSL architectures."""
-    
+
     ARCHITECTURE_MAP = {
         'simclr': SimCLRWrapper,
         'dinov2': DINOv2Wrapper,
@@ -501,25 +516,35 @@ class SSLBenchmarkPipeline:
         'simdino': SimDINOWrapper,
         'mae': MAEWrapper,
     }
-    
-    def __init__(self, checkpoint_path: str, architecture: str, local_rank: int):
+
+    def __init__(self, checkpoint_path: str, architecture: str, local_rank: int, color_format: str = "rgb", **kwargs):
         self.architecture = architecture.lower()
         self.device = f"cuda:{local_rank}"
         self.local_rank = local_rank
-        self.label_mapper = None
         self.ckpt_path = checkpoint_path
+        self.color_format = color_format.lower()
+        self.kwargs = kwargs
         
         if self.architecture not in self.ARCHITECTURE_MAP:
             raise ValueError(f"Unknown architecture: {architecture}. Supported: {list(self.ARCHITECTURE_MAP.keys())}")
         
         wrapper_class = self.ARCHITECTURE_MAP[self.architecture]
-        self.wrapper = wrapper_class(checkpoint_path, self.device)
+        self.wrapper = wrapper_class(checkpoint_path, self.device, **self.kwargs)
         self.wrapper.load_model()
-        
+
+        num_channels = 3 if self.color_format == "rgb" else 1
+        self.transform = create_torchvision_compose(
+            use_foreground_crop=False,
+            num_channels=num_channels
+        )
+
+        if is_main_process():
+            print(f"Transform configured with num_channels={num_channels} for format '{self.color_format}'")
+
         self.linear_probe = None
         self.train_metrics = None
         self.val_metrics = None
-    
+
     @classmethod
     def needs_distributed(cls, architecture: str) -> bool:
         """Check if an architecture needs distributed to be initialized."""
@@ -533,29 +558,38 @@ class SSLBenchmarkPipeline:
     
     def create_label_mapping(self, dataset) -> LabelMapper:
         """Create label mapping from dataset (only on rank 0)."""
+        
         if is_main_process():
-            print("Creating label mapping from all data...")
-            all_labels = set()
-            
-            print(f"Scanning all {len(dataset)} samples for unique labels...")
-            
-            temp_loader = make_aqqua_dataloader(
-                dataset=dataset,
-                batch_size=512,
-                num_workers=8,
-                sampler_type="random",
-            )
-            
-            for batch_idx, batch in enumerate(temp_loader):
-                labels = batch[1]["image-classification"]
-                if isinstance(labels, list):
-                    all_labels.update(labels)
-                else:
-                    all_labels.update(labels.tolist() if hasattr(labels, 'tolist') else labels)
-                if (batch_idx + 1) % 100 == 0:
-                    print(f"  Processed batch {batch_idx + 1}/{len(temp_loader)}, found {len(all_labels)} unique labels so far...")
-            
-            all_labels = list(all_labels)
+            # Check if dataset has explicit classes (ImageFolder)
+            if hasattr(dataset, "classes"):
+                print(f"Detected dataset with {len(dataset.classes)} explicit classes. Using them.")
+                all_labels = dataset.classes
+                # Store for later retrieval in batch loop
+                self.class_names = all_labels 
+            else:
+                # Fallback to scanning (AqQua)
+                print("Creating label mapping from all data (scanning)...")
+                all_labels = set()
+                
+                print(f"Scanning all {len(dataset)} samples for unique labels...")
+                
+                temp_loader = make_aqqua_dataloader(
+                    dataset=dataset,
+                    batch_size=512,
+                    num_workers=8,
+                    sampler_type="random",
+                )
+                
+                for batch_idx, batch in enumerate(temp_loader):
+                    labels = batch[1]["image-classification"]
+                    if isinstance(labels, list):
+                        all_labels.update(labels)
+                    else:
+                        all_labels.update(labels.tolist() if hasattr(labels, 'tolist') else labels)
+                    if (batch_idx + 1) % 100 == 0:
+                        print(f"  Processed batch {batch_idx + 1}/{len(temp_loader)}, found {len(all_labels)} unique labels so far...")
+                
+                all_labels = list(all_labels)
             
             print(f"Found {len(all_labels)} total labels, {len(set(all_labels))} unique")
             self.label_mapper = LabelMapper().fit(all_labels)
@@ -585,6 +619,18 @@ class SSLBenchmarkPipeline:
                 self.label_mapper.label_to_idx = label_to_idx_list[0]
                 self.label_mapper.idx_to_label = {idx: label for label, idx in self.label_mapper.label_to_idx.items()}
                 self.label_mapper._is_fitted = True
+                
+                # Sync class names list for ImageFolder workers
+                if hasattr(dataset, "classes"):
+                    # Note: This assumes the dataset object on other ranks also has classes, 
+                    # which is true for ImageFolder.
+                    self.class_names = dataset.classes
+                # Use the mapper's list if dataset classes not available directly on worker
+                if self.class_names is None and label_to_idx_list[0] is not None:
+                    # Reconstruct list from keys sorted by values
+                    sorted_items = sorted(label_to_idx_list[0].items(), key=lambda item: item[1])
+                    self.class_names = [k for k, v in sorted_items]
+
         
         embed_dim = self.wrapper.get_embedding_dim()
         self.linear_probe = LinearProbe(embed_dim, num_classes).to(self.device)
@@ -639,8 +685,9 @@ class SSLBenchmarkPipeline:
             num_batches = 0
                         
             for batch_idx, batch in enumerate(train_loader):
-                images = batch[0].to(self.device)
-                labels_str = batch[1]["image-classification"]
+                
+                # Flexible unpack
+                images, labels_str = unpack_batch(batch, self.device, self.class_names)
                 labels = self.label_mapper.transform(labels_str).to(self.device)
                 
                 with torch.no_grad():
@@ -718,8 +765,7 @@ class SSLBenchmarkPipeline:
         
         with torch.no_grad():
             for batch in dataloader:
-                images = batch[0].to(self.device)
-                labels_str = batch[1]["image-classification"]
+                images, labels_str = unpack_batch(batch, self.device, self.class_names)
                 labels = self.label_mapper.transform(labels_str).to(self.device)
                 
                 features = self.wrapper.forward(images)
@@ -738,24 +784,22 @@ class SSLBenchmarkPipeline:
         epochs: int = 10,
         lr: float = 0.001,
         batch_size: int = 256,
-        force_recompute: bool = False
+        force_recompute: bool = False,
+        data_path: str = None
     ):
         """
         Train linear probe using cached embeddings for improved performance.
-        
-        This method:
-        1. Computes embeddings once for train/val sets
-        2. Caches them to disk
-        3. Trains the linear probe using cached embeddings (much faster!)
         """
-        cache = EmbeddingCache(cache_dir, self.architecture, self.ckpt_path)
+        cache = EmbeddingCache(cache_dir, self.architecture, self.ckpt_path, data_path=data_path)
         
         train_embeddings, train_labels_str = compute_and_cache_embeddings(
-            self, train_loader, cache, split="train", force_recompute=force_recompute
+            self, train_loader, cache, split="train", 
+            force_recompute=force_recompute, class_names=self.class_names
         )
         
         val_embeddings, val_labels_str = compute_and_cache_embeddings(
-            self, val_loader, cache, split="val", force_recompute=force_recompute
+            self, val_loader, cache, split="val", 
+            force_recompute=force_recompute, class_names=self.class_names
         )
 
         train_labels = self.label_mapper.transform(train_labels_str)
@@ -778,34 +822,105 @@ class SSLBenchmarkPipeline:
         
         return best_val_acc
 
+    def get_dataloaders(self, args):
+        """
+        Create train/val dataloaders using the pipeline transform.
+        Returns: train_loader, val_loader, dataset_for_label_mapping
+        """
+        transform = self.transform
+
+        if args.dataset_type == "aqqua":
+            if is_main_process():
+                print(f"Loading AqQua dataset from {args.data_path}")
+
+            lmdb_files = list(Path(args.data_path).rglob("*.lmdb"))
+            if not lmdb_files:
+                raise FileNotFoundError(f"No .lmdb files found in {args.data_path}")
+
+            cutoff = int(0.8 * len(lmdb_files))
+            train_files = lmdb_files[:cutoff]
+            val_files = lmdb_files[cutoff:]
+
+            dataset = AqQuaDatasetMap(
+                lmdb_files=lmdb_files,
+                transform=transform,
+                return_metadata=True
+            )
+            train_dataset = AqQuaDatasetMap(train_files, transform=transform, return_metadata=True)
+            val_dataset   = AqQuaDatasetMap(val_files,   transform=transform, return_metadata=True)
+
+            train_loader = make_aqqua_dataloader(
+                dataset=train_dataset,
+                batch_size=args.batch_size,
+                num_workers=args.num_workers,
+                sampler_type="random",
+            )
+            val_loader = make_aqqua_dataloader(
+                dataset=val_dataset,
+                batch_size=args.batch_size,
+                num_workers=args.num_workers,
+                sampler_type="random",
+            )
+            return train_loader, val_loader, dataset
+
+        elif args.dataset_type == "imagefolder":
+            if is_main_process():
+                print(f"Loading ImageFolder dataset from {args.data_path}")
+
+            train_dir = os.path.join(args.data_path, "train")
+            val_dir   = os.path.join(args.data_path, "test")
+
+            train_dataset = ImageFolder(train_dir, transform=transform)
+            val_dataset   = ImageFolder(val_dir,   transform=transform)
+            dataset = train_dataset
+
+            if dist.is_initialized():
+                train_sampler = DistributedSampler(train_dataset, shuffle=True)
+                val_sampler = DistributedSampler(val_dataset, shuffle=False)
+                shuffle_train = False
+            else:
+                train_sampler = None
+                val_sampler = None
+                shuffle_train = True
+
+            train_loader = DataLoader(
+                train_dataset,
+                batch_size=args.batch_size,
+                sampler=train_sampler,
+                shuffle=shuffle_train,
+                num_workers=args.num_workers,
+                pin_memory=True,
+            )
+            val_loader = DataLoader(
+                val_dataset,
+                batch_size=args.batch_size,
+                sampler=val_sampler,
+                shuffle=False,
+                num_workers=args.num_workers,
+                pin_memory=True,
+            )
+            return train_loader, val_loader, dataset
+
+        else:
+            raise ValueError(f"Unknown dataset type: {args.dataset_type}")
+
+
 
 if __name__ == "__main__":
-    image_folder = "/p/project1/hai_aqqua/lechtenboerger1/data"
-    batch_size = 256
-    num_workers = 12
-
-    # transform = torchvision.transforms.Compose([   
-    #     torchvision.transforms.ToTensor(),
-    #     torchvision.transforms.RandomResizedCrop(size=224),        
-    # ])
-
-    transform = create_torchvision_compose(use_foreground_crop=False,num_channels=1)
-    lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
-    cutoff = int(0.8 * len(lmdb_files))
-
-    train_files = lmdb_files[:cutoff]
-    val_files = lmdb_files[cutoff:]
-
-    checkpoints = {
-        #'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
-        #'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
-        #'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
-        #'dinov3': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
-        #'mae': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
-        "mae": "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth"
-    }
+    # Parse arguments
+    parser = argparse.ArgumentParser(description="Linear Probe Evaluation")
+    parser.add_argument("--data_path", type=str, default="/p/project1/hai_aqqua/lechtenboerger1/data",
+                        help="Path to dataset (folder with lmdb files for aqqua, or root folder for imagefolder)")
+    parser.add_argument("--dataset_type", type=str, default="imagefolder", choices=["aqqua", "imagefolder"],
+                        help="Type of dataset to use")
+    parser.add_argument("--batch_size", type=int, default=256)
+    parser.add_argument("--num_workers", type=int, default=12)
+    parser.add_argument("--epochs", type=int, default=5)
+    parser.add_argument("--cache_dir", type=str, default="embedding_cache")
     
+    args = parser.parse_args()
 
+    # Initialize Distributed
     if not dist.is_initialized():
         dist.init_process_group(backend="nccl")
     
@@ -817,43 +932,30 @@ if __name__ == "__main__":
     if is_main_process():
         print(f"Current working directory: {os.getcwd()}")
         print(f"Initialized distributed: rank {rank} / world_size {world_size}")
+        print(f"Using dataset: {args.dataset_type} at {args.data_path}")
 
-
-    # Aqqua loaders
-    dataset = AqQuaDatasetMap(
-        lmdb_files=lmdb_files,
-        transform=transform,
-        return_metadata=True,
-    )
-
-    train_dataset = AqQuaDatasetMap(
-        lmdb_files=train_files,
-        transform=transform,
-        return_metadata=True,
-    )
-
-    eval_dataset = AqQuaDatasetMap(
-        lmdb_files=val_files,
-        transform=transform,
-        return_metadata=True,
-    )
-
-
-    sampler_type = "random"
-    
-    train_loader = make_aqqua_dataloader(
-        dataset=train_dataset,
-        batch_size=batch_size,
-        num_workers=num_workers,
-        sampler_type=sampler_type,
-    )
-
-    val_loader = make_aqqua_dataloader(
-        dataset=eval_dataset,
-        batch_size=batch_size,
-        num_workers=num_workers,
-        sampler_type=sampler_type,
-    )
+ 
+    checkpoints = {
+        #'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
+        #'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
+        #'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
+        # 'dinov3': {
+        #     'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
+        #     'format': 'rgb'
+        # },        
+        'mae':[
+        {
+            "path": '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
+            "format": 'rgb',
+            "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
+        },
+        {
+            'path': "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth",
+            'format': 'grayscale',
+            "kwargs": {"arch": 'vit_base_patch16', "in_chans": 1}
+        },
+        ]
+    }
     
     results = {}
 
@@ -863,44 +965,54 @@ if __name__ == "__main__":
             project="Beyond-DinoV3",
             name=f"linear_{os.getpid()}_{os.environ.get('LOCAL_RANK', 0)}",
             config={
-                "batch_size": batch_size,
-                "num_workers": num_workers,
-                "epochs": 5,
+                "batch_size": args.batch_size,
+                "num_workers": args.num_workers,
+                "epochs": args.epochs,
                 "learning_rate": 0.001,
                 "architectures": list(checkpoints.keys()),
+                "dataset": args.dataset_type
             },
         )
         
-    for arch_name, ckpt_path in checkpoints.items():
-        if is_main_process():
-            print(f"\n=== Benchmarking {arch_name} ===")
-        
-        pipeline = SSLBenchmarkPipeline(
-            checkpoint_path=ckpt_path,
-            architecture=arch_name,
-            local_rank=local_rank
-        )
-        pipeline.create_label_mapping(dataset)
+    for arch_name, ckpt_list in checkpoints.items():
+        for i, ckpt_info in enumerate(ckpt_list):
+            run_name = f"{arch_name}_{i}"
+            if is_main_process():
+                print(f"\n=== Benchmarking {arch_name} {run_name} ===")
+            
+            ckpt_path = ckpt_info['path']
+            color_format = ckpt_info['format']
+            kwargs = ckpt_info.get("kwargs", {})
+            print(f"Using checkpoint: {ckpt_path} with color format: {color_format} and kwargs: {kwargs}")
 
-        # if is_main_process():
-        #     print("\n" + "="*50)
-        #     print("RUNNING DIAGNOSTIC")
-        #     print("="*50)
-        #     diagnose_bottleneck(pipeline, train_loader, num_batches=20)  
-        if dist.is_initialized():
-            dist.barrier()
-        
-        val_acc = pipeline.train_with_cached_embeddings(
-            train_loader=train_loader,
-            val_loader=val_loader,
-            cache_dir="embedding_cache",
-            epochs=5,
-            lr=0.001,
-            batch_size=256,
-            force_recompute=False
-        )
-        
-        results[arch_name] = val_acc
+            pipeline = SSLBenchmarkPipeline(
+                checkpoint_path=ckpt_path,
+                architecture=arch_name,
+                local_rank=local_rank,
+                color_format=color_format,
+                **kwargs
+            )
+
+            train_loader, val_loader, full_dataset = pipeline.get_dataloaders(args)
+            
+            # Create mapping (handles both explicit classes from ImageFolder and scanning for AqQua)
+            pipeline.create_label_mapping(full_dataset)
+
+            if dist.is_initialized():
+                dist.barrier()
+            
+            val_acc = pipeline.train_with_cached_embeddings(
+                train_loader=train_loader,
+                val_loader=val_loader,
+                cache_dir=args.cache_dir,
+                epochs=args.epochs,
+                lr=0.001,
+                batch_size=args.batch_size,
+                force_recompute=False,
+                data_path=args.data_path
+            )
+            
+            results[arch_name] = val_acc
 
     if is_main_process():
         print("\n=== Final Results ===")

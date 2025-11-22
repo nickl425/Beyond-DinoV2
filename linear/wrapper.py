@@ -33,11 +33,12 @@ pwd = os.getcwd()
 
 class SSLArchitectureWrapper(ABC):
     """Base class for SSL architecture wrappers."""
-    def __init__(self, checkpoint_path: str, device: str = "cuda"):
+    def __init__(self, checkpoint_path: str, device: str = "cuda", **kwargs):
         self.checkpoint_path = checkpoint_path
         self.device = device
         self.model = None
         self.embed_dim = None
+        self.args = kwargs
         
     @abstractmethod
     def load_model(self):
@@ -154,11 +155,12 @@ class SimDINOWrapper(SSLArchitectureWrapper):
 class MAEWrapper(SSLArchitectureWrapper):
     """Wrapper for MAE models."""
     def load_model(self):
-        #model_arch = "vit_huge_patch14" # from MAE repo
-        model_arch = "vit_base_patch16" # mine
+
+        model_arch  = self.args["arch"]  # e.g., 'vit_huge_patch14'
+        print(f"Loading MAE model architecture: {model_arch}")
         self.model = models_vit.__dict__[model_arch](
             global_pool=False,
-            in_chans=1
+            in_chans=self.args["in_chans"]
         )
         checkpoint = torch.load(self.checkpoint_path, map_location='cpu', weights_only=False)
         self.model.load_state_dict(checkpoint['model'], strict=False)
@@ -168,7 +170,7 @@ class MAEWrapper(SSLArchitectureWrapper):
         self.model.to(self.device)
         print(f"MAE model loaded with embedding dimension {self.embed_dim}")
         print("device:", self.device)
-
+        print("args:", self.args)
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
             features = self.model.forward_features(x)

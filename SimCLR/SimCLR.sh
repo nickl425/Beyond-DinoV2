@@ -5,7 +5,7 @@
 #SBATCH --gres=gpu:4
 #SBATCH --output=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimCLR/logs/log_%j.out
 #SBATCH --error=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimCLR/logs/log_%j.err
-#SBATCH --time=00:03:00
+#SBATCH --time=00:50:00
 #SBATCH --partition=booster
 
 
@@ -18,7 +18,7 @@ N_NODES=2
 N_GPUS_PER_NODE=4
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 
-srun uv run torchrun \
+srun torchrun \
     --nnodes=${N_NODES} \
     --nproc_per_node=${N_GPUS_PER_NODE} \
     --rdzv_id=${SLURM_JOB_ID} \

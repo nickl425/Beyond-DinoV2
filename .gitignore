@@ -5,3 +5,4 @@ wandb/
 *core.j*
 embedding_cache/
 uv.lock
+save/
