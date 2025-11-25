@@ -82,7 +82,15 @@ def train(args, train_loader, model, criterion, optimizer, writer):
 
 
 def main(args):
-    import socket, time, os, sys
+    import socket, time, os, sys, re, glob
+    def get_last_checkpoint(checkpoint_dir):
+        # Assumes filenames like "checkpoint_5.tar"
+        files = glob.glob(os.path.join(checkpoint_dir, "checkpoint_*.tar"))
+        if not files:
+            return None
+        latest_file = max(files, key=lambda x: int(re.search(r'checkpoint_(\d+)\.tar', x).group(1)))
+        return latest_file
+
     def print_env(stage):
         rank = os.environ.get("RANK", "None")
         local_rank = os.environ.get("LOCAL_RANK", "None")
@@ -91,7 +99,6 @@ def main(args):
         print(f"[{stage}] host={socket.gethostname()} SLURM_JOB_ID={slurm_job} RANK={rank} LOCAL_RANK={local_rank} WORLD_SIZE={world_size}", flush=True)
 
     print_env("before-init")
-    # Optionally short sleep to let logs interleave in Slurm/console
     time.sleep(0.5)
 
     args.rank = int(os.environ["RANK"])
@@ -106,22 +113,18 @@ def main(args):
     
     is_main_process = args.rank == 0
     args.slurm_id = os.environ.get('SLURM_JOB_ID', 'no_slurmid')
-    if args.rank == 0:
-        print(f"SLURM Job ID for checkpoint naming: {args.slurm_id}")
+    if is_main_process:
+        print(f"SLURM Job ID: {args.slurm_id}")
     
-    torch.manual_seed(args.seed + args.rank) # Use rank in seed for diversity
+    torch.manual_seed(args.seed + args.rank)
     np.random.seed(args.seed + args.rank)
 
-    print("image_folder", args.dataset_dir)
-
+    # Dataset setup
     lmdb_files = list(Path(args.dataset_dir).rglob("*.lmdb"))
-
-    print("lmdb_files", lmdb_files)
     dataset = AqQuaDatasetIterable(
         lmdb_files=lmdb_files,
         transform=TransformsSimCLR(size=args.image_size),
     )
-    print("batch_size", args.batch_size)
 
     train_loader = make_aqqua_dataloader(
         dataset=dataset,
@@ -129,42 +132,77 @@ def main(args):
         num_workers=12,
         persistent_workers=(12 > 0),
     )
-    
 
-    #encoder = get_grayscale_resnet(args.resnet, pretrained=False)
+    # Model setup
     encoder = get_resnet(args.resnet, pretrained=False)
-    n_features = encoder.fc.in_features  # get dimensions of fc layer
-
-    # initialize model
+    n_features = encoder.fc.in_features
     model = SimCLR(encoder, args.projection_dim, n_features)
-    if args.reload:
-        # Map location ensures the checkpoint is loaded correctly on the specific device
-        model_fp = os.path.join(
-            args.model_path, "checkpoint_{}.tar".format(args.epoch_num)
-        )
-        map_location = {'cuda:%d' % 0: 'cuda:%d' % args.local_rank} if args.is_distributed else args.device
-        model.load_state_dict(torch.load(model_fp, map_location=map_location))
-        
     model = model.to(args.device)
 
-    # optimizer / loss
+    # Optimizer/Loss setup
+    # Note: We init optimizer BEFORE loading state so we have correct params to map to
     optimizer, scheduler = load_optimizer(args, model)
     criterion = NT_Xent(args.batch_size, args.temperature, args.world_size) 
     criterion = criterion.to(args.device)
 
 
+    latest_ckpt_path = get_last_checkpoint(args.checkpoint_dir)
+    
+    if latest_ckpt_path:
+        if is_main_process:
+            print(f"Found previous checkpoint: {latest_ckpt_path}. Resuming...")
+        
+        map_location = {'cuda:%d' % 0: 'cuda:%d' % args.local_rank}
+        checkpoint = torch.load(latest_ckpt_path, map_location=map_location, weights_only=False)
+        
+        # Load Model
+        # Handle case where checkpoint might be wrapped in 'module.' if saved via DDP
+        state_dict = checkpoint.get('state_dict', checkpoint) # Fallback if not dict
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "") # remove `module.`
+            new_state_dict[name] = v
+        model.load_state_dict(new_state_dict)
+
+        # Load Optimizer & Scheduler (if they exist)
+        if 'optimizer' in checkpoint and checkpoint['optimizer'] is not None:
+            optimizer.load_state_dict(checkpoint['optimizer'])
+            if is_main_process: print("Optimizer state loaded.")
+        else:
+            if is_main_process: print("No optimizer state in checkpoint (fresh start for optimizer).")
+
+        if scheduler and 'scheduler' in checkpoint and checkpoint['scheduler'] is not None:
+            scheduler.load_state_dict(checkpoint['scheduler'])
+
+        # Set start epoch
+        if 'epoch' in checkpoint:
+            args.start_epoch = checkpoint['epoch'] + 1
+            if is_main_process: print(f"Resuming from epoch {args.start_epoch}")
+    
+    elif args.reload and os.path.isfile(args.model_path):
+        if is_main_process:
+            print(f"No auto-resume checkpoint found. Loading manual: {args.model_path}")
+        map_location = {'cuda:%d' % 0: 'cuda:%d' % args.local_rank}
+        model.load_state_dict(torch.load(args.model_path, map_location=map_location))
+
+    # DDP Wrapping
     model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
     model = DDP(model, device_ids=[args.local_rank])
-
 
     writer = None
     if is_main_process:
         writer = SummaryWriter()
 
     args.global_step = 0
-    args.current_epoch = 0
+    # Attempt to guess global step if resuming (approximate)
+    if args.start_epoch > 0:
+        steps_per_epoch = len(train_loader) if hasattr(train_loader, '__len__') else 0
+        args.global_step = args.start_epoch * steps_per_epoch # Rough estimate for tensorboard
+
+    args.current_epoch = args.start_epoch # Sync current epoch
+
+    # --- Training Loop ---
     for epoch in range(args.start_epoch, args.epochs):
-        # Set epoch for sampler if a DDP-compatible sampler is used
         if args.is_distributed and hasattr(train_loader.sampler, 'set_epoch'):
             train_loader.sampler.set_epoch(epoch)
         
@@ -174,20 +212,45 @@ def main(args):
         if is_main_process and scheduler:
             scheduler.step()
 
-        if is_main_process and epoch % 10 == 0:
-            save_model(args, model, optimizer)
+        if args.is_distributed:
+            dist.barrier()
 
+        # --- MODIFIED: Save every epoch ---
         if is_main_process:
+            # Create a comprehensive checkpoint dictionary
+            checkpoint_state = {
+                'epoch': epoch,
+                'state_dict': model.module.state_dict(), # Unwrap DDP
+                'optimizer': optimizer.state_dict(),
+                'scheduler': scheduler.state_dict() if scheduler else None,
+                'args': args
+            }
+            
+            save_path = os.path.join(args.checkpoint_dir, f"checkpoint_{epoch}.tar")
+            torch.save(checkpoint_state, save_path)
+
             writer.add_scalar("Loss/train", loss_epoch, epoch)
             writer.add_scalar("Misc/learning_rate", lr, epoch)
             print(
-                f"Epoch [{epoch}/{args.epochs}]\t Loss: {loss_epoch / len(train_loader)}\t lr: {round(lr, 5)}"
+                f"Epoch [{epoch}/{args.epochs}]\t Loss: {loss_epoch}\t lr: {round(lr, 5)}"
             )
             args.current_epoch += 1
+        
+        if args.is_distributed:
+            dist.barrier()
 
     ## end training
     if is_main_process:
-        save_model(args, model, optimizer)
+        # Final save logic (similar to inside loop)
+        checkpoint_state = {
+            'epoch': args.epochs,
+            'state_dict': model.module.state_dict(),
+            'optimizer': optimizer.state_dict(),
+            'scheduler': scheduler.state_dict() if scheduler else None,
+            'args': args
+        }
+        save_path = os.path.join(args.model_path, "checkpoint_final.tar")
+        torch.save(checkpoint_state, save_path)
 
 
 if __name__ == "__main__":

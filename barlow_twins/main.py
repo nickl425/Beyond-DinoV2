@@ -25,7 +25,7 @@ import torchvision.transforms as transforms
 from torchvision.transforms import functional as F
 
 from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
-from aqqua_transforms import create_torchvision_compose
+from aqqua_transforms import create_torchvision_compose, RandomResizedCropForeground
 
 parser = argparse.ArgumentParser(description='Barlow Twins Training')
 parser.add_argument('data', type=Path, metavar='DIR',
@@ -77,7 +77,7 @@ def main():
     args.gpu = args.local_rank
     args.rank = int(os.environ.get('RANK', 0))
     args.world_size = int(os.environ.get('WORLD_SIZE', torch.cuda.device_count()))
-    
+    print(args.grayscale)
     torch.cuda.set_device(args.gpu)
     
     # initialize the process group
@@ -358,6 +358,8 @@ def get_vit_model(model_name, grayscale=False):
             padding=original_patch_embed.padding,
             bias=False
         )
+        print("Modified ViT patch embedding for grayscale input.")
+    print("Using ViT model:", model_name, "Grayscale:", grayscale)
     
     return model
 
@@ -509,7 +511,7 @@ class Transform:
         else:
             self.transform = transforms.Compose([
                 transforms.ToTensor(),
-                transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
+                RandomResizedCropForeground(224, interpolation=transforms.InterpolationMode.BICUBIC),
                 transforms.RandomHorizontalFlip(p=0.5),
             # transforms.RandomApply([
             #     transforms.ColorJitter(brightness=0.4, contrast=0.4,
@@ -523,7 +525,7 @@ class Transform:
         
             self.transform_prime = transforms.Compose([
                 transforms.ToTensor(),
-                transforms.RandomResizedCrop(224, interpolation=transforms.InterpolationMode.BICUBIC),
+                RandomResizedCropForeground(224, interpolation=transforms.InterpolationMode.BICUBIC),
                 transforms.RandomHorizontalFlip(p=0.5),
                 # transforms.RandomApply([
                 #     transforms.ColorJitter(brightness=0.4, contrast=0.4,

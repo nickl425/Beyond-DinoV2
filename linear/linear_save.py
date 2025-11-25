@@ -338,7 +338,8 @@ def train_linear_probe_from_embeddings(
     
     optimizer = torch.optim.Adam(pipeline.linear_probe.parameters(), lr=lr)
     criterion = nn.CrossEntropyLoss()
-    best_val_acc = 0.0
+    val_f1_macro = 0.0
+    val_f1_micro = 0.0
     
     if is_main_process():
         print("Starting linear probe training with cached embeddings...")
@@ -387,8 +388,11 @@ def train_linear_probe_from_embeddings(
         
         val_metrics_dict = evaluate_from_embeddings(pipeline, val_loader)
         
-        if val_metrics_dict['accuracy'] > best_val_acc:
-            best_val_acc = val_metrics_dict['accuracy'].item()
+        if val_metrics_dict['f1_macro'] > val_f1_macro:
+            val_f1_macro = val_metrics_dict['f1_macro'].item()
+
+        if val_metrics_dict['f1_micro'] > val_f1_micro:
+            val_f1_micro = val_metrics_dict['f1_micro'].item()
         
         if is_main_process():
             wandb_log = {
@@ -411,7 +415,7 @@ def train_linear_probe_from_embeddings(
             for key, value in val_metrics_dict.items():
                 print(f"  {key}: {value.item():.4f}")
 
-    return best_val_acc * 100
+    return val_f1_macro * 100, val_f1_micro * 100
 
 
 def evaluate_from_embeddings(pipeline, dataloader) -> Dict[str, torch.Tensor]:
@@ -671,7 +675,8 @@ class SSLBenchmarkPipeline:
         optimizer = torch.optim.Adam(self.linear_probe.parameters(), lr=lr)
         criterion = nn.CrossEntropyLoss()
         
-        best_val_acc = 0.0
+        val_f1_macro = 0.0
+        val_f1_micro = 0.0
         world_size = dist.get_world_size() if dist.is_initialized() else 1
 
         if is_main_process():
@@ -725,8 +730,11 @@ class SSLBenchmarkPipeline:
             
             val_metrics_dict = self.evaluate(val_loader)
             
-            if val_metrics_dict['accuracy'] > best_val_acc:
-                best_val_acc = val_metrics_dict['accuracy'].item()
+            if val_metrics_dict['accuracy'] > val_f1_macro:
+                val_f1_macro = val_metrics_dict['accuracy'].item()
+            
+            if val_metrics_dict['f1_micro'] > val_f1_micro:
+                val_f1_micro = val_metrics_dict['f1_micro'].item()
             
             if is_main_process():
                 wandb_log = {
@@ -756,7 +764,7 @@ class SSLBenchmarkPipeline:
                 print(f"  Val Acc: {val_metrics_dict['accuracy'].item()*100:.2f}%")
                 print(f"  Val F1 (micro/macro): {val_metrics_dict['f1_micro'].item():.4f} / {val_metrics_dict['f1_macro'].item():.4f}")
         
-        return best_val_acc * 100
+        return {"macro": val_f1_macro * 100, "micro": val_f1_micro * 100}
     
     def evaluate(self, dataloader) -> Dict[str, torch.Tensor]:
         """Evaluate the model and return all metrics."""
@@ -809,7 +817,7 @@ class SSLBenchmarkPipeline:
             print(f"\nTraining with {len(train_labels)} cached training embeddings")
             print(f"Validating with {len(val_labels)} cached validation embeddings")
         
-        best_val_acc = train_linear_probe_from_embeddings(
+        val_f1_macro, val_f1_micro = train_linear_probe_from_embeddings(
             self,
             train_embeddings,
             train_labels,
@@ -820,7 +828,7 @@ class SSLBenchmarkPipeline:
             batch_size=batch_size
         )
         
-        return best_val_acc
+        return {"macro": val_f1_macro, "micro": val_f1_micro}
 
     def get_dataloaders(self, args):
         """
@@ -936,25 +944,38 @@ if __name__ == "__main__":
 
  
     checkpoints = {
-        #'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
-        #'dinov2': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
-        #'simclr': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_resnet50.pth',
+        # 'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
+        # 'dinov2': [{
+        #     'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
+        #     'format': 'rgb'
+        # }],
+        'simclr': [
+            {
+                'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr/checkpoint_17.tar',
+                'format': 'rgb'
+            },
+            {
+                'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_checkpoint_100.tar',
+                'format': 'rgb'
+            }
+
+        ],
         # 'dinov3': {
         #     'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
         #     'format': 'rgb'
         # },        
-        'mae':[
-        {
-            "path": '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
-            "format": 'rgb',
-            "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
-        },
-        {
-            'path': "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth",
-            'format': 'grayscale',
-            "kwargs": {"arch": 'vit_base_patch16', "in_chans": 1}
-        },
-        ]
+        # 'mae':[
+        # {
+        #     "path": '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
+        #     "format": 'rgb',
+        #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
+        # },
+        # {
+        #     'path': "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth",
+        #     'format': 'grayscale',
+        #     "kwargs": {"arch": 'vit_base_patch16', "in_chans": 1}
+        # },
+        # ]
     }
     
     results = {}
@@ -1001,7 +1022,7 @@ if __name__ == "__main__":
             if dist.is_initialized():
                 dist.barrier()
             
-            val_acc = pipeline.train_with_cached_embeddings(
+            metrics = pipeline.train_with_cached_embeddings(
                 train_loader=train_loader,
                 val_loader=val_loader,
                 cache_dir=args.cache_dir,
@@ -1012,12 +1033,16 @@ if __name__ == "__main__":
                 data_path=args.data_path
             )
             
-            results[arch_name] = val_acc
+            # Store results with unique key
+            results[run_name] = metrics
 
     if is_main_process():
         print("\n=== Final Results ===")
-        for arch, acc in results.items():
-            print(f"{arch}: {acc:.2f}%")
+        for run_name, metrics in results.items():
+            print(f"\n{run_name}:")
+            print(f"  F1 Micro: {metrics.get('micro', 0):.4f}")
+            print(f"  F1 Macro: {metrics.get('macro', 0):.4f}")
+
     
     # Cleanup
     if dist.is_initialized():

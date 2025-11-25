@@ -21,6 +21,8 @@ import dinov2
 from dinov2.eval.setup import setup_and_build_model, build_model_for_eval
 import SimDINO
 from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
+from SimCLR.simclr.modules.identity import Identity
+
 from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
 from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
 from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
@@ -58,8 +60,16 @@ class SSLArchitectureWrapper(ABC):
 class SimCLRWrapper(SSLArchitectureWrapper):
     """Wrapper for SIMCLR"""
     def load_model(self):
-        self.model = get_grayscale_resnet('resnet50', pretrained=False)
-        self.model.load_state_dict(torch.load(self.checkpoint_path))
+        self.model = get_resnet('resnet50', pretrained=False)
+        self.model.fc = Identity()
+        checkpoint = torch.load(self.checkpoint_path, weights_only=False)
+        state_dict = checkpoint.get('state_dict', checkpoint)
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            name = name.replace("encoder.", "")
+            new_state_dict[name] = v
+        self.model.load_state_dict(new_state_dict,strict=False)
         self.embed_dim = 2048
         self.model.eval()
         self.model.to(self.device)
