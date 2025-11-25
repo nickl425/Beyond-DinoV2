@@ -949,21 +949,23 @@ if __name__ == "__main__":
         #     'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
         #     'format': 'rgb'
         # }],
-        'simclr': [
-            {
-                'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr/checkpoint_17.tar',
-                'format': 'rgb'
-            },
-            {
-                'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_checkpoint_100.tar',
-                'format': 'rgb'
-            }
+        # 'simclr': [
+        #     {
+        #         'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr/checkpoint_17.tar',
+        #         'format': 'rgb'
+        #     },
+        #     {
+        #         'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_checkpoint_100.tar',
+        #         'format': 'rgb'
+        #     }
 
-        ],
-        # 'dinov3': {
-        #     'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3_vits14_pretrain.pth',
-        #     'format': 'rgb'
-        # },        
+        # ],
+        # 'dinov3': [
+        #     {
+        #         'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
+        #         'format': 'rgb'
+        #     },
+        # ]     
         # 'mae':[
         # {
         #     "path": '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
