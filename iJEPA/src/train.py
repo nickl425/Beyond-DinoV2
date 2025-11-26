@@ -47,7 +47,7 @@ from src.transforms import make_transforms
 from aqqua_transforms import create_torchvision_compose
 
 
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 
 from pathlib import Path
 
@@ -221,7 +221,7 @@ def main(args, resume_preempt=False):
     #     color_distortion=use_color_distortion,
     #     color_jitter=color_jitter)
     
-    transform = create_torchvision_compose(use_foreground_crop=True)
+    transform = create_torchvision_compose(use_foreground_crop=True, num_channels=1)
 
     print("image_folder", image_folder)
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))

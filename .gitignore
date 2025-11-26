@@ -6,3 +6,4 @@ wandb/
 embedding_cache/
 uv.lock
 save/
+*.pyc

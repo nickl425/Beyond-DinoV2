@@ -1,5 +1,5 @@
 #!/bin/sh
-#SBATCH --output=output/sim_%j.out
+#SBATCH --output=SimDINO/output/sim_%j.out
 #SBATCH --error=SimDINO/output/sim_%j.err
 #SBATCH --time=00:05:00
 #SBATCH --cpus-per-task=32

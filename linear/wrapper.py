@@ -9,6 +9,7 @@ import torch.nn.functional as F
 from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 
 from omegaconf import OmegaConf
+import yaml
 from dinov2.configs import dinov2_default_config
 
 import wandb
@@ -24,6 +25,8 @@ from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
 from SimCLR.simclr.modules.identity import Identity
 
 from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
+
+from iJEPA.src.helper import init_model
 from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
 from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
 import MAE.models_vit as models_vit
@@ -58,7 +61,7 @@ class SSLArchitectureWrapper(ABC):
 
 
 class SimCLRWrapper(SSLArchitectureWrapper):
-    """Wrapper for SIMCLR"""
+
     def load_model(self):
         self.model = get_resnet('resnet50', pretrained=False)
         self.model.fc = Identity()
@@ -81,9 +84,9 @@ class SimCLRWrapper(SSLArchitectureWrapper):
 
 
 class DINOv2Wrapper(SSLArchitectureWrapper):
-    """Wrapper for DINO v2 models."""   
+
     def load_model(self):
-        config_path = "/p/project1/hai_aqqua/lechtenboerger1/AqQua_DinoV2/dinov2/configs/train/vits14_rgb.yaml"
+        config_path = self.args["config"]
         config = OmegaConf.load(config_path)
         default_cfg = OmegaConf.create(dinov2_default_config)
         config = OmegaConf.merge(default_cfg, config)
@@ -105,15 +108,15 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
 
 
 class DINOv3Wrapper(SSLArchitectureWrapper):
-    """Wrapper for DINO v3 models."""
+
     def load_model(self):
         args = Namespace()
         args.pretrained_weights = self.checkpoint_path
-        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
+        args.config_file = "/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"#"/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
         args.num_nodes = 1
         args.arch = None
         args.patch_size = None
-        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.output_dir = "/home/nick.lechtenboerger/Beyond-DinoV2/output_dir" #"/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
         args.opts = []
 
         self.model, autocast_dtype = dinov3_setup_and_build_model(
@@ -137,6 +140,7 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
 
 
 class SimDINOWrapper(SSLArchitectureWrapper):  
+
     def load_model(self):
         args = Namespace()
         args.pretrained_weights = self.checkpoint_path
@@ -163,7 +167,7 @@ class SimDINOWrapper(SSLArchitectureWrapper):
         return output['x_norm_clstoken'] if isinstance(output, dict) else output
 
 class MAEWrapper(SSLArchitectureWrapper):
-    """Wrapper for MAE models."""
+
     def load_model(self):
 
         model_arch  = self.args["arch"]  # e.g., 'vit_huge_patch14'
@@ -184,4 +188,33 @@ class MAEWrapper(SSLArchitectureWrapper):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
             features = self.model.forward_features(x)
+        return features
+
+
+class iJEPAWrapper(SSLArchitectureWrapper):
+
+    def load_model(self):
+        grayscale = self.args['grayscale']
+        params = None
+        with open(self.args["config"], 'r') as y_file:
+            params = yaml.load(y_file, Loader=yaml.FullLoader)
+        self.model, _ = init_model(
+            device=self.device,
+            patch_size=params['mask']['patch_size'],
+            model_name=params['meta']['model_name'],
+            crop_size=params['data']['crop_size'],
+            pred_depth=params['meta']['pred_depth'],
+            pred_emb_dim=params['meta']['pred_emb_dim'],
+            grayscale=grayscale
+        )
+        checkpoint = torch.load(self.checkpoint_path, map_location=torch.device(self.device))
+        self.model.load_state_dict(checkpoint['encoder'], strict=False)
+        self.embed_dim = params['meta']['pred_emb_dim']
+
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            features = self.model(x)
         return features

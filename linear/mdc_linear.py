@@ -37,7 +37,7 @@ import numpy as np
 from torch.utils.data import Dataset, DataLoader, DistributedSampler
 from tqdm import tqdm
 
-from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper
+from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper
 from utils import count_class_occurrences, is_main_process, analyze_class_imbalance
 
 pwd = os.getcwd()
@@ -519,6 +519,7 @@ class SSLBenchmarkPipeline:
         'dinov3': DINOv3Wrapper,
         'simdino': SimDINOWrapper,
         'mae': MAEWrapper,
+        'ijepa': iJEPAWrapper,
     }
 
     def __init__(self, checkpoint_path: str, architecture: str, local_rank: int, color_format: str = "rgb", **kwargs):
@@ -924,7 +925,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default=256)
     parser.add_argument("--num_workers", type=int, default=12)
     parser.add_argument("--epochs", type=int, default=5)
-    parser.add_argument("--cache_dir", type=str, default="embedding_cache")
+    parser.add_argument("--cache_dir", type=str, default="/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache")
     
     args = parser.parse_args()
 
@@ -945,24 +946,37 @@ if __name__ == "__main__":
  
     checkpoints = {
         # 'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
+
+        'ijepa': [{
+            'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
+            'format': 'rgb',
+            'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False}
+        }],
+        
         # 'dinov2': [{
-        #     'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov2_vits14_reg4_pretrain.pth',
-        #     'format': 'rgb'
+        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth',
+        #     'format': 'rgb',
+        #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vitg14.yaml'}
         # }],
+
         # 'simclr': [
         #     {
-        #         'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr/checkpoint_17.tar',
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/checkpoint_17.tar',
         #         'format': 'rgb'
         #     },
         #     {
-        #         'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/simclr_checkpoint_100.tar',
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr_checkpoint_100.tar',
         #         'format': 'rgb'
         #     }
 
         # ],
         # 'dinov3': [
+        #     # {
+        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
+        #     #     'format': 'rgb'
+        #     # },
         #     {
-        #         'path': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
         #         'format': 'rgb'
         #     },
         # ]     

@@ -2,10 +2,10 @@
 ignore = ["E741","F401","F405","F841"]
 
 [tool.uv.sources]
-aqqua-pytorch-lmdb-dataloader = { git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git" }
 dinov2 = { path = "../AqQua_DinoV2" }
 aqqua-pytorch-lmdb-dataloader-dev = { path = "../AqQua-pytorch-lmdb-dataloader", editable = true }
 aqqua-transforms = { path = "../aqqua-transforms", editable = true }
+aqqua-pytorch-lmdb-dataloader = { git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git" }
 
 [project]
 name = "Beyond-DinoV2"
