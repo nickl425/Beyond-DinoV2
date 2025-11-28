@@ -49,6 +49,11 @@ def get_args_parser(
         default=[],
         nargs="+",
     )
+    parser.add_argument(
+        "--disable-dist",
+        action="store_true",
+        help="Disable distributed training setup",
+    )
     return parser
 
 
@@ -78,7 +83,10 @@ def build_model(cfg, pretrained_weights, is_train=False, target_block_chunks=-2)
 
 def setup_and_build_model(args, is_train=False) -> Tuple[Any, torch.dtype]:
     cudnn.benchmark = True
-    cfg = setup(args)
+    if args.disable_dist:
+        cfg = setup(args, enable_dist=False)
+    else:
+        cfg = setup(args, enable_dist=True)
     model = build_model(cfg, args.pretrained_weights, is_train)
     if cfg.evaluation.patch_size is not None and cfg.evaluation.patch_size!=cfg.student.patch_size:
         logger.info(f"OPTIONS -- evaluation patch size: resizing from {cfg.student.patch_size} to {cfg.evaluation.patch_size}")

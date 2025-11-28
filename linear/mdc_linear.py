@@ -25,7 +25,6 @@ from torch.nn.parallel import DistributedDataParallel as DDP
 from argparse import Namespace
 import dinov2
 from dinov2.eval.setup import setup_and_build_model, build_model_for_eval
-import SimDINO
 from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
 from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
 from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
@@ -37,7 +36,7 @@ import numpy as np
 from torch.utils.data import Dataset, DataLoader, DistributedSampler
 from tqdm import tqdm
 
-from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper
+from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper, BarlowTwinsWrapper
 from utils import count_class_occurrences, is_main_process, analyze_class_imbalance
 
 pwd = os.getcwd()
@@ -520,6 +519,7 @@ class SSLBenchmarkPipeline:
         'simdino': SimDINOWrapper,
         'mae': MAEWrapper,
         'ijepa': iJEPAWrapper,
+        'barlowtwins': BarlowTwinsWrapper,
     }
 
     def __init__(self, checkpoint_path: str, architecture: str, local_rank: int, color_format: str = "rgb", **kwargs):
@@ -923,7 +923,7 @@ if __name__ == "__main__":
     parser.add_argument("--dataset_type", type=str, default="imagefolder", choices=["aqqua", "imagefolder"],
                         help="Type of dataset to use")
     parser.add_argument("--batch_size", type=int, default=256)
-    parser.add_argument("--num_workers", type=int, default=12)
+    parser.add_argument("--num_workers", type=int, default=8)
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--cache_dir", type=str, default="/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache")
     
@@ -945,19 +945,62 @@ if __name__ == "__main__":
 
  
     checkpoints = {
+        # 'simdino': [
+        #     {
+        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/vitl16_reg4_SimDINOv2_100ep.pth',
+        #     'format': 'rgb',
+        #     'kwargs': {'output_dir': '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir', 'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'}
+        #     }
+        # ],
+
+        # 'barlowtwins': [
+        #     {
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/barlow_resnet50.pth',
+        #         'format': 'rgb',
+        #     }
+        # ],
+
         # 'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
 
-        'ijepa': [{
-            'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
-            'format': 'rgb',
-            'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False}
-        }],
+        # 'ijepa': [
+        #     {
+        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
+        #     'format': 'rgb',
+        #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
+        #     }
+        # ],
         
+        # 'dinov2': [
+        #     {
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2_vits14_reg4_pretrain.pth',
+        #         'format': 'rgb',
+        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vits14_rgb.yaml'}
+        #     },
+        # ],
+
+        'dinov2': [
+            {
+                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
+                'format': 'rgb',
+                'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vitl14_reg.yaml'}
+            }
+        ],
+
+        'dinov2': [
+            {
+                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
+                'format': 'rgb',
+                'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vitl14.yaml'}
+            }
+        ],
+
         # 'dinov2': [{
         #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth',
         #     'format': 'rgb',
         #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vitg14.yaml'}
         # }],
+
+
 
         # 'simclr': [
         #     {

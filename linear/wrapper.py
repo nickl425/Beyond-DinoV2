@@ -25,6 +25,7 @@ from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
 from SimCLR.simclr.modules.identity import Identity
 
 from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
+from SimDINO.simdinov2.eval.setup import setup_and_build_model as simdino_setup_and_build_model
 
 from iJEPA.src.helper import init_model
 from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
@@ -144,14 +145,16 @@ class SimDINOWrapper(SSLArchitectureWrapper):
     def load_model(self):
         args = Namespace()
         args.pretrained_weights = self.checkpoint_path
-        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/simdinov2/configs/ssl_default_config.yaml"
+        args.config_file = self.args["config_file"]
+        args.base_config = "/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/ssl_default_config"
         args.num_nodes = 1
         args.arch = None
         args.patch_size = None
-        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.output_dir = self.args["output_dir"]
+        args.disable_dist = True
         args.opts = []
 
-        self.model, autocast_dtype = SimDINO.simdinov2.eval.setup_and_build_model(args)
+        self.model, _, _ = simdino_setup_and_build_model(args)
 
         if hasattr(self.model, 'embed_dim'):
             self.embed_dim = self.model.embed_dim
@@ -209,8 +212,30 @@ class iJEPAWrapper(SSLArchitectureWrapper):
         )
         checkpoint = torch.load(self.checkpoint_path, map_location=torch.device(self.device))
         self.model.load_state_dict(checkpoint['encoder'], strict=False)
-        self.embed_dim = params['meta']['pred_emb_dim']
+        self.embed_dim = self.args['embed_dim']
 
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            features = self.model(x)
+        return features.mean(dim=1) # i JEPA does not have a cls token
+
+class BarlowTwinsWrapper(SSLArchitectureWrapper):
+
+    def load_model(self):
+        self.model = get_resnet('resnet50', pretrained=False)
+        self.model.fc = Identity()
+        checkpoint = torch.load(self.checkpoint_path, weights_only=False)
+        state_dict = checkpoint.get('state_dict', checkpoint)
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            name = name.replace("backbone.", "")
+            new_state_dict[name] = v
+        self.model.load_state_dict(new_state_dict,strict=False)
+        self.embed_dim = 2048
         self.model.eval()
         self.model.to(self.device)
 
