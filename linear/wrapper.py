@@ -31,6 +31,7 @@ from iJEPA.src.helper import init_model
 from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
 from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
 import MAE.models_vit as models_vit
+from LeJEPA.lejepa.train import ViTEncoder
 
 import h5py
 from torch.utils.data import Dataset, DataLoader
@@ -88,8 +89,9 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
 
     def load_model(self):
         config_path = self.args["config"]
+        default_cfg_path = self.args["default_config"]
         config = OmegaConf.load(config_path)
-        default_cfg = OmegaConf.create(dinov2_default_config)
+        default_cfg = OmegaConf.load(default_cfg_path)
         config = OmegaConf.merge(default_cfg, config)
 
         self.model = build_model_for_eval(config, self.checkpoint_path)
@@ -243,3 +245,25 @@ class BarlowTwinsWrapper(SSLArchitectureWrapper):
         with torch.no_grad():
             features = self.model(x)
         return features
+
+class LeJEPAWrapper(SSLArchitectureWrapper):
+
+    def load_model(self):
+        self.model = ViTEncoder(proj_dim=self.args['proj_dim'])
+        checkpoint = torch.load(self.checkpoint_path, map_location=torch.device(self.device))
+        state_dict = checkpoint.get('state_dict', checkpoint)
+        print("Loaded state dict keys:", state_dict.keys())
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            new_state_dict[name] = v
+        self.model.load_state_dict(new_state_dict,strict=False)
+        self.embed_dim = 512
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            x = x.unsqueeze(1) # only one view
+            emb, proj = self.model(x)
+        return emb

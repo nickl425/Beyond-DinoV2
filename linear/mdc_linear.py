@@ -36,7 +36,7 @@ import numpy as np
 from torch.utils.data import Dataset, DataLoader, DistributedSampler
 from tqdm import tqdm
 
-from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper, BarlowTwinsWrapper
+from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper, BarlowTwinsWrapper, LeJEPAWrapper
 from utils import count_class_occurrences, is_main_process, analyze_class_imbalance
 
 pwd = os.getcwd()
@@ -414,7 +414,7 @@ def train_linear_probe_from_embeddings(
             for key, value in val_metrics_dict.items():
                 print(f"  {key}: {value.item():.4f}")
 
-    return val_f1_macro * 100, val_f1_micro * 100
+    return val_f1_macro , val_f1_micro
 
 
 def evaluate_from_embeddings(pipeline, dataloader) -> Dict[str, torch.Tensor]:
@@ -520,6 +520,7 @@ class SSLBenchmarkPipeline:
         'mae': MAEWrapper,
         'ijepa': iJEPAWrapper,
         'barlowtwins': BarlowTwinsWrapper,
+        'lejepa': LeJEPAWrapper,
     }
 
     def __init__(self, checkpoint_path: str, architecture: str, local_rank: int, color_format: str = "rgb", **kwargs):
@@ -529,6 +530,12 @@ class SSLBenchmarkPipeline:
         self.ckpt_path = checkpoint_path
         self.color_format = color_format.lower()
         self.kwargs = kwargs
+        print("kwargs:", self.kwargs)
+        if kwargs.get("img_size") is not None:
+            self.img_size = kwargs["img_size"]
+            print(f"Using custom image size: {self.img_size}")
+        else:
+            self.img_size = 224
         
         if self.architecture not in self.ARCHITECTURE_MAP:
             raise ValueError(f"Unknown architecture: {architecture}. Supported: {list(self.ARCHITECTURE_MAP.keys())}")
@@ -540,7 +547,8 @@ class SSLBenchmarkPipeline:
         num_channels = 3 if self.color_format == "rgb" else 1
         self.transform = create_torchvision_compose(
             use_foreground_crop=False,
-            num_channels=num_channels
+            num_channels=num_channels,
+            size=self.img_size
         )
 
         if is_main_process():
@@ -970,35 +978,51 @@ if __name__ == "__main__":
         #     }
         # ],
         
+
         # 'dinov2': [
+        #     # {
+        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
+        #     #     'format': 'rgb',
+        #     #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+        #     # },
+        #     # {
+        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
+        #     #     'format': 'rgb',
+        #     #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+        #     # },
         #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2_vits14_reg4_pretrain.pth',
-        #         'format': 'rgb',
-        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vits14_rgb.yaml'}
-        #     },
-        # ],
-
-        'dinov2': [
-            {
-                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
-                'format': 'rgb',
-                'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vitl14_reg.yaml'}
-            }
-        ],
-
-        'dinov2': [
-            {
-                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
-                'format': 'rgb',
-                'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vitl14.yaml'}
-            }
-        ],
-
-        # 'dinov2': [{
         #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth',
         #     'format': 'rgb',
-        #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/train/vitg14.yaml'}
-        # }],
+        #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+        #     }
+        # ],
+
+        # 'lejepa': [
+        #     {
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/checkpoint_epoch_50.pt',
+        #         'format': 'rgb',
+        #         'kwargs': {'proj_dim': 16, 'img_size': 128}
+        #     },
+        #     {
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/checkpoint_epoch_100.pt',
+        #         'format': 'rgb',
+        #         'kwargs': {'proj_dim': 16, 'img_size': 128}
+        #     }
+        # ],
+
+                'lejepa': [
+            {
+                'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_50.pt',
+                'format': 'rgb',
+                'kwargs': {'proj_dim': 128, 'img_size': 128}
+            },
+            {
+                'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_100.pt',
+                'format': 'rgb',
+                'kwargs': {'proj_dim': 128, 'img_size': 128}
+            }
+        ],
+
 
 
 
@@ -1040,7 +1064,7 @@ if __name__ == "__main__":
     results = {}
 
     if is_main_process():
-        os.environ["WANDB_MODE"] = "offline"
+        # os.environ["WANDB_MODE"] = "offline"
         wandb.init(
             project="Beyond-DinoV3",
             name=f"linear_{os.getpid()}_{os.environ.get('LOCAL_RANK', 0)}",
