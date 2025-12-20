@@ -1,24 +1,28 @@
-Label,X,Y,Size,Group,Note
-SimCLR S,2020,69.3,12,RN 50,
-SimClR L,2020,76.5,153,RN B,
-SwAV S,2020,75.3,15,RN 50,
-Barlow Twins S,2021,73.2,40,RN 50,
-Dino S,2021,75.3,23,RN 50,
-Dino B,2021,80.1,85,ViT,
-MAE L,2021,75.1,304,ViT,
-MAE H,2021,76.6,632,ViT,
-iBOT S,2022,77.9,21,ViT,
-iBOT L,2022,82.3,307,ViT,
-DINO v2 S,2023,81.1,21,ViT,distill
-DINO v2 B,2023,84.5,86,ViT,distill
-DINO v2 L,2023,86.3,300,ViT,distill
-DINO v2 G,2023,86.5,1100,ViT,
-DINO v2 S reg,2024,80.9,21,ViT,distill
-DINO v2 B reg,2024,84.6,86,ViT,distill
-DINO v2 L reg,2024,86.7,300,ViT,distill
-DINO v2 G reg,2024,87.1,1100,ViT,
-SimDino B,2025,77.3,86,ViT,"Only 100 epochs, outperforms DINOv2 at this compute"
-SimDino L,2025,77.4,300,ViT,"Only 100 epochs, outperforms DINOv2 at this compute"
-SimDINOv2 B,2025,79.7,86,ViT,"Only 100 epochs, outperforms DINOv2 at this compute"
-SimDINOv2 L,2025,82.4,300,ViT,"Only 100 epochs, outperforms DINOv2 at this compute"
-DINO v3 G,2025,88.4,7000,ViT,
+Label,X,Y,Size,Group,F1Micro,F1Macro,Note,F1micro_continued,F1macro_continued
+SimCLR S,2020,69.3,12,RN 50,0.45817,0.232488,,58.1767,40.4124
+SimClR L,2020,76.5,153,RN B,,,,,
+SwAV S,2020,75.3,15,RN 50,,,,,
+Barlow Twins S,2021,73.2,40,RN 50,0.628075,0.52595,,,
+Dino S,2021,75.3,23,RN 50,,,,,
+Dino B,2021,80.1,85,ViT,,,,,
+MAE L,2021,75.1,304,ViT,,,,,
+MAE H,2021,76.6,632,ViT,0.4554,0.1787,,,
+iBOT S,2022,77.9,21,ViT,,,,,
+iBOT L,2022,82.3,307,ViT,,,,,
+iJEPA B,2023,72.9,86,ViT,,,,,
+iJEPA L,2023,77.5,300,ViT,,,,,
+iJEPA H,2023,79.3,,ViT,0.5421,0.3883,,,
+iJEPA H high res,2023,81.1,,ViT,,,,,
+DINO v2 S,2023,81.1,21,ViT,,,distill,,
+DINO v2 B,2023,84.5,86,ViT,,,distill,,
+DINO v2 L,2023,86.3,300,ViT,0.622975,0.52095,distill,,
+DINO v2 G,2023,86.5,1100,ViT,,,,,
+DINO v2 S reg,2024,80.9,21,ViT,,,distill,,
+DINO v2 B reg,2024,84.6,86,ViT,,,distill,,
+DINO v2 L reg,2024,86.7,300,ViT,0.647444,0.575448,distill,,
+DINO v2 G reg,2024,87.1,1100,ViT,0.6795,0.6058,,,
+SimDino B,2025,77.3,86,ViT,,,"Only 100 epochs, outperforms DINOv2 at this compute",,
+SimDino L,2025,77.4,300,ViT,,,"Only 100 epochs, outperforms DINOv2 at this compute",,
+SimDINOv2 B,2025,79.7,86,ViT,,,"Only 100 epochs, outperforms DINOv2 at this compute",,
+SimDINOv2 L,2025,82.4,300,ViT,0.3478,0.0975,"Only 100 epochs, outperforms DINOv2 at this compute",,
+DINO v3 G,2025,88.4,7000,ViT,0.713159,0.661505,,,
