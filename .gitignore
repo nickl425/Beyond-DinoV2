@@ -4,3 +4,6 @@ output_dir/
 wandb/
 *core.j*
 embedding_cache/
+uv.lock
+save/
+*.pyc

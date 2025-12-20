@@ -1,0 +1,2331 @@
+Current working directory: /fast/home/nick.lechtenboerger/Beyond-DinoV2
+Initialized distributed: rank 0 / world_size 1
+Using dataset: imagefolder at /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits
+
+=== Benchmarking dinov3 dinov3_0 ===
+Using checkpoint: /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth with color format: rgb and kwargs: {}
+Transform configured with num_channels=3 for format 'rgb'
+Loading ImageFolder dataset from /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits
+Detected dataset with 120 explicit classes. Using them.
+Found 120 total labels, 120 unique
+Label mapping created with 120 classes:
+  0: Acartiidae
+  1: Actiniaria
+  2: Actinopterygii
+  3: Aglaura
+  4: Amphipoda
+  5: Annelida
+  6: Atlanta
+  7: Bassia
+  8: Bivalvia
+  9: Calanidae
+  10: Calanoida
+  11: Calocalanus pavo
+  12: Candaciidae
+  13: Cavolinia inflexa
+  14: Centropagidae
+  15: Chaetognatha
+  16: Copilia
+  17: Corycaeidae
+  18: Coscinodiscus
+  19: Creseidae
+  20: Creseidae acicula
+  21: Ctenophora
+  22: Cumacea
+  23: Cymbulia peroni
+  24: Doliolida
+  25: Eucalanidae
+  26: Euchaetidae
+  27: Eumalacostraca
+  28: Evadne
+  29: Foraminifera
+  30: Fritillariidae
+  31: Gymnosomata
+  32: Haloptilus
+  33: Harosa
+  34: Harpacticoida
+  35: Heterorhabdidae
+  36: Hydrozoa
+  37: Hyperiidea
+  38: Insecta
+  39: Isopoda
+  40: Limacinidae
+  41: Liriope
+  42: Metridinidae
+  43: Mysida
+  44: Neoceratium
+  45: Noctiluca
+  46: Obelia
+  47: Oikopleuridae
+  48: Oithonidae
+  49: Oncaeidae
+  50: Ostracoda
+  51: Penilia
+  52: Phaeodaria
+  53: Physonectae
+  54: Podon
+  55: Pontellidae
+  56: Pyrosomatida
+  57: Rhincalanidae
+  58: Rhopalonema velatum
+  59: Salpida
+  60: Sapphirinidae
+  61: Solmundella bitentaculata
+  62: Temoridae
+  63: Tomopteridae
+  64: actinula
+  65: artefact
+  66: badfocus
+  67: bract_Abylopsis tetragona
+  68: bract_Diphyidae
+  69: bubble
+  70: calyptopsis
+  71: cirrus
+  72: cyphonaute
+  73: cypris
+  74: detritus
+  75: egg_Actinopterygii
+  76: egg_Mollusca
+  77: endostyle
+  78: ephyra
+  79: eudoxie_Abylopsis tetragona
+  80: eudoxie_Diphyidae
+  81: fiber
+  82: gonophore_Abylopsis tetragona
+  83: gonophore_Diphyidae
+  84: head_Chaetognatha
+  85: juvenile_Salpida
+  86: larvae_Annelida
+  87: larvae_Echinodermata
+  88: larvae_Luciferidae
+  89: larvae_Mysida
+  90: larvae_Porcellanidae
+  91: larvae_Stomatopoda
+  92: megalopa
+  93: metanauplii_Crustacea
+  94: nauplii_Cirripedia
+  95: nauplii_Crustacea
+  96: nectophore_Abylopsis tetragona
+  97: nectophore_Diphyidae
+  98: nectophore_Hippopodiidae
+  99: nectophore_Physonectae
+  100: nucleus
+  101: other_egg
+  102: other_living
+  103: part_Annelida
+  104: part_Cnidaria
+  105: part_Crustacea
+  106: part_Mollusca
+  107: part_Siphonophorae
+  108: pluteus_Echinoidea
+  109: pluteus_Ophiuroidea
+  110: protozoea_Eumalacostraca
+  111: protozoea_Penaeidae
+  112: protozoea_Sergestidae
+  113: seaweed
+  114: siphonula
+  115: tail_Appendicularia
+  116: tail_Chaetognatha
+  117: trunk_Appendicularia
+  118: zoea_Brachyura
+  119: zoea_Galatheidae
+Linear probe initialized with 4096 input features and 120 output classes
+Computing embeddings for train split...
+Processed 50/3970 batches
+Processed 100/3970 batches
+Processed 150/3970 batches
+Processed 200/3970 batches
+Processed 250/3970 batches
+Processed 300/3970 batches
+Processed 350/3970 batches
+Processed 400/3970 batches
+Processed 450/3970 batches
+Processed 500/3970 batches
+Processed 550/3970 batches
+Processed 600/3970 batches
+Processed 650/3970 batches
+Processed 700/3970 batches
+Processed 750/3970 batches
+Processed 800/3970 batches
+Processed 850/3970 batches
+Processed 900/3970 batches
+Processed 950/3970 batches
+Processed 1000/3970 batches
+Processed 1050/3970 batches
+Processed 1100/3970 batches
+Processed 1150/3970 batches
+Processed 1200/3970 batches
+Processed 1250/3970 batches
+Processed 1300/3970 batches
+Processed 1350/3970 batches
+Processed 1400/3970 batches
+Processed 1450/3970 batches
+Processed 1500/3970 batches
+Processed 1550/3970 batches
+Processed 1600/3970 batches
+Processed 1650/3970 batches
+Processed 1700/3970 batches
+Processed 1750/3970 batches
+Processed 1800/3970 batches
+Processed 1850/3970 batches
+Processed 1900/3970 batches
+Processed 1950/3970 batches
+Processed 2000/3970 batches
+Processed 2050/3970 batches
+Processed 2100/3970 batches
+Processed 2150/3970 batches
+Processed 2200/3970 batches
+Processed 2250/3970 batches
+Processed 2300/3970 batches
+Processed 2350/3970 batches
+Processed 2400/3970 batches
+Processed 2450/3970 batches
+Processed 2500/3970 batches
+Processed 2550/3970 batches
+Processed 2600/3970 batches
+Processed 2650/3970 batches
+Processed 2700/3970 batches
+Processed 2750/3970 batches
+Processed 2800/3970 batches
+Processed 2850/3970 batches
+Processed 2900/3970 batches
+Processed 2950/3970 batches
+Processed 3000/3970 batches
+Processed 3050/3970 batches
+Processed 3100/3970 batches
+Processed 3150/3970 batches
+Processed 3200/3970 batches
+Processed 3250/3970 batches
+Processed 3300/3970 batches
+Processed 3350/3970 batches
+Processed 3400/3970 batches
+Processed 3450/3970 batches
+Processed 3500/3970 batches
+Processed 3550/3970 batches
+Processed 3600/3970 batches
+Processed 3650/3970 batches
+Processed 3700/3970 batches
+Processed 3750/3970 batches
+Processed 3800/3970 batches
+Processed 3850/3970 batches
+Processed 3900/3970 batches
+Processed 3950/3970 batches
+Saving 1016157 embeddings to cache...
+Cache saved successfully!
+
+=== Class Distribution ===
+{'train': {'bubble': 11345, 'detritus': 169211, 'fiber': 31301, 'Oithonidae': 45952, 'Corycaeidae': 16683, 'Calanidae': 28884, 'Calanoida': 105991, 'calyptopsis': 5619, 'badfocus': 28210, 'Acartiidae': 41312, 'cyphonaute': 6221, 'Temoridae': 21228, 'artefact': 36016, 'Creseidae acicula': 6034, 'seaweed': 5932, 'egg_Actinopterygii': 3210, 'Phaeodaria': 37825, 'zoea_Galatheidae': 3541, 'Centropagidae': 32150, 'Doliolida': 6816, 'nectophore_Diphyidae': 20607, 'Chaetognatha': 36672, 'Penilia': 16761, 'Evadne': 23343, 'Oikopleuridae': 23175, 'Oncaeidae': 14324, 'tail_Chaetognatha': 2586, 'Cavolinia inflexa': 3085, 'nucleus': 1033, 'nauplii_Crustacea': 3943, 'Foraminifera': 2188, 'Eumalacostraca': 16110, 'Coscinodiscus': 5014, 'other_egg': 9401, 'nauplii_Cirripedia': 3024, 'nectophore_Physonectae': 6464, 'tail_Appendicularia': 5798, 'Fritillariidae': 8492, 'part_Mollusca': 1188, 'zoea_Brachyura': 8164, 'Euchaetidae': 4752, 'bract_Diphyidae': 10196, 'Limacinidae': 9858, 'gonophore_Diphyidae': 11478, 'larvae_Stomatopoda': 1140, 'megalopa': 991, 'Salpida': 11479, 'part_Annelida': 692, 'Actinopterygii': 1347, 'Harpacticoida': 3881, 'eudoxie_Abylopsis tetragona': 454, 'Pontellidae': 5037, 'Metridinidae': 11377, 'Aglaura': 2123, 'Candaciidae': 8243, 'protozoea_Eumalacostraca': 1048, 'part_Siphonophorae': 1918, 'Noctiluca': 4568, 'part_Crustacea': 14300, 'pluteus_Echinoidea': 1684, 'Ostracoda': 5452, 'Rhopalonema velatum': 1738, 'Hydrozoa': 2701, 'Haloptilus': 1899, 'pluteus_Ophiuroidea': 2526, 'larvae_Porcellanidae': 3490, 'head_Chaetognatha': 886, 'Heterorhabdidae': 1654, 'siphonula': 669, 'Solmundella bitentaculata': 260, 'Creseidae': 3577, 'Bivalvia': 3624, 'Ctenophora': 636, 'Podon': 1360, 'egg_Mollusca': 600, 'bract_Abylopsis tetragona': 862, 'eudoxie_Diphyidae': 2448, 'Harosa': 1136, 'Copilia': 459, 'Pyrosomatida': 347, 'gonophore_Abylopsis tetragona': 926, 'Liriope': 156, 'cypris': 682, 'larvae_Echinodermata': 353, 'Annelida': 1627, 'protozoea_Sergestidae': 415, 'part_Cnidaria': 582, 'Hyperiidea': 1346, 'endostyle': 627, 'Obelia': 681, 'Gymnosomata': 365, 'nectophore_Abylopsis tetragona': 804, 'Eucalanidae': 851, 'other_living': 182, 'cirrus': 277, 'Rhincalanidae': 159, 'larvae_Luciferidae': 454, 'Cumacea': 360, 'Isopoda': 386, 'ephyra': 832, 'Physonectae': 73, 'protozoea_Penaeidae': 274, 'larvae_Mysida': 62, 'Sapphirinidae': 754, 'metanauplii_Crustacea': 168, 'juvenile_Salpida': 308, 'trunk_Appendicularia': 898, 'Tomopteridae': 384, 'nectophore_Hippopodiidae': 75, 'Amphipoda': 583, 'actinula': 87, 'Atlanta': 312, 'Neoceratium': 243, 'Insecta': 785, 'Calocalanus pavo': 328, 'Cymbulia peroni': 65, 'larvae_Annelida': 229, 'Mysida': 558, 'Bassia': 66, 'Actiniaria': 97}, 'val': {}, 'all': {'bubble': 11345, 'detritus': 169211, 'fiber': 31301, 'Oithonidae': 45952, 'Corycaeidae': 16683, 'Calanidae': 28884, 'Calanoida': 105991, 'calyptopsis': 5619, 'badfocus': 28210, 'Acartiidae': 41312, 'cyphonaute': 6221, 'Temoridae': 21228, 'artefact': 36016, 'Creseidae acicula': 6034, 'seaweed': 5932, 'egg_Actinopterygii': 3210, 'Phaeodaria': 37825, 'zoea_Galatheidae': 3541, 'Centropagidae': 32150, 'Doliolida': 6816, 'nectophore_Diphyidae': 20607, 'Chaetognatha': 36672, 'Penilia': 16761, 'Evadne': 23343, 'Oikopleuridae': 23175, 'Oncaeidae': 14324, 'tail_Chaetognatha': 2586, 'Cavolinia inflexa': 3085, 'nucleus': 1033, 'nauplii_Crustacea': 3943, 'Foraminifera': 2188, 'Eumalacostraca': 16110, 'Coscinodiscus': 5014, 'other_egg': 9401, 'nauplii_Cirripedia': 3024, 'nectophore_Physonectae': 6464, 'tail_Appendicularia': 5798, 'Fritillariidae': 8492, 'part_Mollusca': 1188, 'zoea_Brachyura': 8164, 'Euchaetidae': 4752, 'bract_Diphyidae': 10196, 'Limacinidae': 9858, 'gonophore_Diphyidae': 11478, 'larvae_Stomatopoda': 1140, 'megalopa': 991, 'Salpida': 11479, 'part_Annelida': 692, 'Actinopterygii': 1347, 'Harpacticoida': 3881, 'eudoxie_Abylopsis tetragona': 454, 'Pontellidae': 5037, 'Metridinidae': 11377, 'Aglaura': 2123, 'Candaciidae': 8243, 'protozoea_Eumalacostraca': 1048, 'part_Siphonophorae': 1918, 'Noctiluca': 4568, 'part_Crustacea': 14300, 'pluteus_Echinoidea': 1684, 'Ostracoda': 5452, 'Rhopalonema velatum': 1738, 'Hydrozoa': 2701, 'Haloptilus': 1899, 'pluteus_Ophiuroidea': 2526, 'larvae_Porcellanidae': 3490, 'head_Chaetognatha': 886, 'Heterorhabdidae': 1654, 'siphonula': 669, 'Solmundella bitentaculata': 260, 'Creseidae': 3577, 'Bivalvia': 3624, 'Ctenophora': 636, 'Podon': 1360, 'egg_Mollusca': 600, 'bract_Abylopsis tetragona': 862, 'eudoxie_Diphyidae': 2448, 'Harosa': 1136, 'Copilia': 459, 'Pyrosomatida': 347, 'gonophore_Abylopsis tetragona': 926, 'Liriope': 156, 'cypris': 682, 'larvae_Echinodermata': 353, 'Annelida': 1627, 'protozoea_Sergestidae': 415, 'part_Cnidaria': 582, 'Hyperiidea': 1346, 'endostyle': 627, 'Obelia': 681, 'Gymnosomata': 365, 'nectophore_Abylopsis tetragona': 804, 'Eucalanidae': 851, 'other_living': 182, 'cirrus': 277, 'Rhincalanidae': 159, 'larvae_Luciferidae': 454, 'Cumacea': 360, 'Isopoda': 386, 'ephyra': 832, 'Physonectae': 73, 'protozoea_Penaeidae': 274, 'larvae_Mysida': 62, 'Sapphirinidae': 754, 'metanauplii_Crustacea': 168, 'juvenile_Salpida': 308, 'trunk_Appendicularia': 898, 'Tomopteridae': 384, 'nectophore_Hippopodiidae': 75, 'Amphipoda': 583, 'actinula': 87, 'Atlanta': 312, 'Neoceratium': 243, 'Insecta': 785, 'Calocalanus pavo': 328, 'Cymbulia peroni': 65, 'larvae_Annelida': 229, 'Mysida': 558, 'Bassia': 66, 'Actiniaria': 97}}
+Loading cached embeddings for val...
+Split 'val' not found in cache, computing embeddings...
+Computing embeddings for val split...
+Processed 50/851 batches
+Processed 100/851 batches
+Processed 150/851 batches
+Processed 200/851 batches
+Processed 250/851 batches
+Processed 300/851 batches
+Processed 350/851 batches
+Processed 400/851 batches
+Processed 450/851 batches
+Processed 500/851 batches
+Processed 550/851 batches
+Processed 600/851 batches
+Processed 650/851 batches
+Processed 700/851 batches
+Processed 750/851 batches
+Processed 800/851 batches
+Processed 850/851 batches
+Saving 217821 embeddings to cache...
+Cache saved successfully!
+
+=== Class Distribution ===
+{'train': {'bubble': 11345, 'detritus': 169211, 'fiber': 31301, 'Oithonidae': 45952, 'Corycaeidae': 16683, 'Calanidae': 28884, 'Calanoida': 105991, 'calyptopsis': 5619, 'badfocus': 28210, 'Acartiidae': 41312, 'cyphonaute': 6221, 'Temoridae': 21228, 'artefact': 36016, 'Creseidae acicula': 6034, 'seaweed': 5932, 'egg_Actinopterygii': 3210, 'Phaeodaria': 37825, 'zoea_Galatheidae': 3541, 'Centropagidae': 32150, 'Doliolida': 6816, 'nectophore_Diphyidae': 20607, 'Chaetognatha': 36672, 'Penilia': 16761, 'Evadne': 23343, 'Oikopleuridae': 23175, 'Oncaeidae': 14324, 'tail_Chaetognatha': 2586, 'Cavolinia inflexa': 3085, 'nucleus': 1033, 'nauplii_Crustacea': 3943, 'Foraminifera': 2188, 'Eumalacostraca': 16110, 'Coscinodiscus': 5014, 'other_egg': 9401, 'nauplii_Cirripedia': 3024, 'nectophore_Physonectae': 6464, 'tail_Appendicularia': 5798, 'Fritillariidae': 8492, 'part_Mollusca': 1188, 'zoea_Brachyura': 8164, 'Euchaetidae': 4752, 'bract_Diphyidae': 10196, 'Limacinidae': 9858, 'gonophore_Diphyidae': 11478, 'larvae_Stomatopoda': 1140, 'megalopa': 991, 'Salpida': 11479, 'part_Annelida': 692, 'Actinopterygii': 1347, 'Harpacticoida': 3881, 'eudoxie_Abylopsis tetragona': 454, 'Pontellidae': 5037, 'Metridinidae': 11377, 'Aglaura': 2123, 'Candaciidae': 8243, 'protozoea_Eumalacostraca': 1048, 'part_Siphonophorae': 1918, 'Noctiluca': 4568, 'part_Crustacea': 14300, 'pluteus_Echinoidea': 1684, 'Ostracoda': 5452, 'Rhopalonema velatum': 1738, 'Hydrozoa': 2701, 'Haloptilus': 1899, 'pluteus_Ophiuroidea': 2526, 'larvae_Porcellanidae': 3490, 'head_Chaetognatha': 886, 'Heterorhabdidae': 1654, 'siphonula': 669, 'Solmundella bitentaculata': 260, 'Creseidae': 3577, 'Bivalvia': 3624, 'Ctenophora': 636, 'Podon': 1360, 'egg_Mollusca': 600, 'bract_Abylopsis tetragona': 862, 'eudoxie_Diphyidae': 2448, 'Harosa': 1136, 'Copilia': 459, 'Pyrosomatida': 347, 'gonophore_Abylopsis tetragona': 926, 'Liriope': 156, 'cypris': 682, 'larvae_Echinodermata': 353, 'Annelida': 1627, 'protozoea_Sergestidae': 415, 'part_Cnidaria': 582, 'Hyperiidea': 1346, 'endostyle': 627, 'Obelia': 681, 'Gymnosomata': 365, 'nectophore_Abylopsis tetragona': 804, 'Eucalanidae': 851, 'other_living': 182, 'cirrus': 277, 'Rhincalanidae': 159, 'larvae_Luciferidae': 454, 'Cumacea': 360, 'Isopoda': 386, 'ephyra': 832, 'Physonectae': 73, 'protozoea_Penaeidae': 274, 'larvae_Mysida': 62, 'Sapphirinidae': 754, 'metanauplii_Crustacea': 168, 'juvenile_Salpida': 308, 'trunk_Appendicularia': 898, 'Tomopteridae': 384, 'nectophore_Hippopodiidae': 75, 'Amphipoda': 583, 'actinula': 87, 'Atlanta': 312, 'Neoceratium': 243, 'Insecta': 785, 'Calocalanus pavo': 328, 'Cymbulia peroni': 65, 'larvae_Annelida': 229, 'Mysida': 558, 'Bassia': 66, 'Actiniaria': 97}, 'val': {'Acartiidae': 8853, 'Actiniaria': 22, 'Actinopterygii': 289, 'Aglaura': 455, 'Amphipoda': 125, 'Annelida': 349, 'Atlanta': 68, 'Bassia': 15, 'Bivalvia': 777, 'Calanidae': 6190, 'Calanoida': 22713, 'Calocalanus pavo': 71, 'Candaciidae': 1767, 'Cavolinia inflexa': 662, 'Centropagidae': 6890, 'Chaetognatha': 7859, 'Copilia': 99, 'Corycaeidae': 3576, 'Coscinodiscus': 1075, 'Creseidae': 767, 'Creseidae acicula': 1294, 'Ctenophora': 137, 'Cumacea': 78, 'Cymbulia peroni': 14, 'Doliolida': 1461, 'Eucalanidae': 183, 'Euchaetidae': 1019, 'Eumalacostraca': 3453, 'Evadne': 5003, 'Foraminifera': 469, 'Fritillariidae': 1820, 'Gymnosomata': 79, 'Haloptilus': 407, 'Harosa': 244, 'Harpacticoida': 832, 'Heterorhabdidae': 355, 'Hydrozoa': 579, 'Hyperiidea': 289, 'Insecta': 169, 'Isopoda': 83, 'Limacinidae': 2113, 'Liriope': 34, 'Metridinidae': 2439, 'Mysida': 120, 'Neoceratium': 53, 'Noctiluca': 980, 'Obelia': 147, 'Oikopleuridae': 4967, 'Oithonidae': 9847, 'Oncaeidae': 3070, 'Ostracoda': 1169, 'Penilia': 3592, 'Phaeodaria': 8106, 'Physonectae': 16, 'Podon': 292, 'Pontellidae': 1080, 'Pyrosomatida': 75, 'Rhincalanidae': 35, 'Rhopalonema velatum': 373, 'Salpida': 2460, 'Sapphirinidae': 162, 'Solmundella bitentaculata': 56, 'Temoridae': 4549, 'Tomopteridae': 83, 'actinula': 19, 'artefact': 7718, 'badfocus': 6046, 'bract_Abylopsis tetragona': 185, 'bract_Diphyidae': 2185, 'bubble': 2432, 'calyptopsis': 1205, 'cirrus': 60, 'cyphonaute': 1334, 'cypris': 147, 'detritus': 36260, 'egg_Actinopterygii': 689, 'egg_Mollusca': 129, 'endostyle': 135, 'ephyra': 179, 'eudoxie_Abylopsis tetragona': 98, 'eudoxie_Diphyidae': 525, 'fiber': 6708, 'gonophore_Abylopsis tetragona': 199, 'gonophore_Diphyidae': 2460, 'head_Chaetognatha': 190, 'juvenile_Salpida': 67, 'larvae_Annelida': 50, 'larvae_Echinodermata': 76, 'larvae_Luciferidae': 98, 'larvae_Mysida': 14, 'larvae_Porcellanidae': 748, 'larvae_Stomatopoda': 245, 'megalopa': 213, 'metanauplii_Crustacea': 37, 'nauplii_Cirripedia': 649, 'nauplii_Crustacea': 845, 'nectophore_Abylopsis tetragona': 173, 'nectophore_Diphyidae': 4417, 'nectophore_Hippopodiidae': 17, 'nectophore_Physonectae': 1386, 'nucleus': 222, 'other_egg': 2015, 'other_living': 40, 'part_Annelida': 149, 'part_Cnidaria': 125, 'part_Crustacea': 3065, 'part_Mollusca': 255, 'part_Siphonophorae': 412, 'pluteus_Echinoidea': 361, 'pluteus_Ophiuroidea': 542, 'protozoea_Eumalacostraca': 225, 'protozoea_Penaeidae': 59, 'protozoea_Sergestidae': 89, 'seaweed': 1272, 'siphonula': 144, 'tail_Appendicularia': 1243, 'tail_Chaetognatha': 555, 'trunk_Appendicularia': 193, 'zoea_Brachyura': 1750, 'zoea_Galatheidae': 759}, 'all': {'bubble': 13777, 'detritus': 205471, 'fiber': 38009, 'Oithonidae': 55799, 'Corycaeidae': 20259, 'Calanidae': 35074, 'Calanoida': 128704, 'calyptopsis': 6824, 'badfocus': 34256, 'Acartiidae': 50165, 'cyphonaute': 7555, 'Temoridae': 25777, 'artefact': 43734, 'Creseidae acicula': 7328, 'seaweed': 7204, 'egg_Actinopterygii': 3899, 'Phaeodaria': 45931, 'zoea_Galatheidae': 4300, 'Centropagidae': 39040, 'Doliolida': 8277, 'nectophore_Diphyidae': 25024, 'Chaetognatha': 44531, 'Penilia': 20353, 'Evadne': 28346, 'Oikopleuridae': 28142, 'Oncaeidae': 17394, 'tail_Chaetognatha': 3141, 'Cavolinia inflexa': 3747, 'nucleus': 1255, 'nauplii_Crustacea': 4788, 'Foraminifera': 2657, 'Eumalacostraca': 19563, 'Coscinodiscus': 6089, 'other_egg': 11416, 'nauplii_Cirripedia': 3673, 'nectophore_Physonectae': 7850, 'tail_Appendicularia': 7041, 'Fritillariidae': 10312, 'part_Mollusca': 1443, 'zoea_Brachyura': 9914, 'Euchaetidae': 5771, 'bract_Diphyidae': 12381, 'Limacinidae': 11971, 'gonophore_Diphyidae': 13938, 'larvae_Stomatopoda': 1385, 'megalopa': 1204, 'Salpida': 13939, 'part_Annelida': 841, 'Actinopterygii': 1636, 'Harpacticoida': 4713, 'eudoxie_Abylopsis tetragona': 552, 'Pontellidae': 6117, 'Metridinidae': 13816, 'Aglaura': 2578, 'Candaciidae': 10010, 'protozoea_Eumalacostraca': 1273, 'part_Siphonophorae': 2330, 'Noctiluca': 5548, 'part_Crustacea': 17365, 'pluteus_Echinoidea': 2045, 'Ostracoda': 6621, 'Rhopalonema velatum': 2111, 'Hydrozoa': 3280, 'Haloptilus': 2306, 'pluteus_Ophiuroidea': 3068, 'larvae_Porcellanidae': 4238, 'head_Chaetognatha': 1076, 'Heterorhabdidae': 2009, 'siphonula': 813, 'Solmundella bitentaculata': 316, 'Creseidae': 4344, 'Bivalvia': 4401, 'Ctenophora': 773, 'Podon': 1652, 'egg_Mollusca': 729, 'bract_Abylopsis tetragona': 1047, 'eudoxie_Diphyidae': 2973, 'Harosa': 1380, 'Copilia': 558, 'Pyrosomatida': 422, 'gonophore_Abylopsis tetragona': 1125, 'Liriope': 190, 'cypris': 829, 'larvae_Echinodermata': 429, 'Annelida': 1976, 'protozoea_Sergestidae': 504, 'part_Cnidaria': 707, 'Hyperiidea': 1635, 'endostyle': 762, 'Obelia': 828, 'Gymnosomata': 444, 'nectophore_Abylopsis tetragona': 977, 'Eucalanidae': 1034, 'other_living': 222, 'cirrus': 337, 'Rhincalanidae': 194, 'larvae_Luciferidae': 552, 'Cumacea': 438, 'Isopoda': 469, 'ephyra': 1011, 'Physonectae': 89, 'protozoea_Penaeidae': 333, 'larvae_Mysida': 76, 'Sapphirinidae': 916, 'metanauplii_Crustacea': 205, 'juvenile_Salpida': 375, 'trunk_Appendicularia': 1091, 'Tomopteridae': 467, 'nectophore_Hippopodiidae': 92, 'Amphipoda': 708, 'actinula': 106, 'Atlanta': 380, 'Neoceratium': 296, 'Insecta': 954, 'Calocalanus pavo': 399, 'Cymbulia peroni': 79, 'larvae_Annelida': 279, 'Mysida': 678, 'Bassia': 81, 'Actiniaria': 119}}
+
+Training with 1016157 cached training embeddings
+Validating with 217821 cached validation embeddings
+Starting linear probe training with cached embeddings...
+Epoch 1/5 - Batch 10/3970 - Loss: 3.1154
+Epoch 1/5 - Batch 20/3970 - Loss: 2.6618
+Epoch 1/5 - Batch 30/3970 - Loss: 2.5337
+Epoch 1/5 - Batch 40/3970 - Loss: 2.3250
+Epoch 1/5 - Batch 50/3970 - Loss: 2.1219
+Epoch 1/5 - Batch 60/3970 - Loss: 2.0041
+Epoch 1/5 - Batch 70/3970 - Loss: 1.9435
+Epoch 1/5 - Batch 80/3970 - Loss: 1.8441
+Epoch 1/5 - Batch 90/3970 - Loss: 2.0125
+Epoch 1/5 - Batch 100/3970 - Loss: 1.8734
+Epoch 1/5 - Batch 110/3970 - Loss: 1.6735
+Epoch 1/5 - Batch 120/3970 - Loss: 1.8186
+Epoch 1/5 - Batch 130/3970 - Loss: 1.5437
+Epoch 1/5 - Batch 140/3970 - Loss: 1.6069
+Epoch 1/5 - Batch 150/3970 - Loss: 1.8137
+Epoch 1/5 - Batch 160/3970 - Loss: 1.5237
+Epoch 1/5 - Batch 170/3970 - Loss: 1.7483
+Epoch 1/5 - Batch 180/3970 - Loss: 1.5538
+Epoch 1/5 - Batch 190/3970 - Loss: 1.6495
+Epoch 1/5 - Batch 200/3970 - Loss: 1.5481
+Epoch 1/5 - Batch 210/3970 - Loss: 1.7331
+Epoch 1/5 - Batch 220/3970 - Loss: 1.5670
+Epoch 1/5 - Batch 230/3970 - Loss: 1.6050
+Epoch 1/5 - Batch 240/3970 - Loss: 1.5075
+Epoch 1/5 - Batch 250/3970 - Loss: 1.4801
+Epoch 1/5 - Batch 260/3970 - Loss: 1.4945
+Epoch 1/5 - Batch 270/3970 - Loss: 1.3304
+Epoch 1/5 - Batch 280/3970 - Loss: 1.4866
+Epoch 1/5 - Batch 290/3970 - Loss: 1.2396
+Epoch 1/5 - Batch 300/3970 - Loss: 1.2774
+Epoch 1/5 - Batch 310/3970 - Loss: 1.4753
+Epoch 1/5 - Batch 320/3970 - Loss: 1.5389
+Epoch 1/5 - Batch 330/3970 - Loss: 1.5027
+Epoch 1/5 - Batch 340/3970 - Loss: 1.4237
+Epoch 1/5 - Batch 350/3970 - Loss: 1.4198
+Epoch 1/5 - Batch 360/3970 - Loss: 1.4003
+Epoch 1/5 - Batch 370/3970 - Loss: 1.4217
+Epoch 1/5 - Batch 380/3970 - Loss: 1.4509
+Epoch 1/5 - Batch 390/3970 - Loss: 1.4712
+Epoch 1/5 - Batch 400/3970 - Loss: 1.3278
+Epoch 1/5 - Batch 410/3970 - Loss: 1.4107
+Epoch 1/5 - Batch 420/3970 - Loss: 1.3726
+Epoch 1/5 - Batch 430/3970 - Loss: 1.3852
+Epoch 1/5 - Batch 440/3970 - Loss: 1.3087
+Epoch 1/5 - Batch 450/3970 - Loss: 1.3583
+Epoch 1/5 - Batch 460/3970 - Loss: 1.2258
+Epoch 1/5 - Batch 470/3970 - Loss: 1.3029
+Epoch 1/5 - Batch 480/3970 - Loss: 1.3108
+Epoch 1/5 - Batch 490/3970 - Loss: 1.3815
+Epoch 1/5 - Batch 500/3970 - Loss: 1.2593
+Epoch 1/5 - Batch 510/3970 - Loss: 1.4575
+Epoch 1/5 - Batch 520/3970 - Loss: 1.2658
+Epoch 1/5 - Batch 530/3970 - Loss: 1.2513
+Epoch 1/5 - Batch 540/3970 - Loss: 1.2294
+Epoch 1/5 - Batch 550/3970 - Loss: 1.2660
+Epoch 1/5 - Batch 560/3970 - Loss: 1.2663
+Epoch 1/5 - Batch 570/3970 - Loss: 1.4123
+Epoch 1/5 - Batch 580/3970 - Loss: 1.4172
+Epoch 1/5 - Batch 590/3970 - Loss: 1.2046
+Epoch 1/5 - Batch 600/3970 - Loss: 1.3592
+Epoch 1/5 - Batch 610/3970 - Loss: 1.2585
+Epoch 1/5 - Batch 620/3970 - Loss: 1.3674
+Epoch 1/5 - Batch 630/3970 - Loss: 1.2929
+Epoch 1/5 - Batch 640/3970 - Loss: 1.2348
+Epoch 1/5 - Batch 650/3970 - Loss: 1.3162
+Epoch 1/5 - Batch 660/3970 - Loss: 1.5207
+Epoch 1/5 - Batch 670/3970 - Loss: 1.3486
+Epoch 1/5 - Batch 680/3970 - Loss: 1.2187
+Epoch 1/5 - Batch 690/3970 - Loss: 1.3852
+Epoch 1/5 - Batch 700/3970 - Loss: 1.2156
+Epoch 1/5 - Batch 710/3970 - Loss: 1.1729
+Epoch 1/5 - Batch 720/3970 - Loss: 1.1317
+Epoch 1/5 - Batch 730/3970 - Loss: 1.4290
+Epoch 1/5 - Batch 740/3970 - Loss: 1.3252
+Epoch 1/5 - Batch 750/3970 - Loss: 1.1657
+Epoch 1/5 - Batch 760/3970 - Loss: 1.2366
+Epoch 1/5 - Batch 770/3970 - Loss: 1.3174
+Epoch 1/5 - Batch 780/3970 - Loss: 1.2934
+Epoch 1/5 - Batch 790/3970 - Loss: 1.3095
+Epoch 1/5 - Batch 800/3970 - Loss: 1.3177
+Epoch 1/5 - Batch 810/3970 - Loss: 1.0460
+Epoch 1/5 - Batch 820/3970 - Loss: 1.1424
+Epoch 1/5 - Batch 830/3970 - Loss: 1.4500
+Epoch 1/5 - Batch 840/3970 - Loss: 1.3209
+Epoch 1/5 - Batch 850/3970 - Loss: 1.3010
+Epoch 1/5 - Batch 860/3970 - Loss: 1.3200
+Epoch 1/5 - Batch 870/3970 - Loss: 1.2145
+Epoch 1/5 - Batch 880/3970 - Loss: 1.2963
+Epoch 1/5 - Batch 890/3970 - Loss: 1.2851
+Epoch 1/5 - Batch 900/3970 - Loss: 1.2221
+Epoch 1/5 - Batch 910/3970 - Loss: 1.3206
+Epoch 1/5 - Batch 920/3970 - Loss: 1.3093
+Epoch 1/5 - Batch 930/3970 - Loss: 1.2076
+Epoch 1/5 - Batch 940/3970 - Loss: 1.1201
+Epoch 1/5 - Batch 950/3970 - Loss: 1.2739
+Epoch 1/5 - Batch 960/3970 - Loss: 1.3100
+Epoch 1/5 - Batch 970/3970 - Loss: 1.1246
+Epoch 1/5 - Batch 980/3970 - Loss: 1.4021
+Epoch 1/5 - Batch 990/3970 - Loss: 1.1526
+Epoch 1/5 - Batch 1000/3970 - Loss: 1.1272
+Epoch 1/5 - Batch 1010/3970 - Loss: 1.1734
+Epoch 1/5 - Batch 1020/3970 - Loss: 1.1466
+Epoch 1/5 - Batch 1030/3970 - Loss: 1.1699
+Epoch 1/5 - Batch 1040/3970 - Loss: 1.3785
+Epoch 1/5 - Batch 1050/3970 - Loss: 1.2822
+Epoch 1/5 - Batch 1060/3970 - Loss: 1.1889
+Epoch 1/5 - Batch 1070/3970 - Loss: 1.2344
+Epoch 1/5 - Batch 1080/3970 - Loss: 1.0442
+Epoch 1/5 - Batch 1090/3970 - Loss: 1.4100
+Epoch 1/5 - Batch 1100/3970 - Loss: 1.3226
+Epoch 1/5 - Batch 1110/3970 - Loss: 1.2035
+Epoch 1/5 - Batch 1120/3970 - Loss: 1.2879
+Epoch 1/5 - Batch 1130/3970 - Loss: 1.3072
+Epoch 1/5 - Batch 1140/3970 - Loss: 1.2032
+Epoch 1/5 - Batch 1150/3970 - Loss: 1.2028
+Epoch 1/5 - Batch 1160/3970 - Loss: 1.2807
+Epoch 1/5 - Batch 1170/3970 - Loss: 1.1607
+Epoch 1/5 - Batch 1180/3970 - Loss: 1.0492
+Epoch 1/5 - Batch 1190/3970 - Loss: 1.3273
+Epoch 1/5 - Batch 1200/3970 - Loss: 1.2094
+Epoch 1/5 - Batch 1210/3970 - Loss: 1.2599
+Epoch 1/5 - Batch 1220/3970 - Loss: 1.3152
+Epoch 1/5 - Batch 1230/3970 - Loss: 1.2648
+Epoch 1/5 - Batch 1240/3970 - Loss: 1.3104
+Epoch 1/5 - Batch 1250/3970 - Loss: 1.3034
+Epoch 1/5 - Batch 1260/3970 - Loss: 1.1738
+Epoch 1/5 - Batch 1270/3970 - Loss: 1.1942
+Epoch 1/5 - Batch 1280/3970 - Loss: 1.0683
+Epoch 1/5 - Batch 1290/3970 - Loss: 1.1249
+Epoch 1/5 - Batch 1300/3970 - Loss: 1.0786
+Epoch 1/5 - Batch 1310/3970 - Loss: 1.1905
+Epoch 1/5 - Batch 1320/3970 - Loss: 1.2300
+Epoch 1/5 - Batch 1330/3970 - Loss: 1.0563
+Epoch 1/5 - Batch 1340/3970 - Loss: 1.0725
+Epoch 1/5 - Batch 1350/3970 - Loss: 1.2248
+Epoch 1/5 - Batch 1360/3970 - Loss: 1.2136
+Epoch 1/5 - Batch 1370/3970 - Loss: 0.9938
+Epoch 1/5 - Batch 1380/3970 - Loss: 1.1934
+Epoch 1/5 - Batch 1390/3970 - Loss: 1.2483
+Epoch 1/5 - Batch 1400/3970 - Loss: 1.2867
+Epoch 1/5 - Batch 1410/3970 - Loss: 1.2576
+Epoch 1/5 - Batch 1420/3970 - Loss: 1.2398
+Epoch 1/5 - Batch 1430/3970 - Loss: 1.1519
+Epoch 1/5 - Batch 1440/3970 - Loss: 1.2408
+Epoch 1/5 - Batch 1450/3970 - Loss: 1.0678
+Epoch 1/5 - Batch 1460/3970 - Loss: 1.1996
+Epoch 1/5 - Batch 1470/3970 - Loss: 1.1646
+Epoch 1/5 - Batch 1480/3970 - Loss: 1.3850
+Epoch 1/5 - Batch 1490/3970 - Loss: 1.1340
+Epoch 1/5 - Batch 1500/3970 - Loss: 1.3334
+Epoch 1/5 - Batch 1510/3970 - Loss: 1.3209
+Epoch 1/5 - Batch 1520/3970 - Loss: 1.1042
+Epoch 1/5 - Batch 1530/3970 - Loss: 1.2228
+Epoch 1/5 - Batch 1540/3970 - Loss: 1.1597
+Epoch 1/5 - Batch 1550/3970 - Loss: 1.0511
+Epoch 1/5 - Batch 1560/3970 - Loss: 1.1871
+Epoch 1/5 - Batch 1570/3970 - Loss: 1.2775
+Epoch 1/5 - Batch 1580/3970 - Loss: 1.1592
+Epoch 1/5 - Batch 1590/3970 - Loss: 1.1176
+Epoch 1/5 - Batch 1600/3970 - Loss: 1.1046
+Epoch 1/5 - Batch 1610/3970 - Loss: 1.1535
+Epoch 1/5 - Batch 1620/3970 - Loss: 1.1007
+Epoch 1/5 - Batch 1630/3970 - Loss: 1.0898
+Epoch 1/5 - Batch 1640/3970 - Loss: 1.1996
+Epoch 1/5 - Batch 1650/3970 - Loss: 1.3317
+Epoch 1/5 - Batch 1660/3970 - Loss: 1.1251
+Epoch 1/5 - Batch 1670/3970 - Loss: 1.2187
+Epoch 1/5 - Batch 1680/3970 - Loss: 1.3152
+Epoch 1/5 - Batch 1690/3970 - Loss: 0.9347
+Epoch 1/5 - Batch 1700/3970 - Loss: 1.1690
+Epoch 1/5 - Batch 1710/3970 - Loss: 1.0585
+Epoch 1/5 - Batch 1720/3970 - Loss: 1.1566
+Epoch 1/5 - Batch 1730/3970 - Loss: 1.0829
+Epoch 1/5 - Batch 1740/3970 - Loss: 1.2086
+Epoch 1/5 - Batch 1750/3970 - Loss: 1.1717
+Epoch 1/5 - Batch 1760/3970 - Loss: 1.2098
+Epoch 1/5 - Batch 1770/3970 - Loss: 1.1966
+Epoch 1/5 - Batch 1780/3970 - Loss: 1.0317
+Epoch 1/5 - Batch 1790/3970 - Loss: 1.0008
+Epoch 1/5 - Batch 1800/3970 - Loss: 1.2361
+Epoch 1/5 - Batch 1810/3970 - Loss: 1.2818
+Epoch 1/5 - Batch 1820/3970 - Loss: 0.9974
+Epoch 1/5 - Batch 1830/3970 - Loss: 1.2350
+Epoch 1/5 - Batch 1840/3970 - Loss: 1.2609
+Epoch 1/5 - Batch 1850/3970 - Loss: 1.2585
+Epoch 1/5 - Batch 1860/3970 - Loss: 1.1155
+Epoch 1/5 - Batch 1870/3970 - Loss: 1.1519
+Epoch 1/5 - Batch 1880/3970 - Loss: 1.1514
+Epoch 1/5 - Batch 1890/3970 - Loss: 1.0856
+Epoch 1/5 - Batch 1900/3970 - Loss: 1.2104
+Epoch 1/5 - Batch 1910/3970 - Loss: 1.1016
+Epoch 1/5 - Batch 1920/3970 - Loss: 0.9890
+Epoch 1/5 - Batch 1930/3970 - Loss: 1.2268
+Epoch 1/5 - Batch 1940/3970 - Loss: 1.0929
+Epoch 1/5 - Batch 1950/3970 - Loss: 1.0776
+Epoch 1/5 - Batch 1960/3970 - Loss: 1.1682
+Epoch 1/5 - Batch 1970/3970 - Loss: 1.0564
+Epoch 1/5 - Batch 1980/3970 - Loss: 1.0911
+Epoch 1/5 - Batch 1990/3970 - Loss: 0.9806
+Epoch 1/5 - Batch 2000/3970 - Loss: 1.1057
+Epoch 1/5 - Batch 2010/3970 - Loss: 1.1521
+Epoch 1/5 - Batch 2020/3970 - Loss: 1.1225
+Epoch 1/5 - Batch 2030/3970 - Loss: 0.9958
+Epoch 1/5 - Batch 2040/3970 - Loss: 1.0435
+Epoch 1/5 - Batch 2050/3970 - Loss: 1.1018
+Epoch 1/5 - Batch 2060/3970 - Loss: 1.1677
+Epoch 1/5 - Batch 2070/3970 - Loss: 1.0586
+Epoch 1/5 - Batch 2080/3970 - Loss: 1.2594
+Epoch 1/5 - Batch 2090/3970 - Loss: 1.1768
+Epoch 1/5 - Batch 2100/3970 - Loss: 1.1412
+Epoch 1/5 - Batch 2110/3970 - Loss: 1.1543
+Epoch 1/5 - Batch 2120/3970 - Loss: 1.1908
+Epoch 1/5 - Batch 2130/3970 - Loss: 1.1725
+Epoch 1/5 - Batch 2140/3970 - Loss: 1.1352
+Epoch 1/5 - Batch 2150/3970 - Loss: 1.2318
+Epoch 1/5 - Batch 2160/3970 - Loss: 1.0914
+Epoch 1/5 - Batch 2170/3970 - Loss: 1.1531
+Epoch 1/5 - Batch 2180/3970 - Loss: 1.0508
+Epoch 1/5 - Batch 2190/3970 - Loss: 1.0452
+Epoch 1/5 - Batch 2200/3970 - Loss: 1.1656
+Epoch 1/5 - Batch 2210/3970 - Loss: 1.2498
+Epoch 1/5 - Batch 2220/3970 - Loss: 1.2345
+Epoch 1/5 - Batch 2230/3970 - Loss: 1.1062
+Epoch 1/5 - Batch 2240/3970 - Loss: 1.0433
+Epoch 1/5 - Batch 2250/3970 - Loss: 1.1048
+Epoch 1/5 - Batch 2260/3970 - Loss: 0.9951
+Epoch 1/5 - Batch 2270/3970 - Loss: 1.3011
+Epoch 1/5 - Batch 2280/3970 - Loss: 1.0730
+Epoch 1/5 - Batch 2290/3970 - Loss: 1.1020
+Epoch 1/5 - Batch 2300/3970 - Loss: 1.0578
+Epoch 1/5 - Batch 2310/3970 - Loss: 0.9818
+Epoch 1/5 - Batch 2320/3970 - Loss: 1.1484
+Epoch 1/5 - Batch 2330/3970 - Loss: 1.0349
+Epoch 1/5 - Batch 2340/3970 - Loss: 1.2794
+Epoch 1/5 - Batch 2350/3970 - Loss: 1.0957
+Epoch 1/5 - Batch 2360/3970 - Loss: 1.1746
+Epoch 1/5 - Batch 2370/3970 - Loss: 1.1739
+Epoch 1/5 - Batch 2380/3970 - Loss: 1.0515
+Epoch 1/5 - Batch 2390/3970 - Loss: 1.2013
+Epoch 1/5 - Batch 2400/3970 - Loss: 1.1672
+Epoch 1/5 - Batch 2410/3970 - Loss: 1.0512
+Epoch 1/5 - Batch 2420/3970 - Loss: 1.1332
+Epoch 1/5 - Batch 2430/3970 - Loss: 1.1350
+Epoch 1/5 - Batch 2440/3970 - Loss: 1.0083
+Epoch 1/5 - Batch 2450/3970 - Loss: 1.1160
+Epoch 1/5 - Batch 2460/3970 - Loss: 1.1472
+Epoch 1/5 - Batch 2470/3970 - Loss: 1.0643
+Epoch 1/5 - Batch 2480/3970 - Loss: 1.1259
+Epoch 1/5 - Batch 2490/3970 - Loss: 1.2674
+Epoch 1/5 - Batch 2500/3970 - Loss: 1.1706
+Epoch 1/5 - Batch 2510/3970 - Loss: 1.0546
+Epoch 1/5 - Batch 2520/3970 - Loss: 1.1373
+Epoch 1/5 - Batch 2530/3970 - Loss: 0.9978
+Epoch 1/5 - Batch 2540/3970 - Loss: 1.0561
+Epoch 1/5 - Batch 2550/3970 - Loss: 1.0376
+Epoch 1/5 - Batch 2560/3970 - Loss: 0.9477
+Epoch 1/5 - Batch 2570/3970 - Loss: 1.1733
+Epoch 1/5 - Batch 2580/3970 - Loss: 1.2045
+Epoch 1/5 - Batch 2590/3970 - Loss: 1.3571
+Epoch 1/5 - Batch 2600/3970 - Loss: 1.0758
+Epoch 1/5 - Batch 2610/3970 - Loss: 0.9894
+Epoch 1/5 - Batch 2620/3970 - Loss: 1.1836
+Epoch 1/5 - Batch 2630/3970 - Loss: 1.0677
+Epoch 1/5 - Batch 2640/3970 - Loss: 1.0943
+Epoch 1/5 - Batch 2650/3970 - Loss: 1.2606
+Epoch 1/5 - Batch 2660/3970 - Loss: 1.0348
+Epoch 1/5 - Batch 2670/3970 - Loss: 1.2081
+Epoch 1/5 - Batch 2680/3970 - Loss: 1.1963
+Epoch 1/5 - Batch 2690/3970 - Loss: 1.0348
+Epoch 1/5 - Batch 2700/3970 - Loss: 1.0110
+Epoch 1/5 - Batch 2710/3970 - Loss: 0.9983
+Epoch 1/5 - Batch 2720/3970 - Loss: 1.2284
+Epoch 1/5 - Batch 2730/3970 - Loss: 1.2119
+Epoch 1/5 - Batch 2740/3970 - Loss: 1.1237
+Epoch 1/5 - Batch 2750/3970 - Loss: 1.0838
+Epoch 1/5 - Batch 2760/3970 - Loss: 0.9585
+Epoch 1/5 - Batch 2770/3970 - Loss: 1.0341
+Epoch 1/5 - Batch 2780/3970 - Loss: 0.9527
+Epoch 1/5 - Batch 2790/3970 - Loss: 1.0621
+Epoch 1/5 - Batch 2800/3970 - Loss: 0.9817
+Epoch 1/5 - Batch 2810/3970 - Loss: 1.0752
+Epoch 1/5 - Batch 2820/3970 - Loss: 1.0273
+Epoch 1/5 - Batch 2830/3970 - Loss: 0.9285
+Epoch 1/5 - Batch 2840/3970 - Loss: 1.1308
+Epoch 1/5 - Batch 2850/3970 - Loss: 1.1819
+Epoch 1/5 - Batch 2860/3970 - Loss: 1.0566
+Epoch 1/5 - Batch 2870/3970 - Loss: 1.0362
+Epoch 1/5 - Batch 2880/3970 - Loss: 1.0961
+Epoch 1/5 - Batch 2890/3970 - Loss: 1.1513
+Epoch 1/5 - Batch 2900/3970 - Loss: 0.9935
+Epoch 1/5 - Batch 2910/3970 - Loss: 1.1435
+Epoch 1/5 - Batch 2920/3970 - Loss: 0.9884
+Epoch 1/5 - Batch 2930/3970 - Loss: 0.9916
+Epoch 1/5 - Batch 2940/3970 - Loss: 1.1913
+Epoch 1/5 - Batch 2950/3970 - Loss: 0.9401
+Epoch 1/5 - Batch 2960/3970 - Loss: 1.1425
+Epoch 1/5 - Batch 2970/3970 - Loss: 1.1832
+Epoch 1/5 - Batch 2980/3970 - Loss: 1.1544
+Epoch 1/5 - Batch 2990/3970 - Loss: 1.1372
+Epoch 1/5 - Batch 3000/3970 - Loss: 1.1267
+Epoch 1/5 - Batch 3010/3970 - Loss: 1.1300
+Epoch 1/5 - Batch 3020/3970 - Loss: 1.1475
+Epoch 1/5 - Batch 3030/3970 - Loss: 0.9124
+Epoch 1/5 - Batch 3040/3970 - Loss: 0.9512
+Epoch 1/5 - Batch 3050/3970 - Loss: 1.1267
+Epoch 1/5 - Batch 3060/3970 - Loss: 0.9194
+Epoch 1/5 - Batch 3070/3970 - Loss: 1.0209
+Epoch 1/5 - Batch 3080/3970 - Loss: 1.1336
+Epoch 1/5 - Batch 3090/3970 - Loss: 1.0671
+Epoch 1/5 - Batch 3100/3970 - Loss: 1.1852
+Epoch 1/5 - Batch 3110/3970 - Loss: 1.0952
+Epoch 1/5 - Batch 3120/3970 - Loss: 1.1594
+Epoch 1/5 - Batch 3130/3970 - Loss: 1.2115
+Epoch 1/5 - Batch 3140/3970 - Loss: 1.2843
+Epoch 1/5 - Batch 3150/3970 - Loss: 1.0496
+Epoch 1/5 - Batch 3160/3970 - Loss: 1.0428
+Epoch 1/5 - Batch 3170/3970 - Loss: 0.8417
+Epoch 1/5 - Batch 3180/3970 - Loss: 1.1433
+Epoch 1/5 - Batch 3190/3970 - Loss: 1.0740
+Epoch 1/5 - Batch 3200/3970 - Loss: 1.2036
+Epoch 1/5 - Batch 3210/3970 - Loss: 1.1708
+Epoch 1/5 - Batch 3220/3970 - Loss: 1.0574
+Epoch 1/5 - Batch 3230/3970 - Loss: 1.1157
+Epoch 1/5 - Batch 3240/3970 - Loss: 1.3110
+Epoch 1/5 - Batch 3250/3970 - Loss: 1.0416
+Epoch 1/5 - Batch 3260/3970 - Loss: 1.0871
+Epoch 1/5 - Batch 3270/3970 - Loss: 1.0023
+Epoch 1/5 - Batch 3280/3970 - Loss: 1.0442
+Epoch 1/5 - Batch 3290/3970 - Loss: 0.8795
+Epoch 1/5 - Batch 3300/3970 - Loss: 0.9315
+Epoch 1/5 - Batch 3310/3970 - Loss: 1.1121
+Epoch 1/5 - Batch 3320/3970 - Loss: 1.1221
+Epoch 1/5 - Batch 3330/3970 - Loss: 1.1146
+Epoch 1/5 - Batch 3340/3970 - Loss: 1.0960
+Epoch 1/5 - Batch 3350/3970 - Loss: 0.9579
+Epoch 1/5 - Batch 3360/3970 - Loss: 1.2082
+Epoch 1/5 - Batch 3370/3970 - Loss: 1.0926
+Epoch 1/5 - Batch 3380/3970 - Loss: 1.1465
+Epoch 1/5 - Batch 3390/3970 - Loss: 1.0770
+Epoch 1/5 - Batch 3400/3970 - Loss: 1.0974
+Epoch 1/5 - Batch 3410/3970 - Loss: 1.2423
+Epoch 1/5 - Batch 3420/3970 - Loss: 1.1474
+Epoch 1/5 - Batch 3430/3970 - Loss: 1.0678
+Epoch 1/5 - Batch 3440/3970 - Loss: 1.1177
+Epoch 1/5 - Batch 3450/3970 - Loss: 1.0656
+Epoch 1/5 - Batch 3460/3970 - Loss: 1.1690
+Epoch 1/5 - Batch 3470/3970 - Loss: 1.0411
+Epoch 1/5 - Batch 3480/3970 - Loss: 0.9999
+Epoch 1/5 - Batch 3490/3970 - Loss: 1.1458
+Epoch 1/5 - Batch 3500/3970 - Loss: 1.2148
+Epoch 1/5 - Batch 3510/3970 - Loss: 1.0772
+Epoch 1/5 - Batch 3520/3970 - Loss: 1.0142
+Epoch 1/5 - Batch 3530/3970 - Loss: 1.0001
+Epoch 1/5 - Batch 3540/3970 - Loss: 0.9078
+Epoch 1/5 - Batch 3550/3970 - Loss: 1.0691
+Epoch 1/5 - Batch 3560/3970 - Loss: 1.1398
+Epoch 1/5 - Batch 3570/3970 - Loss: 1.1302
+Epoch 1/5 - Batch 3580/3970 - Loss: 1.1077
+Epoch 1/5 - Batch 3590/3970 - Loss: 0.9683
+Epoch 1/5 - Batch 3600/3970 - Loss: 1.1578
+Epoch 1/5 - Batch 3610/3970 - Loss: 1.1236
+Epoch 1/5 - Batch 3620/3970 - Loss: 1.0400
+Epoch 1/5 - Batch 3630/3970 - Loss: 1.0935
+Epoch 1/5 - Batch 3640/3970 - Loss: 0.9051
+Epoch 1/5 - Batch 3650/3970 - Loss: 0.8451
+Epoch 1/5 - Batch 3660/3970 - Loss: 1.0768
+Epoch 1/5 - Batch 3670/3970 - Loss: 1.1084
+Epoch 1/5 - Batch 3680/3970 - Loss: 1.0527
+Epoch 1/5 - Batch 3690/3970 - Loss: 1.0769
+Epoch 1/5 - Batch 3700/3970 - Loss: 0.9227
+Epoch 1/5 - Batch 3710/3970 - Loss: 0.9899
+Epoch 1/5 - Batch 3720/3970 - Loss: 0.9457
+Epoch 1/5 - Batch 3730/3970 - Loss: 0.9933
+Epoch 1/5 - Batch 3740/3970 - Loss: 1.0010
+Epoch 1/5 - Batch 3750/3970 - Loss: 1.0756
+Epoch 1/5 - Batch 3760/3970 - Loss: 0.8981
+Epoch 1/5 - Batch 3770/3970 - Loss: 1.2035
+Epoch 1/5 - Batch 3780/3970 - Loss: 1.2144
+Epoch 1/5 - Batch 3790/3970 - Loss: 0.9629
+Epoch 1/5 - Batch 3800/3970 - Loss: 1.0529
+Epoch 1/5 - Batch 3810/3970 - Loss: 0.9328
+Epoch 1/5 - Batch 3820/3970 - Loss: 1.0383
+Epoch 1/5 - Batch 3830/3970 - Loss: 1.1355
+Epoch 1/5 - Batch 3840/3970 - Loss: 0.9635
+Epoch 1/5 - Batch 3850/3970 - Loss: 0.8948
+Epoch 1/5 - Batch 3860/3970 - Loss: 1.1416
+Epoch 1/5 - Batch 3870/3970 - Loss: 1.0020
+Epoch 1/5 - Batch 3880/3970 - Loss: 0.9889
+Epoch 1/5 - Batch 3890/3970 - Loss: 0.9973
+Epoch 1/5 - Batch 3900/3970 - Loss: 0.9921
+Epoch 1/5 - Batch 3910/3970 - Loss: 1.0397
+Epoch 1/5 - Batch 3920/3970 - Loss: 1.0831
+Epoch 1/5 - Batch 3930/3970 - Loss: 1.0370
+Epoch 1/5 - Batch 3940/3970 - Loss: 0.9905
+Epoch 1/5 - Batch 3950/3970 - Loss: 1.2223
+Epoch 1/5 - Batch 3960/3970 - Loss: 1.0991
+Epoch 1/5 - Batch 3970/3970 - Loss: 0.8480
+
+Epoch 1/5 Summary:
+Train metrics:
+  accuracy: 0.6555
+  f1_macro: 0.5540
+  f1_micro: 0.6555
+  precision_macro: 0.7131
+  precision_micro: 0.6555
+  recall_macro: 0.4847
+  recall_micro: 0.6555
+Validation metrics:
+  accuracy: 0.6891
+  f1_macro: 0.6205
+  f1_micro: 0.6891
+  precision_macro: 0.7467
+  precision_micro: 0.6891
+  recall_macro: 0.5673
+  recall_micro: 0.6891
+Epoch 2/5 - Batch 10/3970 - Loss: 1.0379
+Epoch 2/5 - Batch 20/3970 - Loss: 0.9603
+Epoch 2/5 - Batch 30/3970 - Loss: 1.0557
+Epoch 2/5 - Batch 40/3970 - Loss: 1.0836
+Epoch 2/5 - Batch 50/3970 - Loss: 1.1261
+Epoch 2/5 - Batch 60/3970 - Loss: 1.1313
+Epoch 2/5 - Batch 70/3970 - Loss: 1.1554
+Epoch 2/5 - Batch 80/3970 - Loss: 1.0011
+Epoch 2/5 - Batch 90/3970 - Loss: 1.0018
+Epoch 2/5 - Batch 100/3970 - Loss: 1.0422
+Epoch 2/5 - Batch 110/3970 - Loss: 1.1097
+Epoch 2/5 - Batch 120/3970 - Loss: 0.9589
+Epoch 2/5 - Batch 130/3970 - Loss: 1.0944
+Epoch 2/5 - Batch 140/3970 - Loss: 0.9638
+Epoch 2/5 - Batch 150/3970 - Loss: 1.0031
+Epoch 2/5 - Batch 160/3970 - Loss: 1.1176
+Epoch 2/5 - Batch 170/3970 - Loss: 1.1318
+Epoch 2/5 - Batch 180/3970 - Loss: 1.0166
+Epoch 2/5 - Batch 190/3970 - Loss: 1.0886
+Epoch 2/5 - Batch 200/3970 - Loss: 1.1257
+Epoch 2/5 - Batch 210/3970 - Loss: 1.1515
+Epoch 2/5 - Batch 220/3970 - Loss: 1.2078
+Epoch 2/5 - Batch 230/3970 - Loss: 1.1239
+Epoch 2/5 - Batch 240/3970 - Loss: 1.0632
+Epoch 2/5 - Batch 250/3970 - Loss: 1.0773
+Epoch 2/5 - Batch 260/3970 - Loss: 0.9353
+Epoch 2/5 - Batch 270/3970 - Loss: 1.0333
+Epoch 2/5 - Batch 280/3970 - Loss: 0.9161
+Epoch 2/5 - Batch 290/3970 - Loss: 1.1053
+Epoch 2/5 - Batch 300/3970 - Loss: 1.0011
+Epoch 2/5 - Batch 310/3970 - Loss: 1.0359
+Epoch 2/5 - Batch 320/3970 - Loss: 1.0914
+Epoch 2/5 - Batch 330/3970 - Loss: 1.0066
+Epoch 2/5 - Batch 340/3970 - Loss: 0.9082
+Epoch 2/5 - Batch 350/3970 - Loss: 0.9421
+Epoch 2/5 - Batch 360/3970 - Loss: 1.1648
+Epoch 2/5 - Batch 370/3970 - Loss: 1.0249
+Epoch 2/5 - Batch 380/3970 - Loss: 1.0082
+Epoch 2/5 - Batch 390/3970 - Loss: 0.9857
+Epoch 2/5 - Batch 400/3970 - Loss: 0.9735
+Epoch 2/5 - Batch 410/3970 - Loss: 1.1571
+Epoch 2/5 - Batch 420/3970 - Loss: 1.0392
+Epoch 2/5 - Batch 430/3970 - Loss: 1.0157
+Epoch 2/5 - Batch 440/3970 - Loss: 0.9386
+Epoch 2/5 - Batch 450/3970 - Loss: 1.0836
+Epoch 2/5 - Batch 460/3970 - Loss: 0.9754
+Epoch 2/5 - Batch 470/3970 - Loss: 0.9600
+Epoch 2/5 - Batch 480/3970 - Loss: 0.9172
+Epoch 2/5 - Batch 490/3970 - Loss: 1.0884
+Epoch 2/5 - Batch 500/3970 - Loss: 0.8976
+Epoch 2/5 - Batch 510/3970 - Loss: 0.9618
+Epoch 2/5 - Batch 520/3970 - Loss: 1.0373
+Epoch 2/5 - Batch 530/3970 - Loss: 1.0551
+Epoch 2/5 - Batch 540/3970 - Loss: 0.9768
+Epoch 2/5 - Batch 550/3970 - Loss: 1.1324
+Epoch 2/5 - Batch 560/3970 - Loss: 1.0163
+Epoch 2/5 - Batch 570/3970 - Loss: 1.0398
+Epoch 2/5 - Batch 580/3970 - Loss: 0.8067
+Epoch 2/5 - Batch 590/3970 - Loss: 0.9906
+Epoch 2/5 - Batch 600/3970 - Loss: 1.0184
+Epoch 2/5 - Batch 610/3970 - Loss: 1.0130
+Epoch 2/5 - Batch 620/3970 - Loss: 0.9551
+Epoch 2/5 - Batch 630/3970 - Loss: 0.9575
+Epoch 2/5 - Batch 640/3970 - Loss: 0.9422
+Epoch 2/5 - Batch 650/3970 - Loss: 1.0722
+Epoch 2/5 - Batch 660/3970 - Loss: 1.2496
+Epoch 2/5 - Batch 670/3970 - Loss: 0.8968
+Epoch 2/5 - Batch 680/3970 - Loss: 0.9762
+Epoch 2/5 - Batch 690/3970 - Loss: 1.0306
+Epoch 2/5 - Batch 700/3970 - Loss: 1.2020
+Epoch 2/5 - Batch 710/3970 - Loss: 1.0607
+Epoch 2/5 - Batch 720/3970 - Loss: 1.1305
+Epoch 2/5 - Batch 730/3970 - Loss: 0.9267
+Epoch 2/5 - Batch 740/3970 - Loss: 1.0765
+Epoch 2/5 - Batch 750/3970 - Loss: 0.9914
+Epoch 2/5 - Batch 760/3970 - Loss: 0.9171
+Epoch 2/5 - Batch 770/3970 - Loss: 1.0179
+Epoch 2/5 - Batch 780/3970 - Loss: 1.0418
+Epoch 2/5 - Batch 790/3970 - Loss: 1.1207
+Epoch 2/5 - Batch 800/3970 - Loss: 0.8975
+Epoch 2/5 - Batch 810/3970 - Loss: 1.0135
+Epoch 2/5 - Batch 820/3970 - Loss: 1.0966
+Epoch 2/5 - Batch 830/3970 - Loss: 1.0264
+Epoch 2/5 - Batch 840/3970 - Loss: 1.0319
+Epoch 2/5 - Batch 850/3970 - Loss: 1.0004
+Epoch 2/5 - Batch 860/3970 - Loss: 1.0422
+Epoch 2/5 - Batch 870/3970 - Loss: 1.1001
+Epoch 2/5 - Batch 880/3970 - Loss: 1.1285
+Epoch 2/5 - Batch 890/3970 - Loss: 1.0964
+Epoch 2/5 - Batch 900/3970 - Loss: 1.1120
+Epoch 2/5 - Batch 910/3970 - Loss: 0.9635
+Epoch 2/5 - Batch 920/3970 - Loss: 0.8900
+Epoch 2/5 - Batch 930/3970 - Loss: 0.9446
+Epoch 2/5 - Batch 940/3970 - Loss: 1.0488
+Epoch 2/5 - Batch 950/3970 - Loss: 1.0507
+Epoch 2/5 - Batch 960/3970 - Loss: 0.9253
+Epoch 2/5 - Batch 970/3970 - Loss: 1.0393
+Epoch 2/5 - Batch 980/3970 - Loss: 0.8722
+Epoch 2/5 - Batch 990/3970 - Loss: 1.1433
+Epoch 2/5 - Batch 1000/3970 - Loss: 1.0330
+Epoch 2/5 - Batch 1010/3970 - Loss: 0.8570
+Epoch 2/5 - Batch 1020/3970 - Loss: 1.0022
+Epoch 2/5 - Batch 1030/3970 - Loss: 1.0946
+Epoch 2/5 - Batch 1040/3970 - Loss: 1.0081
+Epoch 2/5 - Batch 1050/3970 - Loss: 0.9681
+Epoch 2/5 - Batch 1060/3970 - Loss: 1.0804
+Epoch 2/5 - Batch 1070/3970 - Loss: 1.0805
+Epoch 2/5 - Batch 1080/3970 - Loss: 0.9028
+Epoch 2/5 - Batch 1090/3970 - Loss: 1.1005
+Epoch 2/5 - Batch 1100/3970 - Loss: 0.9685
+Epoch 2/5 - Batch 1110/3970 - Loss: 1.1370
+Epoch 2/5 - Batch 1120/3970 - Loss: 0.9750
+Epoch 2/5 - Batch 1130/3970 - Loss: 1.0124
+Epoch 2/5 - Batch 1140/3970 - Loss: 1.0113
+Epoch 2/5 - Batch 1150/3970 - Loss: 0.9338
+Epoch 2/5 - Batch 1160/3970 - Loss: 1.0381
+Epoch 2/5 - Batch 1170/3970 - Loss: 0.9782
+Epoch 2/5 - Batch 1180/3970 - Loss: 0.9922
+Epoch 2/5 - Batch 1190/3970 - Loss: 1.0305
+Epoch 2/5 - Batch 1200/3970 - Loss: 0.9499
+Epoch 2/5 - Batch 1210/3970 - Loss: 0.9783
+Epoch 2/5 - Batch 1220/3970 - Loss: 0.9017
+Epoch 2/5 - Batch 1230/3970 - Loss: 0.9412
+Epoch 2/5 - Batch 1240/3970 - Loss: 1.0382
+Epoch 2/5 - Batch 1250/3970 - Loss: 0.9577
+Epoch 2/5 - Batch 1260/3970 - Loss: 1.0193
+Epoch 2/5 - Batch 1270/3970 - Loss: 1.1615
+Epoch 2/5 - Batch 1280/3970 - Loss: 1.0746
+Epoch 2/5 - Batch 1290/3970 - Loss: 1.0457
+Epoch 2/5 - Batch 1300/3970 - Loss: 1.0353
+Epoch 2/5 - Batch 1310/3970 - Loss: 0.9504
+Epoch 2/5 - Batch 1320/3970 - Loss: 1.1119
+Epoch 2/5 - Batch 1330/3970 - Loss: 1.0472
+Epoch 2/5 - Batch 1340/3970 - Loss: 0.9815
+Epoch 2/5 - Batch 1350/3970 - Loss: 0.9464
+Epoch 2/5 - Batch 1360/3970 - Loss: 1.0600
+Epoch 2/5 - Batch 1370/3970 - Loss: 1.1451
+Epoch 2/5 - Batch 1380/3970 - Loss: 1.0789
+Epoch 2/5 - Batch 1390/3970 - Loss: 1.0466
+Epoch 2/5 - Batch 1400/3970 - Loss: 1.0587
+Epoch 2/5 - Batch 1410/3970 - Loss: 0.8872
+Epoch 2/5 - Batch 1420/3970 - Loss: 1.0617
+Epoch 2/5 - Batch 1430/3970 - Loss: 1.1350
+Epoch 2/5 - Batch 1440/3970 - Loss: 0.9987
+Epoch 2/5 - Batch 1450/3970 - Loss: 0.9752
+Epoch 2/5 - Batch 1460/3970 - Loss: 1.0348
+Epoch 2/5 - Batch 1470/3970 - Loss: 0.9143
+Epoch 2/5 - Batch 1480/3970 - Loss: 0.9450
+Epoch 2/5 - Batch 1490/3970 - Loss: 0.9344
+Epoch 2/5 - Batch 1500/3970 - Loss: 1.0375
+Epoch 2/5 - Batch 1510/3970 - Loss: 0.9648
+Epoch 2/5 - Batch 1520/3970 - Loss: 1.0344
+Epoch 2/5 - Batch 1530/3970 - Loss: 0.9797
+Epoch 2/5 - Batch 1540/3970 - Loss: 0.9554
+Epoch 2/5 - Batch 1550/3970 - Loss: 1.1130
+Epoch 2/5 - Batch 1560/3970 - Loss: 1.0035
+Epoch 2/5 - Batch 1570/3970 - Loss: 1.0320
+Epoch 2/5 - Batch 1580/3970 - Loss: 1.0518
+Epoch 2/5 - Batch 1590/3970 - Loss: 1.0278
+Epoch 2/5 - Batch 1600/3970 - Loss: 1.0641
+Epoch 2/5 - Batch 1610/3970 - Loss: 1.0652
+Epoch 2/5 - Batch 1620/3970 - Loss: 0.9985
+Epoch 2/5 - Batch 1630/3970 - Loss: 0.9166
+Epoch 2/5 - Batch 1640/3970 - Loss: 1.1522
+Epoch 2/5 - Batch 1650/3970 - Loss: 0.9963
+Epoch 2/5 - Batch 1660/3970 - Loss: 1.0636
+Epoch 2/5 - Batch 1670/3970 - Loss: 1.0724
+Epoch 2/5 - Batch 1680/3970 - Loss: 1.0991
+Epoch 2/5 - Batch 1690/3970 - Loss: 0.9267
+Epoch 2/5 - Batch 1700/3970 - Loss: 1.0792
+Epoch 2/5 - Batch 1710/3970 - Loss: 1.2058
+Epoch 2/5 - Batch 1720/3970 - Loss: 1.0149
+Epoch 2/5 - Batch 1730/3970 - Loss: 0.9689
+Epoch 2/5 - Batch 1740/3970 - Loss: 1.0628
+Epoch 2/5 - Batch 1750/3970 - Loss: 1.0208
+Epoch 2/5 - Batch 1760/3970 - Loss: 1.0679
+Epoch 2/5 - Batch 1770/3970 - Loss: 1.0293
+Epoch 2/5 - Batch 1780/3970 - Loss: 1.0106
+Epoch 2/5 - Batch 1790/3970 - Loss: 0.9078
+Epoch 2/5 - Batch 1800/3970 - Loss: 1.0548
+Epoch 2/5 - Batch 1810/3970 - Loss: 1.0205
+Epoch 2/5 - Batch 1820/3970 - Loss: 1.0395
+Epoch 2/5 - Batch 1830/3970 - Loss: 1.0373
+Epoch 2/5 - Batch 1840/3970 - Loss: 0.9807
+Epoch 2/5 - Batch 1850/3970 - Loss: 1.0163
+Epoch 2/5 - Batch 1860/3970 - Loss: 1.1763
+Epoch 2/5 - Batch 1870/3970 - Loss: 0.9860
+Epoch 2/5 - Batch 1880/3970 - Loss: 1.0281
+Epoch 2/5 - Batch 1890/3970 - Loss: 1.0890
+Epoch 2/5 - Batch 1900/3970 - Loss: 1.1364
+Epoch 2/5 - Batch 1910/3970 - Loss: 0.9813
+Epoch 2/5 - Batch 1920/3970 - Loss: 0.9568
+Epoch 2/5 - Batch 1930/3970 - Loss: 1.0099
+Epoch 2/5 - Batch 1940/3970 - Loss: 1.0143
+Epoch 2/5 - Batch 1950/3970 - Loss: 0.9607
+Epoch 2/5 - Batch 1960/3970 - Loss: 1.1093
+Epoch 2/5 - Batch 1970/3970 - Loss: 1.0296
+Epoch 2/5 - Batch 1980/3970 - Loss: 0.8613
+Epoch 2/5 - Batch 1990/3970 - Loss: 0.8618
+Epoch 2/5 - Batch 2000/3970 - Loss: 1.1158
+Epoch 2/5 - Batch 2010/3970 - Loss: 0.9048
+Epoch 2/5 - Batch 2020/3970 - Loss: 0.9634
+Epoch 2/5 - Batch 2030/3970 - Loss: 1.0636
+Epoch 2/5 - Batch 2040/3970 - Loss: 0.9765
+Epoch 2/5 - Batch 2050/3970 - Loss: 1.0766
+Epoch 2/5 - Batch 2060/3970 - Loss: 1.0099
+Epoch 2/5 - Batch 2070/3970 - Loss: 0.9602
+Epoch 2/5 - Batch 2080/3970 - Loss: 1.0105
+Epoch 2/5 - Batch 2090/3970 - Loss: 0.9992
+Epoch 2/5 - Batch 2100/3970 - Loss: 0.8808
+Epoch 2/5 - Batch 2110/3970 - Loss: 1.0847
+Epoch 2/5 - Batch 2120/3970 - Loss: 0.9927
+Epoch 2/5 - Batch 2130/3970 - Loss: 1.0363
+Epoch 2/5 - Batch 2140/3970 - Loss: 1.0171
+Epoch 2/5 - Batch 2150/3970 - Loss: 0.8850
+Epoch 2/5 - Batch 2160/3970 - Loss: 1.0427
+Epoch 2/5 - Batch 2170/3970 - Loss: 0.9759
+Epoch 2/5 - Batch 2180/3970 - Loss: 0.9124
+Epoch 2/5 - Batch 2190/3970 - Loss: 0.9991
+Epoch 2/5 - Batch 2200/3970 - Loss: 1.0141
+Epoch 2/5 - Batch 2210/3970 - Loss: 0.9283
+Epoch 2/5 - Batch 2220/3970 - Loss: 1.0174
+Epoch 2/5 - Batch 2230/3970 - Loss: 0.9685
+Epoch 2/5 - Batch 2240/3970 - Loss: 1.1805
+Epoch 2/5 - Batch 2250/3970 - Loss: 0.8907
+Epoch 2/5 - Batch 2260/3970 - Loss: 1.0129
+Epoch 2/5 - Batch 2270/3970 - Loss: 0.9781
+Epoch 2/5 - Batch 2280/3970 - Loss: 1.0169
+Epoch 2/5 - Batch 2290/3970 - Loss: 1.1460
+Epoch 2/5 - Batch 2300/3970 - Loss: 0.9205
+Epoch 2/5 - Batch 2310/3970 - Loss: 0.8796
+Epoch 2/5 - Batch 2320/3970 - Loss: 0.9347
+Epoch 2/5 - Batch 2330/3970 - Loss: 0.9943
+Epoch 2/5 - Batch 2340/3970 - Loss: 1.0601
+Epoch 2/5 - Batch 2350/3970 - Loss: 0.9504
+Epoch 2/5 - Batch 2360/3970 - Loss: 0.9551
+Epoch 2/5 - Batch 2370/3970 - Loss: 0.8641
+Epoch 2/5 - Batch 2380/3970 - Loss: 0.9765
+Epoch 2/5 - Batch 2390/3970 - Loss: 1.0658
+Epoch 2/5 - Batch 2400/3970 - Loss: 1.1539
+Epoch 2/5 - Batch 2410/3970 - Loss: 0.9316
+Epoch 2/5 - Batch 2420/3970 - Loss: 1.0290
+Epoch 2/5 - Batch 2430/3970 - Loss: 1.0376
+Epoch 2/5 - Batch 2440/3970 - Loss: 0.9626
+Epoch 2/5 - Batch 2450/3970 - Loss: 0.9145
+Epoch 2/5 - Batch 2460/3970 - Loss: 0.8983
+Epoch 2/5 - Batch 2470/3970 - Loss: 0.9062
+Epoch 2/5 - Batch 2480/3970 - Loss: 0.9214
+Epoch 2/5 - Batch 2490/3970 - Loss: 1.0085
+Epoch 2/5 - Batch 2500/3970 - Loss: 1.0722
+Epoch 2/5 - Batch 2510/3970 - Loss: 1.0253
+Epoch 2/5 - Batch 2520/3970 - Loss: 1.1625
+Epoch 2/5 - Batch 2530/3970 - Loss: 0.9170
+Epoch 2/5 - Batch 2540/3970 - Loss: 1.1211
+Epoch 2/5 - Batch 2550/3970 - Loss: 1.0357
+Epoch 2/5 - Batch 2560/3970 - Loss: 1.0454
+Epoch 2/5 - Batch 2570/3970 - Loss: 0.9160
+Epoch 2/5 - Batch 2580/3970 - Loss: 1.0764
+Epoch 2/5 - Batch 2590/3970 - Loss: 0.8785
+Epoch 2/5 - Batch 2600/3970 - Loss: 1.0140
+Epoch 2/5 - Batch 2610/3970 - Loss: 1.1004
+Epoch 2/5 - Batch 2620/3970 - Loss: 0.9755
+Epoch 2/5 - Batch 2630/3970 - Loss: 0.9359
+Epoch 2/5 - Batch 2640/3970 - Loss: 1.0327
+Epoch 2/5 - Batch 2650/3970 - Loss: 1.0842
+Epoch 2/5 - Batch 2660/3970 - Loss: 0.9087
+Epoch 2/5 - Batch 2670/3970 - Loss: 0.9617
+Epoch 2/5 - Batch 2680/3970 - Loss: 1.0930
+Epoch 2/5 - Batch 2690/3970 - Loss: 0.9874
+Epoch 2/5 - Batch 2700/3970 - Loss: 1.0125
+Epoch 2/5 - Batch 2710/3970 - Loss: 1.0347
+Epoch 2/5 - Batch 2720/3970 - Loss: 1.1190
+Epoch 2/5 - Batch 2730/3970 - Loss: 1.0400
+Epoch 2/5 - Batch 2740/3970 - Loss: 1.0848
+Epoch 2/5 - Batch 2750/3970 - Loss: 0.9238
+Epoch 2/5 - Batch 2760/3970 - Loss: 1.1292
+Epoch 2/5 - Batch 2770/3970 - Loss: 1.0477
+Epoch 2/5 - Batch 2780/3970 - Loss: 1.0708
+Epoch 2/5 - Batch 2790/3970 - Loss: 1.0267
+Epoch 2/5 - Batch 2800/3970 - Loss: 1.0191
+Epoch 2/5 - Batch 2810/3970 - Loss: 0.9528
+Epoch 2/5 - Batch 2820/3970 - Loss: 0.9317
+Epoch 2/5 - Batch 2830/3970 - Loss: 0.9305
+Epoch 2/5 - Batch 2840/3970 - Loss: 1.1780
+Epoch 2/5 - Batch 2850/3970 - Loss: 1.1708
+Epoch 2/5 - Batch 2860/3970 - Loss: 0.9476
+Epoch 2/5 - Batch 2870/3970 - Loss: 0.9466
+Epoch 2/5 - Batch 2880/3970 - Loss: 1.0306
+Epoch 2/5 - Batch 2890/3970 - Loss: 1.0583
+Epoch 2/5 - Batch 2900/3970 - Loss: 1.0067
+Epoch 2/5 - Batch 2910/3970 - Loss: 1.0743
+Epoch 2/5 - Batch 2920/3970 - Loss: 0.9807
+Epoch 2/5 - Batch 2930/3970 - Loss: 1.0937
+Epoch 2/5 - Batch 2940/3970 - Loss: 1.0136
+Epoch 2/5 - Batch 2950/3970 - Loss: 0.9022
+Epoch 2/5 - Batch 2960/3970 - Loss: 0.9561
+Epoch 2/5 - Batch 2970/3970 - Loss: 0.9259
+Epoch 2/5 - Batch 2980/3970 - Loss: 1.0614
+Epoch 2/5 - Batch 2990/3970 - Loss: 0.8770
+Epoch 2/5 - Batch 3000/3970 - Loss: 0.9118
+Epoch 2/5 - Batch 3010/3970 - Loss: 0.9487
+Epoch 2/5 - Batch 3020/3970 - Loss: 0.8943
+Epoch 2/5 - Batch 3030/3970 - Loss: 0.9173
+Epoch 2/5 - Batch 3040/3970 - Loss: 0.9887
+Epoch 2/5 - Batch 3050/3970 - Loss: 0.9558
+Epoch 2/5 - Batch 3060/3970 - Loss: 0.9843
+Epoch 2/5 - Batch 3070/3970 - Loss: 1.1004
+Epoch 2/5 - Batch 3080/3970 - Loss: 0.8934
+Epoch 2/5 - Batch 3090/3970 - Loss: 1.0417
+Epoch 2/5 - Batch 3100/3970 - Loss: 0.9897
+Epoch 2/5 - Batch 3110/3970 - Loss: 0.9633
+Epoch 2/5 - Batch 3120/3970 - Loss: 1.1145
+Epoch 2/5 - Batch 3130/3970 - Loss: 0.9330
+Epoch 2/5 - Batch 3140/3970 - Loss: 1.1427
+Epoch 2/5 - Batch 3150/3970 - Loss: 1.1034
+Epoch 2/5 - Batch 3160/3970 - Loss: 0.8982
+Epoch 2/5 - Batch 3170/3970 - Loss: 1.2874
+Epoch 2/5 - Batch 3180/3970 - Loss: 0.9739
+Epoch 2/5 - Batch 3190/3970 - Loss: 0.9614
+Epoch 2/5 - Batch 3200/3970 - Loss: 0.9679
+Epoch 2/5 - Batch 3210/3970 - Loss: 0.8376
+Epoch 2/5 - Batch 3220/3970 - Loss: 0.9966
+Epoch 2/5 - Batch 3230/3970 - Loss: 1.0175
+Epoch 2/5 - Batch 3240/3970 - Loss: 0.9574
+Epoch 2/5 - Batch 3250/3970 - Loss: 0.8983
+Epoch 2/5 - Batch 3260/3970 - Loss: 1.0189
+Epoch 2/5 - Batch 3270/3970 - Loss: 1.0034
+Epoch 2/5 - Batch 3280/3970 - Loss: 0.8018
+Epoch 2/5 - Batch 3290/3970 - Loss: 1.1014
+Epoch 2/5 - Batch 3300/3970 - Loss: 0.9645
+Epoch 2/5 - Batch 3310/3970 - Loss: 1.0511
+Epoch 2/5 - Batch 3320/3970 - Loss: 0.8963
+Epoch 2/5 - Batch 3330/3970 - Loss: 1.1648
+Epoch 2/5 - Batch 3340/3970 - Loss: 1.0688
+Epoch 2/5 - Batch 3350/3970 - Loss: 0.9210
+Epoch 2/5 - Batch 3360/3970 - Loss: 1.0430
+Epoch 2/5 - Batch 3370/3970 - Loss: 0.9430
+Epoch 2/5 - Batch 3380/3970 - Loss: 1.0355
+Epoch 2/5 - Batch 3390/3970 - Loss: 0.9403
+Epoch 2/5 - Batch 3400/3970 - Loss: 1.0152
+Epoch 2/5 - Batch 3410/3970 - Loss: 0.9454
+Epoch 2/5 - Batch 3420/3970 - Loss: 0.8631
+Epoch 2/5 - Batch 3430/3970 - Loss: 0.9703
+Epoch 2/5 - Batch 3440/3970 - Loss: 0.9682
+Epoch 2/5 - Batch 3450/3970 - Loss: 0.8889
+Epoch 2/5 - Batch 3460/3970 - Loss: 1.0235
+Epoch 2/5 - Batch 3470/3970 - Loss: 0.9582
+Epoch 2/5 - Batch 3480/3970 - Loss: 0.9931
+Epoch 2/5 - Batch 3490/3970 - Loss: 0.9685
+Epoch 2/5 - Batch 3500/3970 - Loss: 0.9760
+Epoch 2/5 - Batch 3510/3970 - Loss: 1.0787
+Epoch 2/5 - Batch 3520/3970 - Loss: 1.1415
+Epoch 2/5 - Batch 3530/3970 - Loss: 1.0308
+Epoch 2/5 - Batch 3540/3970 - Loss: 0.9623
+Epoch 2/5 - Batch 3550/3970 - Loss: 1.1461
+Epoch 2/5 - Batch 3560/3970 - Loss: 1.0176
+Epoch 2/5 - Batch 3570/3970 - Loss: 0.8543
+Epoch 2/5 - Batch 3580/3970 - Loss: 1.0597
+Epoch 2/5 - Batch 3590/3970 - Loss: 0.9984
+Epoch 2/5 - Batch 3600/3970 - Loss: 0.9946
+Epoch 2/5 - Batch 3610/3970 - Loss: 0.9058
+Epoch 2/5 - Batch 3620/3970 - Loss: 0.9558
+Epoch 2/5 - Batch 3630/3970 - Loss: 0.9907
+Epoch 2/5 - Batch 3640/3970 - Loss: 0.9147
+Epoch 2/5 - Batch 3650/3970 - Loss: 0.9196
+Epoch 2/5 - Batch 3660/3970 - Loss: 0.9349
+Epoch 2/5 - Batch 3670/3970 - Loss: 0.7357
+Epoch 2/5 - Batch 3680/3970 - Loss: 1.2370
+Epoch 2/5 - Batch 3690/3970 - Loss: 0.9220
+Epoch 2/5 - Batch 3700/3970 - Loss: 0.8224
+Epoch 2/5 - Batch 3710/3970 - Loss: 0.9880
+Epoch 2/5 - Batch 3720/3970 - Loss: 1.1189
+Epoch 2/5 - Batch 3730/3970 - Loss: 0.8961
+Epoch 2/5 - Batch 3740/3970 - Loss: 0.9465
+Epoch 2/5 - Batch 3750/3970 - Loss: 0.9580
+Epoch 2/5 - Batch 3760/3970 - Loss: 0.9571
+Epoch 2/5 - Batch 3770/3970 - Loss: 1.1627
+Epoch 2/5 - Batch 3780/3970 - Loss: 0.9433
+Epoch 2/5 - Batch 3790/3970 - Loss: 0.9657
+Epoch 2/5 - Batch 3800/3970 - Loss: 0.9804
+Epoch 2/5 - Batch 3810/3970 - Loss: 0.7674
+Epoch 2/5 - Batch 3820/3970 - Loss: 0.9861
+Epoch 2/5 - Batch 3830/3970 - Loss: 0.9893
+Epoch 2/5 - Batch 3840/3970 - Loss: 1.0512
+Epoch 2/5 - Batch 3850/3970 - Loss: 1.0085
+Epoch 2/5 - Batch 3860/3970 - Loss: 1.0008
+Epoch 2/5 - Batch 3870/3970 - Loss: 0.9605
+Epoch 2/5 - Batch 3880/3970 - Loss: 1.0122
+Epoch 2/5 - Batch 3890/3970 - Loss: 0.9145
+Epoch 2/5 - Batch 3900/3970 - Loss: 0.9025
+Epoch 2/5 - Batch 3910/3970 - Loss: 0.9631
+Epoch 2/5 - Batch 3920/3970 - Loss: 1.0635
+Epoch 2/5 - Batch 3930/3970 - Loss: 1.1048
+Epoch 2/5 - Batch 3940/3970 - Loss: 0.8540
+Epoch 2/5 - Batch 3950/3970 - Loss: 1.0623
+Epoch 2/5 - Batch 3960/3970 - Loss: 1.0362
+Epoch 2/5 - Batch 3970/3970 - Loss: 0.9356
+
+Epoch 2/5 Summary:
+Train metrics:
+  accuracy: 0.7015
+  f1_macro: 0.6576
+  f1_micro: 0.7015
+  precision_macro: 0.7531
+  precision_micro: 0.7015
+  recall_macro: 0.6013
+  recall_micro: 0.7015
+Validation metrics:
+  accuracy: 0.7005
+  f1_macro: 0.6443
+  f1_micro: 0.7005
+  precision_macro: 0.7654
+  precision_micro: 0.7005
+  recall_macro: 0.5827
+  recall_micro: 0.7005
+Epoch 3/5 - Batch 10/3970 - Loss: 0.9022
+Epoch 3/5 - Batch 20/3970 - Loss: 0.9363
+Epoch 3/5 - Batch 30/3970 - Loss: 1.0693
+Epoch 3/5 - Batch 40/3970 - Loss: 1.0162
+Epoch 3/5 - Batch 50/3970 - Loss: 0.8459
+Epoch 3/5 - Batch 60/3970 - Loss: 0.9971
+Epoch 3/5 - Batch 70/3970 - Loss: 0.8947
+Epoch 3/5 - Batch 80/3970 - Loss: 1.0662
+Epoch 3/5 - Batch 90/3970 - Loss: 0.9976
+Epoch 3/5 - Batch 100/3970 - Loss: 0.8093
+Epoch 3/5 - Batch 110/3970 - Loss: 1.0486
+Epoch 3/5 - Batch 120/3970 - Loss: 0.9500
+Epoch 3/5 - Batch 130/3970 - Loss: 0.9037
+Epoch 3/5 - Batch 140/3970 - Loss: 0.9338
+Epoch 3/5 - Batch 150/3970 - Loss: 1.0236
+Epoch 3/5 - Batch 160/3970 - Loss: 0.9389
+Epoch 3/5 - Batch 170/3970 - Loss: 0.8861
+Epoch 3/5 - Batch 180/3970 - Loss: 0.9770
+Epoch 3/5 - Batch 190/3970 - Loss: 0.9599
+Epoch 3/5 - Batch 200/3970 - Loss: 0.8785
+Epoch 3/5 - Batch 210/3970 - Loss: 0.9909
+Epoch 3/5 - Batch 220/3970 - Loss: 0.9433
+Epoch 3/5 - Batch 230/3970 - Loss: 0.9367
+Epoch 3/5 - Batch 240/3970 - Loss: 0.8929
+Epoch 3/5 - Batch 250/3970 - Loss: 1.0107
+Epoch 3/5 - Batch 260/3970 - Loss: 0.9163
+Epoch 3/5 - Batch 270/3970 - Loss: 0.9406
+Epoch 3/5 - Batch 280/3970 - Loss: 1.0864
+Epoch 3/5 - Batch 290/3970 - Loss: 0.9291
+Epoch 3/5 - Batch 300/3970 - Loss: 0.8333
+Epoch 3/5 - Batch 310/3970 - Loss: 1.0540
+Epoch 3/5 - Batch 320/3970 - Loss: 0.9341
+Epoch 3/5 - Batch 330/3970 - Loss: 0.8824
+Epoch 3/5 - Batch 340/3970 - Loss: 0.9662
+Epoch 3/5 - Batch 350/3970 - Loss: 0.8997
+Epoch 3/5 - Batch 360/3970 - Loss: 0.9015
+Epoch 3/5 - Batch 370/3970 - Loss: 1.0044
+Epoch 3/5 - Batch 380/3970 - Loss: 0.7053
+Epoch 3/5 - Batch 390/3970 - Loss: 1.0089
+Epoch 3/5 - Batch 400/3970 - Loss: 0.9933
+Epoch 3/5 - Batch 410/3970 - Loss: 0.8235
+Epoch 3/5 - Batch 420/3970 - Loss: 0.9170
+Epoch 3/5 - Batch 430/3970 - Loss: 0.8970
+Epoch 3/5 - Batch 440/3970 - Loss: 1.0629
+Epoch 3/5 - Batch 450/3970 - Loss: 1.0358
+Epoch 3/5 - Batch 460/3970 - Loss: 1.0341
+Epoch 3/5 - Batch 470/3970 - Loss: 0.8569
+Epoch 3/5 - Batch 480/3970 - Loss: 0.9196
+Epoch 3/5 - Batch 490/3970 - Loss: 1.0163
+Epoch 3/5 - Batch 500/3970 - Loss: 0.9208
+Epoch 3/5 - Batch 510/3970 - Loss: 1.0361
+Epoch 3/5 - Batch 520/3970 - Loss: 0.9848
+Epoch 3/5 - Batch 530/3970 - Loss: 0.9483
+Epoch 3/5 - Batch 540/3970 - Loss: 1.0280
+Epoch 3/5 - Batch 550/3970 - Loss: 1.0094
+Epoch 3/5 - Batch 560/3970 - Loss: 0.9084
+Epoch 3/5 - Batch 570/3970 - Loss: 0.8704
+Epoch 3/5 - Batch 580/3970 - Loss: 0.7969
+Epoch 3/5 - Batch 590/3970 - Loss: 0.8743
+Epoch 3/5 - Batch 600/3970 - Loss: 0.9860
+Epoch 3/5 - Batch 610/3970 - Loss: 0.8307
+Epoch 3/5 - Batch 620/3970 - Loss: 0.9438
+Epoch 3/5 - Batch 630/3970 - Loss: 0.9276
+Epoch 3/5 - Batch 640/3970 - Loss: 0.9295
+Epoch 3/5 - Batch 650/3970 - Loss: 0.9935
+Epoch 3/5 - Batch 660/3970 - Loss: 0.9245
+Epoch 3/5 - Batch 670/3970 - Loss: 1.0074
+Epoch 3/5 - Batch 680/3970 - Loss: 1.0929
+Epoch 3/5 - Batch 690/3970 - Loss: 0.8804
+Epoch 3/5 - Batch 700/3970 - Loss: 0.9569
+Epoch 3/5 - Batch 710/3970 - Loss: 0.9303
+Epoch 3/5 - Batch 720/3970 - Loss: 0.8705
+Epoch 3/5 - Batch 730/3970 - Loss: 0.8251
+Epoch 3/5 - Batch 740/3970 - Loss: 0.9470
+Epoch 3/5 - Batch 750/3970 - Loss: 1.0324
+Epoch 3/5 - Batch 760/3970 - Loss: 0.8810
+Epoch 3/5 - Batch 770/3970 - Loss: 0.9334
+Epoch 3/5 - Batch 780/3970 - Loss: 0.9067
+Epoch 3/5 - Batch 790/3970 - Loss: 0.7847
+Epoch 3/5 - Batch 800/3970 - Loss: 1.0068
+Epoch 3/5 - Batch 810/3970 - Loss: 0.9313
+Epoch 3/5 - Batch 820/3970 - Loss: 0.8682
+Epoch 3/5 - Batch 830/3970 - Loss: 0.8979
+Epoch 3/5 - Batch 840/3970 - Loss: 1.0192
+Epoch 3/5 - Batch 850/3970 - Loss: 0.7820
+Epoch 3/5 - Batch 860/3970 - Loss: 1.0213
+Epoch 3/5 - Batch 870/3970 - Loss: 0.9355
+Epoch 3/5 - Batch 880/3970 - Loss: 0.7688
+Epoch 3/5 - Batch 890/3970 - Loss: 0.9670
+Epoch 3/5 - Batch 900/3970 - Loss: 0.9233
+Epoch 3/5 - Batch 910/3970 - Loss: 1.1041
+Epoch 3/5 - Batch 920/3970 - Loss: 0.9841
+Epoch 3/5 - Batch 930/3970 - Loss: 1.1049
+Epoch 3/5 - Batch 940/3970 - Loss: 0.8792
+Epoch 3/5 - Batch 950/3970 - Loss: 1.0413
+Epoch 3/5 - Batch 960/3970 - Loss: 1.0418
+Epoch 3/5 - Batch 970/3970 - Loss: 1.0002
+Epoch 3/5 - Batch 980/3970 - Loss: 1.0313
+Epoch 3/5 - Batch 990/3970 - Loss: 1.0044
+Epoch 3/5 - Batch 1000/3970 - Loss: 0.8890
+Epoch 3/5 - Batch 1010/3970 - Loss: 0.9908
+Epoch 3/5 - Batch 1020/3970 - Loss: 0.8313
+Epoch 3/5 - Batch 1030/3970 - Loss: 0.9442
+Epoch 3/5 - Batch 1040/3970 - Loss: 1.0805
+Epoch 3/5 - Batch 1050/3970 - Loss: 0.9907
+Epoch 3/5 - Batch 1060/3970 - Loss: 0.9840
+Epoch 3/5 - Batch 1070/3970 - Loss: 0.9904
+Epoch 3/5 - Batch 1080/3970 - Loss: 0.8265
+Epoch 3/5 - Batch 1090/3970 - Loss: 1.1302
+Epoch 3/5 - Batch 1100/3970 - Loss: 0.9559
+Epoch 3/5 - Batch 1110/3970 - Loss: 1.0184
+Epoch 3/5 - Batch 1120/3970 - Loss: 1.1558
+Epoch 3/5 - Batch 1130/3970 - Loss: 1.0455
+Epoch 3/5 - Batch 1140/3970 - Loss: 1.0092
+Epoch 3/5 - Batch 1150/3970 - Loss: 1.0259
+Epoch 3/5 - Batch 1160/3970 - Loss: 0.9095
+Epoch 3/5 - Batch 1170/3970 - Loss: 1.0242
+Epoch 3/5 - Batch 1180/3970 - Loss: 1.0420
+Epoch 3/5 - Batch 1190/3970 - Loss: 0.8589
+Epoch 3/5 - Batch 1200/3970 - Loss: 0.9684
+Epoch 3/5 - Batch 1210/3970 - Loss: 0.8793
+Epoch 3/5 - Batch 1220/3970 - Loss: 0.9848
+Epoch 3/5 - Batch 1230/3970 - Loss: 0.8158
+Epoch 3/5 - Batch 1240/3970 - Loss: 0.9767
+Epoch 3/5 - Batch 1250/3970 - Loss: 0.8914
+Epoch 3/5 - Batch 1260/3970 - Loss: 1.0411
+Epoch 3/5 - Batch 1270/3970 - Loss: 1.0026
+Epoch 3/5 - Batch 1280/3970 - Loss: 0.7935
+Epoch 3/5 - Batch 1290/3970 - Loss: 0.8777
+Epoch 3/5 - Batch 1300/3970 - Loss: 0.9178
+Epoch 3/5 - Batch 1310/3970 - Loss: 0.8332
+Epoch 3/5 - Batch 1320/3970 - Loss: 0.8107
+Epoch 3/5 - Batch 1330/3970 - Loss: 0.9695
+Epoch 3/5 - Batch 1340/3970 - Loss: 0.8911
+Epoch 3/5 - Batch 1350/3970 - Loss: 0.9972
+Epoch 3/5 - Batch 1360/3970 - Loss: 1.0580
+Epoch 3/5 - Batch 1370/3970 - Loss: 1.0148
+Epoch 3/5 - Batch 1380/3970 - Loss: 0.8406
+Epoch 3/5 - Batch 1390/3970 - Loss: 0.9154
+Epoch 3/5 - Batch 1400/3970 - Loss: 0.8923
+Epoch 3/5 - Batch 1410/3970 - Loss: 0.8701
+Epoch 3/5 - Batch 1420/3970 - Loss: 0.9057
+Epoch 3/5 - Batch 1430/3970 - Loss: 0.9415
+Epoch 3/5 - Batch 1440/3970 - Loss: 1.0102
+Epoch 3/5 - Batch 1450/3970 - Loss: 1.0470
+Epoch 3/5 - Batch 1460/3970 - Loss: 0.8442
+Epoch 3/5 - Batch 1470/3970 - Loss: 1.0784
+Epoch 3/5 - Batch 1480/3970 - Loss: 0.9572
+Epoch 3/5 - Batch 1490/3970 - Loss: 0.9430
+Epoch 3/5 - Batch 1500/3970 - Loss: 0.9302
+Epoch 3/5 - Batch 1510/3970 - Loss: 0.9431
+Epoch 3/5 - Batch 1520/3970 - Loss: 1.0083
+Epoch 3/5 - Batch 1530/3970 - Loss: 0.9582
+Epoch 3/5 - Batch 1540/3970 - Loss: 0.9203
+Epoch 3/5 - Batch 1550/3970 - Loss: 0.8490
+Epoch 3/5 - Batch 1560/3970 - Loss: 0.9922
+Epoch 3/5 - Batch 1570/3970 - Loss: 0.8583
+Epoch 3/5 - Batch 1580/3970 - Loss: 0.8877
+Epoch 3/5 - Batch 1590/3970 - Loss: 0.8867
+Epoch 3/5 - Batch 1600/3970 - Loss: 1.1862
+Epoch 3/5 - Batch 1610/3970 - Loss: 0.9672
+Epoch 3/5 - Batch 1620/3970 - Loss: 0.9310
+Epoch 3/5 - Batch 1630/3970 - Loss: 0.8537
+Epoch 3/5 - Batch 1640/3970 - Loss: 1.0570
+Epoch 3/5 - Batch 1650/3970 - Loss: 0.8736
+Epoch 3/5 - Batch 1660/3970 - Loss: 0.9932
+Epoch 3/5 - Batch 1670/3970 - Loss: 0.8872
+Epoch 3/5 - Batch 1680/3970 - Loss: 1.0147
+Epoch 3/5 - Batch 1690/3970 - Loss: 1.0334
+Epoch 3/5 - Batch 1700/3970 - Loss: 1.0950
+Epoch 3/5 - Batch 1710/3970 - Loss: 0.9898
+Epoch 3/5 - Batch 1720/3970 - Loss: 0.9379
+Epoch 3/5 - Batch 1730/3970 - Loss: 0.8625
+Epoch 3/5 - Batch 1740/3970 - Loss: 0.9341
+Epoch 3/5 - Batch 1750/3970 - Loss: 0.8901
+Epoch 3/5 - Batch 1760/3970 - Loss: 0.8708
+Epoch 3/5 - Batch 1770/3970 - Loss: 0.9932
+Epoch 3/5 - Batch 1780/3970 - Loss: 1.2129
+Epoch 3/5 - Batch 1790/3970 - Loss: 0.8107
+Epoch 3/5 - Batch 1800/3970 - Loss: 0.9573
+Epoch 3/5 - Batch 1810/3970 - Loss: 0.9080
+Epoch 3/5 - Batch 1820/3970 - Loss: 0.9310
+Epoch 3/5 - Batch 1830/3970 - Loss: 0.8859
+Epoch 3/5 - Batch 1840/3970 - Loss: 1.0056
+Epoch 3/5 - Batch 1850/3970 - Loss: 0.8716
+Epoch 3/5 - Batch 1860/3970 - Loss: 0.8191
+Epoch 3/5 - Batch 1870/3970 - Loss: 0.9810
+Epoch 3/5 - Batch 1880/3970 - Loss: 1.0778
+Epoch 3/5 - Batch 1890/3970 - Loss: 0.8753
+Epoch 3/5 - Batch 1900/3970 - Loss: 1.0466
+Epoch 3/5 - Batch 1910/3970 - Loss: 1.0518
+Epoch 3/5 - Batch 1920/3970 - Loss: 1.0044
+Epoch 3/5 - Batch 1930/3970 - Loss: 0.8786
+Epoch 3/5 - Batch 1940/3970 - Loss: 0.9207
+Epoch 3/5 - Batch 1950/3970 - Loss: 0.9173
+Epoch 3/5 - Batch 1960/3970 - Loss: 1.0431
+Epoch 3/5 - Batch 1970/3970 - Loss: 1.0165
+Epoch 3/5 - Batch 1980/3970 - Loss: 1.0219
+Epoch 3/5 - Batch 1990/3970 - Loss: 0.8766
+Epoch 3/5 - Batch 2000/3970 - Loss: 0.8924
+Epoch 3/5 - Batch 2010/3970 - Loss: 0.8973
+Epoch 3/5 - Batch 2020/3970 - Loss: 1.0192
+Epoch 3/5 - Batch 2030/3970 - Loss: 1.0305
+Epoch 3/5 - Batch 2040/3970 - Loss: 0.8245
+Epoch 3/5 - Batch 2050/3970 - Loss: 0.9517
+Epoch 3/5 - Batch 2060/3970 - Loss: 1.0287
+Epoch 3/5 - Batch 2070/3970 - Loss: 0.8347
+Epoch 3/5 - Batch 2080/3970 - Loss: 0.9202
+Epoch 3/5 - Batch 2090/3970 - Loss: 1.0163
+Epoch 3/5 - Batch 2100/3970 - Loss: 0.9372
+Epoch 3/5 - Batch 2110/3970 - Loss: 0.8745
+Epoch 3/5 - Batch 2120/3970 - Loss: 1.0128
+Epoch 3/5 - Batch 2130/3970 - Loss: 1.0298
+Epoch 3/5 - Batch 2140/3970 - Loss: 0.8712
+Epoch 3/5 - Batch 2150/3970 - Loss: 0.8456
+Epoch 3/5 - Batch 2160/3970 - Loss: 0.9656
+Epoch 3/5 - Batch 2170/3970 - Loss: 0.9567
+Epoch 3/5 - Batch 2180/3970 - Loss: 1.0491
+Epoch 3/5 - Batch 2190/3970 - Loss: 1.0256
+Epoch 3/5 - Batch 2200/3970 - Loss: 0.8725
+Epoch 3/5 - Batch 2210/3970 - Loss: 0.9370
+Epoch 3/5 - Batch 2220/3970 - Loss: 1.0900
+Epoch 3/5 - Batch 2230/3970 - Loss: 0.9439
+Epoch 3/5 - Batch 2240/3970 - Loss: 1.0257
+Epoch 3/5 - Batch 2250/3970 - Loss: 0.9176
+Epoch 3/5 - Batch 2260/3970 - Loss: 1.0662
+Epoch 3/5 - Batch 2270/3970 - Loss: 1.0740
+Epoch 3/5 - Batch 2280/3970 - Loss: 1.0087
+Epoch 3/5 - Batch 2290/3970 - Loss: 1.0214
+Epoch 3/5 - Batch 2300/3970 - Loss: 0.8475
+Epoch 3/5 - Batch 2310/3970 - Loss: 0.8800
+Epoch 3/5 - Batch 2320/3970 - Loss: 0.9199
+Epoch 3/5 - Batch 2330/3970 - Loss: 0.9716
+Epoch 3/5 - Batch 2340/3970 - Loss: 1.0742
+Epoch 3/5 - Batch 2350/3970 - Loss: 0.9485
+Epoch 3/5 - Batch 2360/3970 - Loss: 1.0230
+Epoch 3/5 - Batch 2370/3970 - Loss: 0.9105
+Epoch 3/5 - Batch 2380/3970 - Loss: 0.8904
+Epoch 3/5 - Batch 2390/3970 - Loss: 0.8629
+Epoch 3/5 - Batch 2400/3970 - Loss: 0.9743
+Epoch 3/5 - Batch 2410/3970 - Loss: 0.9512
+Epoch 3/5 - Batch 2420/3970 - Loss: 0.9325
+Epoch 3/5 - Batch 2430/3970 - Loss: 0.9424
+Epoch 3/5 - Batch 2440/3970 - Loss: 0.9818
+Epoch 3/5 - Batch 2450/3970 - Loss: 1.0694
+Epoch 3/5 - Batch 2460/3970 - Loss: 0.9798
+Epoch 3/5 - Batch 2470/3970 - Loss: 0.9418
+Epoch 3/5 - Batch 2480/3970 - Loss: 0.9830
+Epoch 3/5 - Batch 2490/3970 - Loss: 1.0492
+Epoch 3/5 - Batch 2500/3970 - Loss: 0.9624
+Epoch 3/5 - Batch 2510/3970 - Loss: 0.9950
+Epoch 3/5 - Batch 2520/3970 - Loss: 1.1104
+Epoch 3/5 - Batch 2530/3970 - Loss: 0.9907
+Epoch 3/5 - Batch 2540/3970 - Loss: 0.9875
+Epoch 3/5 - Batch 2550/3970 - Loss: 1.0263
+Epoch 3/5 - Batch 2560/3970 - Loss: 0.9926
+Epoch 3/5 - Batch 2570/3970 - Loss: 0.9637
+Epoch 3/5 - Batch 2580/3970 - Loss: 1.0538
+Epoch 3/5 - Batch 2590/3970 - Loss: 0.9889
+Epoch 3/5 - Batch 2600/3970 - Loss: 1.0114
+Epoch 3/5 - Batch 2610/3970 - Loss: 0.9251
+Epoch 3/5 - Batch 2620/3970 - Loss: 0.9627
+Epoch 3/5 - Batch 2630/3970 - Loss: 1.0515
+Epoch 3/5 - Batch 2640/3970 - Loss: 0.9460
+Epoch 3/5 - Batch 2650/3970 - Loss: 0.9928
+Epoch 3/5 - Batch 2660/3970 - Loss: 1.0094
+Epoch 3/5 - Batch 2670/3970 - Loss: 1.0004
+Epoch 3/5 - Batch 2680/3970 - Loss: 0.9696
+Epoch 3/5 - Batch 2690/3970 - Loss: 0.9194
+Epoch 3/5 - Batch 2700/3970 - Loss: 1.0582
+Epoch 3/5 - Batch 2710/3970 - Loss: 1.1077
+Epoch 3/5 - Batch 2720/3970 - Loss: 0.8777
+Epoch 3/5 - Batch 2730/3970 - Loss: 0.9356
+Epoch 3/5 - Batch 2740/3970 - Loss: 0.8608
+Epoch 3/5 - Batch 2750/3970 - Loss: 0.9746
+Epoch 3/5 - Batch 2760/3970 - Loss: 1.0160
+Epoch 3/5 - Batch 2770/3970 - Loss: 0.9191
+Epoch 3/5 - Batch 2780/3970 - Loss: 1.0510
+Epoch 3/5 - Batch 2790/3970 - Loss: 0.8971
+Epoch 3/5 - Batch 2800/3970 - Loss: 1.0234
+Epoch 3/5 - Batch 2810/3970 - Loss: 0.9956
+Epoch 3/5 - Batch 2820/3970 - Loss: 0.9907
+Epoch 3/5 - Batch 2830/3970 - Loss: 0.9433
+Epoch 3/5 - Batch 2840/3970 - Loss: 0.9078
+Epoch 3/5 - Batch 2850/3970 - Loss: 1.0568
+Epoch 3/5 - Batch 2860/3970 - Loss: 1.0202
+Epoch 3/5 - Batch 2870/3970 - Loss: 0.9685
+Epoch 3/5 - Batch 2880/3970 - Loss: 0.9948
+Epoch 3/5 - Batch 2890/3970 - Loss: 0.9499
+Epoch 3/5 - Batch 2900/3970 - Loss: 0.8852
+Epoch 3/5 - Batch 2910/3970 - Loss: 0.9544
+Epoch 3/5 - Batch 2920/3970 - Loss: 0.9925
+Epoch 3/5 - Batch 2930/3970 - Loss: 0.8393
+Epoch 3/5 - Batch 2940/3970 - Loss: 0.6835
+Epoch 3/5 - Batch 2950/3970 - Loss: 1.0964
+Epoch 3/5 - Batch 2960/3970 - Loss: 0.9665
+Epoch 3/5 - Batch 2970/3970 - Loss: 0.8967
+Epoch 3/5 - Batch 2980/3970 - Loss: 0.9984
+Epoch 3/5 - Batch 2990/3970 - Loss: 1.0371
+Epoch 3/5 - Batch 3000/3970 - Loss: 1.0818
+Epoch 3/5 - Batch 3010/3970 - Loss: 1.0439
+Epoch 3/5 - Batch 3020/3970 - Loss: 0.9404
+Epoch 3/5 - Batch 3030/3970 - Loss: 0.9692
+Epoch 3/5 - Batch 3040/3970 - Loss: 1.0384
+Epoch 3/5 - Batch 3050/3970 - Loss: 0.8838
+Epoch 3/5 - Batch 3060/3970 - Loss: 0.8142
+Epoch 3/5 - Batch 3070/3970 - Loss: 1.0972
+Epoch 3/5 - Batch 3080/3970 - Loss: 0.9410
+Epoch 3/5 - Batch 3090/3970 - Loss: 0.7989
+Epoch 3/5 - Batch 3100/3970 - Loss: 0.9045
+Epoch 3/5 - Batch 3110/3970 - Loss: 0.8533
+Epoch 3/5 - Batch 3120/3970 - Loss: 0.9050
+Epoch 3/5 - Batch 3130/3970 - Loss: 0.8741
+Epoch 3/5 - Batch 3140/3970 - Loss: 1.0910
+Epoch 3/5 - Batch 3150/3970 - Loss: 1.0643
+Epoch 3/5 - Batch 3160/3970 - Loss: 1.1018
+Epoch 3/5 - Batch 3170/3970 - Loss: 0.9207
+Epoch 3/5 - Batch 3180/3970 - Loss: 0.9656
+Epoch 3/5 - Batch 3190/3970 - Loss: 0.9269
+Epoch 3/5 - Batch 3200/3970 - Loss: 0.9583
+Epoch 3/5 - Batch 3210/3970 - Loss: 0.7879
+Epoch 3/5 - Batch 3220/3970 - Loss: 1.0206
+Epoch 3/5 - Batch 3230/3970 - Loss: 0.8816
+Epoch 3/5 - Batch 3240/3970 - Loss: 1.0184
+Epoch 3/5 - Batch 3250/3970 - Loss: 0.9667
+Epoch 3/5 - Batch 3260/3970 - Loss: 1.0521
+Epoch 3/5 - Batch 3270/3970 - Loss: 0.8881
+Epoch 3/5 - Batch 3280/3970 - Loss: 0.9229
+Epoch 3/5 - Batch 3290/3970 - Loss: 1.0051
+Epoch 3/5 - Batch 3300/3970 - Loss: 0.9227
+Epoch 3/5 - Batch 3310/3970 - Loss: 0.9805
+Epoch 3/5 - Batch 3320/3970 - Loss: 0.8170
+Epoch 3/5 - Batch 3330/3970 - Loss: 1.0211
+Epoch 3/5 - Batch 3340/3970 - Loss: 1.0036
+Epoch 3/5 - Batch 3350/3970 - Loss: 0.9485
+Epoch 3/5 - Batch 3360/3970 - Loss: 0.8607
+Epoch 3/5 - Batch 3370/3970 - Loss: 1.0495
+Epoch 3/5 - Batch 3380/3970 - Loss: 0.7939
+Epoch 3/5 - Batch 3390/3970 - Loss: 1.0552
+Epoch 3/5 - Batch 3400/3970 - Loss: 0.9697
+Epoch 3/5 - Batch 3410/3970 - Loss: 0.9564
+Epoch 3/5 - Batch 3420/3970 - Loss: 0.8521
+Epoch 3/5 - Batch 3430/3970 - Loss: 0.9524
+Epoch 3/5 - Batch 3440/3970 - Loss: 0.8581
+Epoch 3/5 - Batch 3450/3970 - Loss: 1.0496
+Epoch 3/5 - Batch 3460/3970 - Loss: 0.8890
+Epoch 3/5 - Batch 3470/3970 - Loss: 0.9386
+Epoch 3/5 - Batch 3480/3970 - Loss: 0.9790
+Epoch 3/5 - Batch 3490/3970 - Loss: 0.9926
+Epoch 3/5 - Batch 3500/3970 - Loss: 0.9439
+Epoch 3/5 - Batch 3510/3970 - Loss: 1.0031
+Epoch 3/5 - Batch 3520/3970 - Loss: 0.9460
+Epoch 3/5 - Batch 3530/3970 - Loss: 0.9371
+Epoch 3/5 - Batch 3540/3970 - Loss: 1.0401
+Epoch 3/5 - Batch 3550/3970 - Loss: 0.9568
+Epoch 3/5 - Batch 3560/3970 - Loss: 0.9306
+Epoch 3/5 - Batch 3570/3970 - Loss: 1.0512
+Epoch 3/5 - Batch 3580/3970 - Loss: 0.9750
+Epoch 3/5 - Batch 3590/3970 - Loss: 0.9804
+Epoch 3/5 - Batch 3600/3970 - Loss: 0.9526
+Epoch 3/5 - Batch 3610/3970 - Loss: 0.9591
+Epoch 3/5 - Batch 3620/3970 - Loss: 0.8667
+Epoch 3/5 - Batch 3630/3970 - Loss: 0.9030
+Epoch 3/5 - Batch 3640/3970 - Loss: 0.9167
+Epoch 3/5 - Batch 3650/3970 - Loss: 0.9680
+Epoch 3/5 - Batch 3660/3970 - Loss: 1.0446
+Epoch 3/5 - Batch 3670/3970 - Loss: 0.9293
+Epoch 3/5 - Batch 3680/3970 - Loss: 0.9882
+Epoch 3/5 - Batch 3690/3970 - Loss: 0.9574
+Epoch 3/5 - Batch 3700/3970 - Loss: 0.9307
+Epoch 3/5 - Batch 3710/3970 - Loss: 0.9139
+Epoch 3/5 - Batch 3720/3970 - Loss: 1.1184
+Epoch 3/5 - Batch 3730/3970 - Loss: 0.8844
+Epoch 3/5 - Batch 3740/3970 - Loss: 0.9138
+Epoch 3/5 - Batch 3750/3970 - Loss: 0.9467
+Epoch 3/5 - Batch 3760/3970 - Loss: 0.8887
+Epoch 3/5 - Batch 3770/3970 - Loss: 0.9023
+Epoch 3/5 - Batch 3780/3970 - Loss: 0.9077
+Epoch 3/5 - Batch 3790/3970 - Loss: 0.8719
+Epoch 3/5 - Batch 3800/3970 - Loss: 0.8270
+Epoch 3/5 - Batch 3810/3970 - Loss: 1.0141
+Epoch 3/5 - Batch 3820/3970 - Loss: 1.0135
+Epoch 3/5 - Batch 3830/3970 - Loss: 0.9352
+Epoch 3/5 - Batch 3840/3970 - Loss: 0.9507
+Epoch 3/5 - Batch 3850/3970 - Loss: 0.8998
+Epoch 3/5 - Batch 3860/3970 - Loss: 0.8934
+Epoch 3/5 - Batch 3870/3970 - Loss: 1.0127
+Epoch 3/5 - Batch 3880/3970 - Loss: 0.9515
+Epoch 3/5 - Batch 3890/3970 - Loss: 0.9214
+Epoch 3/5 - Batch 3900/3970 - Loss: 1.0284
+Epoch 3/5 - Batch 3910/3970 - Loss: 0.9462
+Epoch 3/5 - Batch 3920/3970 - Loss: 0.9183
+Epoch 3/5 - Batch 3930/3970 - Loss: 1.0581
+Epoch 3/5 - Batch 3940/3970 - Loss: 0.9056
+Epoch 3/5 - Batch 3950/3970 - Loss: 0.8882
+Epoch 3/5 - Batch 3960/3970 - Loss: 0.8231
+Epoch 3/5 - Batch 3970/3970 - Loss: 0.8304
+
+Epoch 3/5 Summary:
+Train metrics:
+  accuracy: 0.7134
+  f1_macro: 0.6910
+  f1_micro: 0.7134
+  precision_macro: 0.7750
+  precision_micro: 0.7134
+  recall_macro: 0.6381
+  recall_micro: 0.7134
+Validation metrics:
+  accuracy: 0.7076
+  f1_macro: 0.6545
+  f1_micro: 0.7076
+  precision_macro: 0.7498
+  precision_micro: 0.7076
+  recall_macro: 0.6041
+  recall_micro: 0.7076
+Epoch 4/5 - Batch 10/3970 - Loss: 0.9642
+Epoch 4/5 - Batch 20/3970 - Loss: 0.9916
+Epoch 4/5 - Batch 30/3970 - Loss: 1.0435
+Epoch 4/5 - Batch 40/3970 - Loss: 0.8549
+Epoch 4/5 - Batch 50/3970 - Loss: 0.9402
+Epoch 4/5 - Batch 60/3970 - Loss: 0.7805
+Epoch 4/5 - Batch 70/3970 - Loss: 0.9071
+Epoch 4/5 - Batch 80/3970 - Loss: 0.9442
+Epoch 4/5 - Batch 90/3970 - Loss: 0.9549
+Epoch 4/5 - Batch 100/3970 - Loss: 0.8707
+Epoch 4/5 - Batch 110/3970 - Loss: 0.9750
+Epoch 4/5 - Batch 120/3970 - Loss: 0.8090
+Epoch 4/5 - Batch 130/3970 - Loss: 0.8580
+Epoch 4/5 - Batch 140/3970 - Loss: 1.0790
+Epoch 4/5 - Batch 150/3970 - Loss: 0.9001
+Epoch 4/5 - Batch 160/3970 - Loss: 0.9402
+Epoch 4/5 - Batch 170/3970 - Loss: 0.7628
+Epoch 4/5 - Batch 180/3970 - Loss: 0.9358
+Epoch 4/5 - Batch 190/3970 - Loss: 0.9078
+Epoch 4/5 - Batch 200/3970 - Loss: 0.8265
+Epoch 4/5 - Batch 210/3970 - Loss: 0.8856
+Epoch 4/5 - Batch 220/3970 - Loss: 0.9235
+Epoch 4/5 - Batch 230/3970 - Loss: 0.8569
+Epoch 4/5 - Batch 240/3970 - Loss: 0.9586
+Epoch 4/5 - Batch 250/3970 - Loss: 0.8536
+Epoch 4/5 - Batch 260/3970 - Loss: 0.8466
+Epoch 4/5 - Batch 270/3970 - Loss: 1.0222
+Epoch 4/5 - Batch 280/3970 - Loss: 0.8608
+Epoch 4/5 - Batch 290/3970 - Loss: 1.0745
+Epoch 4/5 - Batch 300/3970 - Loss: 0.9136
+Epoch 4/5 - Batch 310/3970 - Loss: 0.9049
+Epoch 4/5 - Batch 320/3970 - Loss: 0.8615
+Epoch 4/5 - Batch 330/3970 - Loss: 0.8159
+Epoch 4/5 - Batch 340/3970 - Loss: 0.8773
+Epoch 4/5 - Batch 350/3970 - Loss: 0.8223
+Epoch 4/5 - Batch 360/3970 - Loss: 0.9492
+Epoch 4/5 - Batch 370/3970 - Loss: 0.8033
+Epoch 4/5 - Batch 380/3970 - Loss: 0.9002
+Epoch 4/5 - Batch 390/3970 - Loss: 0.9725
+Epoch 4/5 - Batch 400/3970 - Loss: 0.8448
+Epoch 4/5 - Batch 410/3970 - Loss: 0.8557
+Epoch 4/5 - Batch 420/3970 - Loss: 1.0063
+Epoch 4/5 - Batch 430/3970 - Loss: 1.0234
+Epoch 4/5 - Batch 440/3970 - Loss: 0.7918
+Epoch 4/5 - Batch 450/3970 - Loss: 0.8017
+Epoch 4/5 - Batch 460/3970 - Loss: 0.8643
+Epoch 4/5 - Batch 470/3970 - Loss: 0.9265
+Epoch 4/5 - Batch 480/3970 - Loss: 0.9984
+Epoch 4/5 - Batch 490/3970 - Loss: 0.9643
+Epoch 4/5 - Batch 500/3970 - Loss: 0.9351
+Epoch 4/5 - Batch 510/3970 - Loss: 0.8176
+Epoch 4/5 - Batch 520/3970 - Loss: 1.0086
+Epoch 4/5 - Batch 530/3970 - Loss: 1.0536
+Epoch 4/5 - Batch 540/3970 - Loss: 1.0980
+Epoch 4/5 - Batch 550/3970 - Loss: 0.8689
+Epoch 4/5 - Batch 560/3970 - Loss: 1.0015
+Epoch 4/5 - Batch 570/3970 - Loss: 1.1230
+Epoch 4/5 - Batch 580/3970 - Loss: 0.8732
+Epoch 4/5 - Batch 590/3970 - Loss: 0.9217
+Epoch 4/5 - Batch 600/3970 - Loss: 0.8194
+Epoch 4/5 - Batch 610/3970 - Loss: 1.0618
+Epoch 4/5 - Batch 620/3970 - Loss: 0.8857
+Epoch 4/5 - Batch 630/3970 - Loss: 1.0193
+Epoch 4/5 - Batch 640/3970 - Loss: 0.9074
+Epoch 4/5 - Batch 650/3970 - Loss: 1.0021
+Epoch 4/5 - Batch 660/3970 - Loss: 0.8813
+Epoch 4/5 - Batch 670/3970 - Loss: 0.8333
+Epoch 4/5 - Batch 680/3970 - Loss: 0.9758
+Epoch 4/5 - Batch 690/3970 - Loss: 1.0722
+Epoch 4/5 - Batch 700/3970 - Loss: 0.9464
+Epoch 4/5 - Batch 710/3970 - Loss: 0.8970
+Epoch 4/5 - Batch 720/3970 - Loss: 0.9135
+Epoch 4/5 - Batch 730/3970 - Loss: 0.8444
+Epoch 4/5 - Batch 740/3970 - Loss: 1.0148
+Epoch 4/5 - Batch 750/3970 - Loss: 0.9284
+Epoch 4/5 - Batch 760/3970 - Loss: 0.9622
+Epoch 4/5 - Batch 770/3970 - Loss: 0.8635
+Epoch 4/5 - Batch 780/3970 - Loss: 0.9234
+Epoch 4/5 - Batch 790/3970 - Loss: 0.9784
+Epoch 4/5 - Batch 800/3970 - Loss: 1.0074
+Epoch 4/5 - Batch 810/3970 - Loss: 0.9472
+Epoch 4/5 - Batch 820/3970 - Loss: 0.9452
+Epoch 4/5 - Batch 830/3970 - Loss: 0.8301
+Epoch 4/5 - Batch 840/3970 - Loss: 0.8402
+Epoch 4/5 - Batch 850/3970 - Loss: 1.0116
+Epoch 4/5 - Batch 860/3970 - Loss: 0.8851
+Epoch 4/5 - Batch 870/3970 - Loss: 0.8153
+Epoch 4/5 - Batch 880/3970 - Loss: 0.9918
+Epoch 4/5 - Batch 890/3970 - Loss: 0.9869
+Epoch 4/5 - Batch 900/3970 - Loss: 0.9663
+Epoch 4/5 - Batch 910/3970 - Loss: 0.9815
+Epoch 4/5 - Batch 920/3970 - Loss: 0.8236
+Epoch 4/5 - Batch 930/3970 - Loss: 0.9718
+Epoch 4/5 - Batch 940/3970 - Loss: 0.9679
+Epoch 4/5 - Batch 950/3970 - Loss: 1.0016
+Epoch 4/5 - Batch 960/3970 - Loss: 0.8131
+Epoch 4/5 - Batch 970/3970 - Loss: 0.9998
+Epoch 4/5 - Batch 980/3970 - Loss: 1.0506
+Epoch 4/5 - Batch 990/3970 - Loss: 0.9198
+Epoch 4/5 - Batch 1000/3970 - Loss: 0.9587
+Epoch 4/5 - Batch 1010/3970 - Loss: 1.0024
+Epoch 4/5 - Batch 1020/3970 - Loss: 1.0192
+Epoch 4/5 - Batch 1030/3970 - Loss: 1.0395
+Epoch 4/5 - Batch 1040/3970 - Loss: 0.8366
+Epoch 4/5 - Batch 1050/3970 - Loss: 0.9918
+Epoch 4/5 - Batch 1060/3970 - Loss: 0.9029
+Epoch 4/5 - Batch 1070/3970 - Loss: 0.8852
+Epoch 4/5 - Batch 1080/3970 - Loss: 0.9321
+Epoch 4/5 - Batch 1090/3970 - Loss: 0.9346
+Epoch 4/5 - Batch 1100/3970 - Loss: 0.8043
+Epoch 4/5 - Batch 1110/3970 - Loss: 1.0281
+Epoch 4/5 - Batch 1120/3970 - Loss: 0.9495
+Epoch 4/5 - Batch 1130/3970 - Loss: 0.9190
+Epoch 4/5 - Batch 1140/3970 - Loss: 0.9201
+Epoch 4/5 - Batch 1150/3970 - Loss: 0.7879
+Epoch 4/5 - Batch 1160/3970 - Loss: 0.9358
+Epoch 4/5 - Batch 1170/3970 - Loss: 0.8583
+Epoch 4/5 - Batch 1180/3970 - Loss: 0.8227
+Epoch 4/5 - Batch 1190/3970 - Loss: 0.8925
+Epoch 4/5 - Batch 1200/3970 - Loss: 0.9343
+Epoch 4/5 - Batch 1210/3970 - Loss: 0.9861
+Epoch 4/5 - Batch 1220/3970 - Loss: 0.8817
+Epoch 4/5 - Batch 1230/3970 - Loss: 0.9551
+Epoch 4/5 - Batch 1240/3970 - Loss: 0.9630
+Epoch 4/5 - Batch 1250/3970 - Loss: 1.0043
+Epoch 4/5 - Batch 1260/3970 - Loss: 0.9395
+Epoch 4/5 - Batch 1270/3970 - Loss: 0.7572
+Epoch 4/5 - Batch 1280/3970 - Loss: 0.7270
+Epoch 4/5 - Batch 1290/3970 - Loss: 0.8370
+Epoch 4/5 - Batch 1300/3970 - Loss: 0.9670
+Epoch 4/5 - Batch 1310/3970 - Loss: 0.7750
+Epoch 4/5 - Batch 1320/3970 - Loss: 0.7655
+Epoch 4/5 - Batch 1330/3970 - Loss: 0.9931
+Epoch 4/5 - Batch 1340/3970 - Loss: 0.9178
+Epoch 4/5 - Batch 1350/3970 - Loss: 0.9399
+Epoch 4/5 - Batch 1360/3970 - Loss: 1.0128
+Epoch 4/5 - Batch 1370/3970 - Loss: 0.7841
+Epoch 4/5 - Batch 1380/3970 - Loss: 1.0781
+Epoch 4/5 - Batch 1390/3970 - Loss: 0.8902
+Epoch 4/5 - Batch 1400/3970 - Loss: 0.7791
+Epoch 4/5 - Batch 1410/3970 - Loss: 0.9673
+Epoch 4/5 - Batch 1420/3970 - Loss: 0.8679
+Epoch 4/5 - Batch 1430/3970 - Loss: 0.8486
+Epoch 4/5 - Batch 1440/3970 - Loss: 0.8816
+Epoch 4/5 - Batch 1450/3970 - Loss: 0.8270
+Epoch 4/5 - Batch 1460/3970 - Loss: 0.7874
+Epoch 4/5 - Batch 1470/3970 - Loss: 0.9672
+Epoch 4/5 - Batch 1480/3970 - Loss: 0.8375
+Epoch 4/5 - Batch 1490/3970 - Loss: 0.8713
+Epoch 4/5 - Batch 1500/3970 - Loss: 0.9704
+Epoch 4/5 - Batch 1510/3970 - Loss: 0.8317
+Epoch 4/5 - Batch 1520/3970 - Loss: 0.7795
+Epoch 4/5 - Batch 1530/3970 - Loss: 0.9643
+Epoch 4/5 - Batch 1540/3970 - Loss: 0.9947
+Epoch 4/5 - Batch 1550/3970 - Loss: 0.9441
+Epoch 4/5 - Batch 1560/3970 - Loss: 0.9467
+Epoch 4/5 - Batch 1570/3970 - Loss: 0.8068
+Epoch 4/5 - Batch 1580/3970 - Loss: 0.9903
+Epoch 4/5 - Batch 1590/3970 - Loss: 1.0646
+Epoch 4/5 - Batch 1600/3970 - Loss: 0.9160
+Epoch 4/5 - Batch 1610/3970 - Loss: 0.9474
+Epoch 4/5 - Batch 1620/3970 - Loss: 0.7268
+Epoch 4/5 - Batch 1630/3970 - Loss: 1.0334
+Epoch 4/5 - Batch 1640/3970 - Loss: 0.8475
+Epoch 4/5 - Batch 1650/3970 - Loss: 0.9718
+Epoch 4/5 - Batch 1660/3970 - Loss: 0.8693
+Epoch 4/5 - Batch 1670/3970 - Loss: 0.9840
+Epoch 4/5 - Batch 1680/3970 - Loss: 0.8330
+Epoch 4/5 - Batch 1690/3970 - Loss: 0.9512
+Epoch 4/5 - Batch 1700/3970 - Loss: 1.0406
+Epoch 4/5 - Batch 1710/3970 - Loss: 0.9669
+Epoch 4/5 - Batch 1720/3970 - Loss: 0.9803
+Epoch 4/5 - Batch 1730/3970 - Loss: 1.0051
+Epoch 4/5 - Batch 1740/3970 - Loss: 1.1215
+Epoch 4/5 - Batch 1750/3970 - Loss: 0.9234
+Epoch 4/5 - Batch 1760/3970 - Loss: 0.8627
+Epoch 4/5 - Batch 1770/3970 - Loss: 0.9753
+Epoch 4/5 - Batch 1780/3970 - Loss: 0.9070
+Epoch 4/5 - Batch 1790/3970 - Loss: 1.0562
+Epoch 4/5 - Batch 1800/3970 - Loss: 0.8973
+Epoch 4/5 - Batch 1810/3970 - Loss: 0.9928
+Epoch 4/5 - Batch 1820/3970 - Loss: 0.9448
+Epoch 4/5 - Batch 1830/3970 - Loss: 0.8449
+Epoch 4/5 - Batch 1840/3970 - Loss: 1.0536
+Epoch 4/5 - Batch 1850/3970 - Loss: 0.9965
+Epoch 4/5 - Batch 1860/3970 - Loss: 0.9317
+Epoch 4/5 - Batch 1870/3970 - Loss: 0.8701
+Epoch 4/5 - Batch 1880/3970 - Loss: 0.9757
+Epoch 4/5 - Batch 1890/3970 - Loss: 0.8896
+Epoch 4/5 - Batch 1900/3970 - Loss: 1.0202
+Epoch 4/5 - Batch 1910/3970 - Loss: 0.8752
+Epoch 4/5 - Batch 1920/3970 - Loss: 0.9486
+Epoch 4/5 - Batch 1930/3970 - Loss: 0.9442
+Epoch 4/5 - Batch 1940/3970 - Loss: 0.8287
+Epoch 4/5 - Batch 1950/3970 - Loss: 0.9863
+Epoch 4/5 - Batch 1960/3970 - Loss: 0.9395
+Epoch 4/5 - Batch 1970/3970 - Loss: 1.0356
+Epoch 4/5 - Batch 1980/3970 - Loss: 0.9361
+Epoch 4/5 - Batch 1990/3970 - Loss: 0.9270
+Epoch 4/5 - Batch 2000/3970 - Loss: 0.9854
+Epoch 4/5 - Batch 2010/3970 - Loss: 0.8570
+Epoch 4/5 - Batch 2020/3970 - Loss: 0.9672
+Epoch 4/5 - Batch 2030/3970 - Loss: 0.7527
+Epoch 4/5 - Batch 2040/3970 - Loss: 1.0514
+Epoch 4/5 - Batch 2050/3970 - Loss: 0.9305
+Epoch 4/5 - Batch 2060/3970 - Loss: 0.9225
+Epoch 4/5 - Batch 2070/3970 - Loss: 0.8177
+Epoch 4/5 - Batch 2080/3970 - Loss: 0.8381
+Epoch 4/5 - Batch 2090/3970 - Loss: 0.9116
+Epoch 4/5 - Batch 2100/3970 - Loss: 0.7993
+Epoch 4/5 - Batch 2110/3970 - Loss: 1.0765
+Epoch 4/5 - Batch 2120/3970 - Loss: 0.7444
+Epoch 4/5 - Batch 2130/3970 - Loss: 0.7795
+Epoch 4/5 - Batch 2140/3970 - Loss: 0.9191
+Epoch 4/5 - Batch 2150/3970 - Loss: 0.9250
+Epoch 4/5 - Batch 2160/3970 - Loss: 0.7965
+Epoch 4/5 - Batch 2170/3970 - Loss: 1.0121
+Epoch 4/5 - Batch 2180/3970 - Loss: 1.1415
+Epoch 4/5 - Batch 2190/3970 - Loss: 0.8997
+Epoch 4/5 - Batch 2200/3970 - Loss: 0.8802
+Epoch 4/5 - Batch 2210/3970 - Loss: 0.9350
+Epoch 4/5 - Batch 2220/3970 - Loss: 0.8043
+Epoch 4/5 - Batch 2230/3970 - Loss: 0.8577
+Epoch 4/5 - Batch 2240/3970 - Loss: 0.8974
+Epoch 4/5 - Batch 2250/3970 - Loss: 0.9913
+Epoch 4/5 - Batch 2260/3970 - Loss: 0.8781
+Epoch 4/5 - Batch 2270/3970 - Loss: 0.9181
+Epoch 4/5 - Batch 2280/3970 - Loss: 0.8595
+Epoch 4/5 - Batch 2290/3970 - Loss: 0.8624
+Epoch 4/5 - Batch 2300/3970 - Loss: 0.9662
+Epoch 4/5 - Batch 2310/3970 - Loss: 0.9459
+Epoch 4/5 - Batch 2320/3970 - Loss: 1.0058
+Epoch 4/5 - Batch 2330/3970 - Loss: 0.9604
+Epoch 4/5 - Batch 2340/3970 - Loss: 0.8287
+Epoch 4/5 - Batch 2350/3970 - Loss: 0.8981
+Epoch 4/5 - Batch 2360/3970 - Loss: 0.9583
+Epoch 4/5 - Batch 2370/3970 - Loss: 0.9439
+Epoch 4/5 - Batch 2380/3970 - Loss: 0.8837
+Epoch 4/5 - Batch 2390/3970 - Loss: 0.9034
+Epoch 4/5 - Batch 2400/3970 - Loss: 0.9043
+Epoch 4/5 - Batch 2410/3970 - Loss: 0.8482
+Epoch 4/5 - Batch 2420/3970 - Loss: 0.9854
+Epoch 4/5 - Batch 2430/3970 - Loss: 0.8922
+Epoch 4/5 - Batch 2440/3970 - Loss: 0.9383
+Epoch 4/5 - Batch 2450/3970 - Loss: 0.9531
+Epoch 4/5 - Batch 2460/3970 - Loss: 0.9315
+Epoch 4/5 - Batch 2470/3970 - Loss: 0.7919
+Epoch 4/5 - Batch 2480/3970 - Loss: 0.9958
+Epoch 4/5 - Batch 2490/3970 - Loss: 0.7684
+Epoch 4/5 - Batch 2500/3970 - Loss: 0.8378
+Epoch 4/5 - Batch 2510/3970 - Loss: 0.8719
+Epoch 4/5 - Batch 2520/3970 - Loss: 1.0296
+Epoch 4/5 - Batch 2530/3970 - Loss: 0.9515
+Epoch 4/5 - Batch 2540/3970 - Loss: 0.9187
+Epoch 4/5 - Batch 2550/3970 - Loss: 0.8667
+Epoch 4/5 - Batch 2560/3970 - Loss: 0.8927
+Epoch 4/5 - Batch 2570/3970 - Loss: 0.9626
+Epoch 4/5 - Batch 2580/3970 - Loss: 0.8030
+Epoch 4/5 - Batch 2590/3970 - Loss: 0.8650
+Epoch 4/5 - Batch 2600/3970 - Loss: 0.9351
+Epoch 4/5 - Batch 2610/3970 - Loss: 0.8640
+Epoch 4/5 - Batch 2620/3970 - Loss: 0.9643
+Epoch 4/5 - Batch 2630/3970 - Loss: 0.9159
+Epoch 4/5 - Batch 2640/3970 - Loss: 0.9905
+Epoch 4/5 - Batch 2650/3970 - Loss: 0.8257
+Epoch 4/5 - Batch 2660/3970 - Loss: 0.9426
+Epoch 4/5 - Batch 2670/3970 - Loss: 0.8917
+Epoch 4/5 - Batch 2680/3970 - Loss: 1.0847
+Epoch 4/5 - Batch 2690/3970 - Loss: 0.9629
+Epoch 4/5 - Batch 2700/3970 - Loss: 1.1276
+Epoch 4/5 - Batch 2710/3970 - Loss: 1.0084
+Epoch 4/5 - Batch 2720/3970 - Loss: 0.7920
+Epoch 4/5 - Batch 2730/3970 - Loss: 0.9437
+Epoch 4/5 - Batch 2740/3970 - Loss: 0.8391
+Epoch 4/5 - Batch 2750/3970 - Loss: 0.9704
+Epoch 4/5 - Batch 2760/3970 - Loss: 1.0166
+Epoch 4/5 - Batch 2770/3970 - Loss: 0.8834
+Epoch 4/5 - Batch 2780/3970 - Loss: 0.8772
+Epoch 4/5 - Batch 2790/3970 - Loss: 1.0348
+Epoch 4/5 - Batch 2800/3970 - Loss: 0.8208
+Epoch 4/5 - Batch 2810/3970 - Loss: 0.8527
+Epoch 4/5 - Batch 2820/3970 - Loss: 0.8135
+Epoch 4/5 - Batch 2830/3970 - Loss: 0.9532
+Epoch 4/5 - Batch 2840/3970 - Loss: 0.9136
+Epoch 4/5 - Batch 2850/3970 - Loss: 0.9583
+Epoch 4/5 - Batch 2860/3970 - Loss: 0.8831
+Epoch 4/5 - Batch 2870/3970 - Loss: 0.8254
+Epoch 4/5 - Batch 2880/3970 - Loss: 0.9364
+Epoch 4/5 - Batch 2890/3970 - Loss: 0.9161
+Epoch 4/5 - Batch 2900/3970 - Loss: 0.7803
+Epoch 4/5 - Batch 2910/3970 - Loss: 0.8190
+Epoch 4/5 - Batch 2920/3970 - Loss: 1.0261
+Epoch 4/5 - Batch 2930/3970 - Loss: 1.0116
+Epoch 4/5 - Batch 2940/3970 - Loss: 0.9273
+Epoch 4/5 - Batch 2950/3970 - Loss: 0.8530
+Epoch 4/5 - Batch 2960/3970 - Loss: 0.8270
+Epoch 4/5 - Batch 2970/3970 - Loss: 0.8208
+Epoch 4/5 - Batch 2980/3970 - Loss: 0.8815
+Epoch 4/5 - Batch 2990/3970 - Loss: 0.8998
+Epoch 4/5 - Batch 3000/3970 - Loss: 0.9352
+Epoch 4/5 - Batch 3010/3970 - Loss: 0.9346
+Epoch 4/5 - Batch 3020/3970 - Loss: 0.9982
+Epoch 4/5 - Batch 3030/3970 - Loss: 0.8096
+Epoch 4/5 - Batch 3040/3970 - Loss: 1.0517
+Epoch 4/5 - Batch 3050/3970 - Loss: 1.0383
+Epoch 4/5 - Batch 3060/3970 - Loss: 0.8832
+Epoch 4/5 - Batch 3070/3970 - Loss: 1.1001
+Epoch 4/5 - Batch 3080/3970 - Loss: 0.8815
+Epoch 4/5 - Batch 3090/3970 - Loss: 0.9551
+Epoch 4/5 - Batch 3100/3970 - Loss: 0.9528
+Epoch 4/5 - Batch 3110/3970 - Loss: 1.0545
+Epoch 4/5 - Batch 3120/3970 - Loss: 0.8590
+Epoch 4/5 - Batch 3130/3970 - Loss: 1.0730
+Epoch 4/5 - Batch 3140/3970 - Loss: 0.9962
+Epoch 4/5 - Batch 3150/3970 - Loss: 0.8933
+Epoch 4/5 - Batch 3160/3970 - Loss: 0.9306
+Epoch 4/5 - Batch 3170/3970 - Loss: 0.8194
+Epoch 4/5 - Batch 3180/3970 - Loss: 1.0362
+Epoch 4/5 - Batch 3190/3970 - Loss: 1.0591
+Epoch 4/5 - Batch 3200/3970 - Loss: 0.9039
+Epoch 4/5 - Batch 3210/3970 - Loss: 0.8903
+Epoch 4/5 - Batch 3220/3970 - Loss: 0.7510
+Epoch 4/5 - Batch 3230/3970 - Loss: 1.0093
+Epoch 4/5 - Batch 3240/3970 - Loss: 0.8081
+Epoch 4/5 - Batch 3250/3970 - Loss: 0.8950
+Epoch 4/5 - Batch 3260/3970 - Loss: 0.8896
+Epoch 4/5 - Batch 3270/3970 - Loss: 0.9971
+Epoch 4/5 - Batch 3280/3970 - Loss: 1.0697
+Epoch 4/5 - Batch 3290/3970 - Loss: 0.8483
+Epoch 4/5 - Batch 3300/3970 - Loss: 0.8738
+Epoch 4/5 - Batch 3310/3970 - Loss: 0.9214
+Epoch 4/5 - Batch 3320/3970 - Loss: 0.8972
+Epoch 4/5 - Batch 3330/3970 - Loss: 0.9357
+Epoch 4/5 - Batch 3340/3970 - Loss: 1.0637
+Epoch 4/5 - Batch 3350/3970 - Loss: 0.9899
+Epoch 4/5 - Batch 3360/3970 - Loss: 1.0147
+Epoch 4/5 - Batch 3370/3970 - Loss: 0.9422
+Epoch 4/5 - Batch 3380/3970 - Loss: 1.0711
+Epoch 4/5 - Batch 3390/3970 - Loss: 0.9292
+Epoch 4/5 - Batch 3400/3970 - Loss: 0.8553
+Epoch 4/5 - Batch 3410/3970 - Loss: 0.7839
+Epoch 4/5 - Batch 3420/3970 - Loss: 0.8860
+Epoch 4/5 - Batch 3430/3970 - Loss: 0.9630
+Epoch 4/5 - Batch 3440/3970 - Loss: 1.0070
+Epoch 4/5 - Batch 3450/3970 - Loss: 0.8548
+Epoch 4/5 - Batch 3460/3970 - Loss: 0.9316
+Epoch 4/5 - Batch 3470/3970 - Loss: 1.0474
+Epoch 4/5 - Batch 3480/3970 - Loss: 0.9653
+Epoch 4/5 - Batch 3490/3970 - Loss: 0.8420
+Epoch 4/5 - Batch 3500/3970 - Loss: 0.8509
+Epoch 4/5 - Batch 3510/3970 - Loss: 0.9302
+Epoch 4/5 - Batch 3520/3970 - Loss: 0.7936
+Epoch 4/5 - Batch 3530/3970 - Loss: 0.9756
+Epoch 4/5 - Batch 3540/3970 - Loss: 0.9021
+Epoch 4/5 - Batch 3550/3970 - Loss: 0.9255
+Epoch 4/5 - Batch 3560/3970 - Loss: 1.0015
+Epoch 4/5 - Batch 3570/3970 - Loss: 0.8344
+Epoch 4/5 - Batch 3580/3970 - Loss: 0.8977
+Epoch 4/5 - Batch 3590/3970 - Loss: 0.7577
+Epoch 4/5 - Batch 3600/3970 - Loss: 1.0261
+Epoch 4/5 - Batch 3610/3970 - Loss: 0.8721
+Epoch 4/5 - Batch 3620/3970 - Loss: 1.0075
+Epoch 4/5 - Batch 3630/3970 - Loss: 0.9379
+Epoch 4/5 - Batch 3640/3970 - Loss: 0.9107
+Epoch 4/5 - Batch 3650/3970 - Loss: 0.8302
+Epoch 4/5 - Batch 3660/3970 - Loss: 0.8154
+Epoch 4/5 - Batch 3670/3970 - Loss: 0.8793
+Epoch 4/5 - Batch 3680/3970 - Loss: 0.9706
+Epoch 4/5 - Batch 3690/3970 - Loss: 0.9091
+Epoch 4/5 - Batch 3700/3970 - Loss: 0.7502
+Epoch 4/5 - Batch 3710/3970 - Loss: 0.8360
+Epoch 4/5 - Batch 3720/3970 - Loss: 1.0654
+Epoch 4/5 - Batch 3730/3970 - Loss: 0.9790
+Epoch 4/5 - Batch 3740/3970 - Loss: 0.9188
+Epoch 4/5 - Batch 3750/3970 - Loss: 0.8855
+Epoch 4/5 - Batch 3760/3970 - Loss: 1.0274
+Epoch 4/5 - Batch 3770/3970 - Loss: 0.9400
+Epoch 4/5 - Batch 3780/3970 - Loss: 0.9574
+Epoch 4/5 - Batch 3790/3970 - Loss: 0.9694
+Epoch 4/5 - Batch 3800/3970 - Loss: 0.9528
+Epoch 4/5 - Batch 3810/3970 - Loss: 0.9405
+Epoch 4/5 - Batch 3820/3970 - Loss: 0.8370
+Epoch 4/5 - Batch 3830/3970 - Loss: 0.8311
+Epoch 4/5 - Batch 3840/3970 - Loss: 0.8560
+Epoch 4/5 - Batch 3850/3970 - Loss: 0.9777
+Epoch 4/5 - Batch 3860/3970 - Loss: 0.9118
+Epoch 4/5 - Batch 3870/3970 - Loss: 0.9948
+Epoch 4/5 - Batch 3880/3970 - Loss: 0.8486
+Epoch 4/5 - Batch 3890/3970 - Loss: 0.9121
+Epoch 4/5 - Batch 3900/3970 - Loss: 0.8502
+Epoch 4/5 - Batch 3910/3970 - Loss: 0.8771
+Epoch 4/5 - Batch 3920/3970 - Loss: 0.7508
+Epoch 4/5 - Batch 3930/3970 - Loss: 1.0511
+Epoch 4/5 - Batch 3940/3970 - Loss: 0.8496
+Epoch 4/5 - Batch 3950/3970 - Loss: 1.0334
+Epoch 4/5 - Batch 3960/3970 - Loss: 0.9806
+Epoch 4/5 - Batch 3970/3970 - Loss: 1.0754
+
+Epoch 4/5 Summary:
+Train metrics:
+  accuracy: 0.7207
+  f1_macro: 0.7117
+  f1_micro: 0.7207
+  precision_macro: 0.7889
+  precision_micro: 0.7207
+  recall_macro: 0.6613
+  recall_micro: 0.7207
+Validation metrics:
+  accuracy: 0.7105
+  f1_macro: 0.6560
+  f1_micro: 0.7105
+  precision_macro: 0.7562
+  precision_micro: 0.7105
+  recall_macro: 0.6055
+  recall_micro: 0.7105
+Epoch 5/5 - Batch 10/3970 - Loss: 0.9456
+Epoch 5/5 - Batch 20/3970 - Loss: 0.8101
+Epoch 5/5 - Batch 30/3970 - Loss: 0.8709
+Epoch 5/5 - Batch 40/3970 - Loss: 1.0012
+Epoch 5/5 - Batch 50/3970 - Loss: 0.8167
+Epoch 5/5 - Batch 60/3970 - Loss: 0.8329
+Epoch 5/5 - Batch 70/3970 - Loss: 0.8465
+Epoch 5/5 - Batch 80/3970 - Loss: 1.0240
+Epoch 5/5 - Batch 90/3970 - Loss: 0.9510
+Epoch 5/5 - Batch 100/3970 - Loss: 1.0049
+Epoch 5/5 - Batch 110/3970 - Loss: 0.9556
+Epoch 5/5 - Batch 120/3970 - Loss: 0.8607
+Epoch 5/5 - Batch 130/3970 - Loss: 0.8680
+Epoch 5/5 - Batch 140/3970 - Loss: 0.8912
+Epoch 5/5 - Batch 150/3970 - Loss: 0.9734
+Epoch 5/5 - Batch 160/3970 - Loss: 1.0070
+Epoch 5/5 - Batch 170/3970 - Loss: 0.9586
+Epoch 5/5 - Batch 180/3970 - Loss: 1.0762
+Epoch 5/5 - Batch 190/3970 - Loss: 0.7932
+Epoch 5/5 - Batch 200/3970 - Loss: 0.7549
+Epoch 5/5 - Batch 210/3970 - Loss: 0.9215
+Epoch 5/5 - Batch 220/3970 - Loss: 1.0335
+Epoch 5/5 - Batch 230/3970 - Loss: 0.9684
+Epoch 5/5 - Batch 240/3970 - Loss: 1.0405
+Epoch 5/5 - Batch 250/3970 - Loss: 0.8695
+Epoch 5/5 - Batch 260/3970 - Loss: 0.9476
+Epoch 5/5 - Batch 270/3970 - Loss: 0.9709
+Epoch 5/5 - Batch 280/3970 - Loss: 0.9149
+Epoch 5/5 - Batch 290/3970 - Loss: 0.9795
+Epoch 5/5 - Batch 300/3970 - Loss: 0.8928
+Epoch 5/5 - Batch 310/3970 - Loss: 0.9930
+Epoch 5/5 - Batch 320/3970 - Loss: 0.9163
+Epoch 5/5 - Batch 330/3970 - Loss: 0.8875
+Epoch 5/5 - Batch 340/3970 - Loss: 0.8577
+Epoch 5/5 - Batch 350/3970 - Loss: 0.8813
+Epoch 5/5 - Batch 360/3970 - Loss: 1.0263
+Epoch 5/5 - Batch 370/3970 - Loss: 1.0073
+Epoch 5/5 - Batch 380/3970 - Loss: 0.9355
+Epoch 5/5 - Batch 390/3970 - Loss: 0.8884
+Epoch 5/5 - Batch 400/3970 - Loss: 1.0415
+Epoch 5/5 - Batch 410/3970 - Loss: 0.8414
+Epoch 5/5 - Batch 420/3970 - Loss: 0.8998
+Epoch 5/5 - Batch 430/3970 - Loss: 0.8516
+Epoch 5/5 - Batch 440/3970 - Loss: 0.8720
+Epoch 5/5 - Batch 450/3970 - Loss: 0.8427
+Epoch 5/5 - Batch 460/3970 - Loss: 0.9726
+Epoch 5/5 - Batch 470/3970 - Loss: 0.8979
+Epoch 5/5 - Batch 480/3970 - Loss: 0.9134
+Epoch 5/5 - Batch 490/3970 - Loss: 0.9662
+Epoch 5/5 - Batch 500/3970 - Loss: 0.9986
+Epoch 5/5 - Batch 510/3970 - Loss: 0.9920
+Epoch 5/5 - Batch 520/3970 - Loss: 0.9090
+Epoch 5/5 - Batch 530/3970 - Loss: 0.8508
+Epoch 5/5 - Batch 540/3970 - Loss: 1.0206
+Epoch 5/5 - Batch 550/3970 - Loss: 0.7901
+Epoch 5/5 - Batch 560/3970 - Loss: 0.9114
+Epoch 5/5 - Batch 570/3970 - Loss: 0.9140
+Epoch 5/5 - Batch 580/3970 - Loss: 0.9329
+Epoch 5/5 - Batch 590/3970 - Loss: 0.9673
+Epoch 5/5 - Batch 600/3970 - Loss: 0.8963
+Epoch 5/5 - Batch 610/3970 - Loss: 0.9062
+Epoch 5/5 - Batch 620/3970 - Loss: 0.8030
+Epoch 5/5 - Batch 630/3970 - Loss: 0.9137
+Epoch 5/5 - Batch 640/3970 - Loss: 0.8899
+Epoch 5/5 - Batch 650/3970 - Loss: 0.9820
+Epoch 5/5 - Batch 660/3970 - Loss: 0.9565
+Epoch 5/5 - Batch 670/3970 - Loss: 0.8855
+Epoch 5/5 - Batch 680/3970 - Loss: 0.9938
+Epoch 5/5 - Batch 690/3970 - Loss: 0.8734
+Epoch 5/5 - Batch 700/3970 - Loss: 0.8764
+Epoch 5/5 - Batch 710/3970 - Loss: 0.9583
+Epoch 5/5 - Batch 720/3970 - Loss: 0.7996
+Epoch 5/5 - Batch 730/3970 - Loss: 0.8650
+Epoch 5/5 - Batch 740/3970 - Loss: 0.6995
+Epoch 5/5 - Batch 750/3970 - Loss: 1.0228
+Epoch 5/5 - Batch 760/3970 - Loss: 0.9091
+Epoch 5/5 - Batch 770/3970 - Loss: 0.6727
+Epoch 5/5 - Batch 780/3970 - Loss: 1.0072
+Epoch 5/5 - Batch 790/3970 - Loss: 0.9355
+Epoch 5/5 - Batch 800/3970 - Loss: 0.9303
+Epoch 5/5 - Batch 810/3970 - Loss: 1.0350
+Epoch 5/5 - Batch 820/3970 - Loss: 0.9101
+Epoch 5/5 - Batch 830/3970 - Loss: 0.8023
+Epoch 5/5 - Batch 840/3970 - Loss: 0.9257
+Epoch 5/5 - Batch 850/3970 - Loss: 0.9813
+Epoch 5/5 - Batch 860/3970 - Loss: 0.8389
+Epoch 5/5 - Batch 870/3970 - Loss: 1.0741
+Epoch 5/5 - Batch 880/3970 - Loss: 0.9052
+Epoch 5/5 - Batch 890/3970 - Loss: 1.0099
+Epoch 5/5 - Batch 900/3970 - Loss: 0.9026
+Epoch 5/5 - Batch 910/3970 - Loss: 0.8420
+Epoch 5/5 - Batch 920/3970 - Loss: 0.7894
+Epoch 5/5 - Batch 930/3970 - Loss: 0.8733
+Epoch 5/5 - Batch 940/3970 - Loss: 0.8847
+Epoch 5/5 - Batch 950/3970 - Loss: 0.8880
+Epoch 5/5 - Batch 960/3970 - Loss: 0.8810
+Epoch 5/5 - Batch 970/3970 - Loss: 1.0053
+Epoch 5/5 - Batch 980/3970 - Loss: 0.8749
+Epoch 5/5 - Batch 990/3970 - Loss: 0.9610
+Epoch 5/5 - Batch 1000/3970 - Loss: 0.9748
+Epoch 5/5 - Batch 1010/3970 - Loss: 0.8786
+Epoch 5/5 - Batch 1020/3970 - Loss: 0.9879
+Epoch 5/5 - Batch 1030/3970 - Loss: 0.8896
+Epoch 5/5 - Batch 1040/3970 - Loss: 0.8723
+Epoch 5/5 - Batch 1050/3970 - Loss: 0.8861
+Epoch 5/5 - Batch 1060/3970 - Loss: 0.9083
+Epoch 5/5 - Batch 1070/3970 - Loss: 0.8756
+Epoch 5/5 - Batch 1080/3970 - Loss: 0.8598
+Epoch 5/5 - Batch 1090/3970 - Loss: 1.1053
+Epoch 5/5 - Batch 1100/3970 - Loss: 0.8686
+Epoch 5/5 - Batch 1110/3970 - Loss: 0.8708
+Epoch 5/5 - Batch 1120/3970 - Loss: 0.9996
+Epoch 5/5 - Batch 1130/3970 - Loss: 0.9324
+Epoch 5/5 - Batch 1140/3970 - Loss: 1.0672
+Epoch 5/5 - Batch 1150/3970 - Loss: 1.0321
+Epoch 5/5 - Batch 1160/3970 - Loss: 0.8262
+Epoch 5/5 - Batch 1170/3970 - Loss: 0.7399
+Epoch 5/5 - Batch 1180/3970 - Loss: 0.8560
+Epoch 5/5 - Batch 1190/3970 - Loss: 0.9477
+Epoch 5/5 - Batch 1200/3970 - Loss: 0.8418
+Epoch 5/5 - Batch 1210/3970 - Loss: 0.9604
+Epoch 5/5 - Batch 1220/3970 - Loss: 0.9982
+Epoch 5/5 - Batch 1230/3970 - Loss: 0.7665
+Epoch 5/5 - Batch 1240/3970 - Loss: 0.8396
+Epoch 5/5 - Batch 1250/3970 - Loss: 0.9780
+Epoch 5/5 - Batch 1260/3970 - Loss: 0.7539
+Epoch 5/5 - Batch 1270/3970 - Loss: 0.9468
+Epoch 5/5 - Batch 1280/3970 - Loss: 0.9775
+Epoch 5/5 - Batch 1290/3970 - Loss: 0.8850
+Epoch 5/5 - Batch 1300/3970 - Loss: 0.9342
+Epoch 5/5 - Batch 1310/3970 - Loss: 0.8462
+Epoch 5/5 - Batch 1320/3970 - Loss: 0.9793
+Epoch 5/5 - Batch 1330/3970 - Loss: 0.9036
+Epoch 5/5 - Batch 1340/3970 - Loss: 1.0839
+Epoch 5/5 - Batch 1350/3970 - Loss: 0.8703
+Epoch 5/5 - Batch 1360/3970 - Loss: 1.0109
+Epoch 5/5 - Batch 1370/3970 - Loss: 0.8751
+Epoch 5/5 - Batch 1380/3970 - Loss: 0.8749
+Epoch 5/5 - Batch 1390/3970 - Loss: 1.0811
+Epoch 5/5 - Batch 1400/3970 - Loss: 0.8094
+Epoch 5/5 - Batch 1410/3970 - Loss: 0.8585
+Epoch 5/5 - Batch 1420/3970 - Loss: 0.8385
+Epoch 5/5 - Batch 1430/3970 - Loss: 0.8328
+Epoch 5/5 - Batch 1440/3970 - Loss: 0.9553
+Epoch 5/5 - Batch 1450/3970 - Loss: 0.9964
+Epoch 5/5 - Batch 1460/3970 - Loss: 0.8925
+Epoch 5/5 - Batch 1470/3970 - Loss: 0.8573
+Epoch 5/5 - Batch 1480/3970 - Loss: 0.8940
+Epoch 5/5 - Batch 1490/3970 - Loss: 0.9869
+Epoch 5/5 - Batch 1500/3970 - Loss: 0.8722
+Epoch 5/5 - Batch 1510/3970 - Loss: 0.9173
+Epoch 5/5 - Batch 1520/3970 - Loss: 0.9932
+Epoch 5/5 - Batch 1530/3970 - Loss: 0.9303
+Epoch 5/5 - Batch 1540/3970 - Loss: 0.9054
+Epoch 5/5 - Batch 1550/3970 - Loss: 0.9808
+Epoch 5/5 - Batch 1560/3970 - Loss: 0.9549
+Epoch 5/5 - Batch 1570/3970 - Loss: 1.1194
+Epoch 5/5 - Batch 1580/3970 - Loss: 0.8153
+Epoch 5/5 - Batch 1590/3970 - Loss: 0.8211
+Epoch 5/5 - Batch 1600/3970 - Loss: 0.8251
+Epoch 5/5 - Batch 1610/3970 - Loss: 0.8329
+Epoch 5/5 - Batch 1620/3970 - Loss: 0.7496
+Epoch 5/5 - Batch 1630/3970 - Loss: 0.8992
+Epoch 5/5 - Batch 1640/3970 - Loss: 0.8453
+Epoch 5/5 - Batch 1650/3970 - Loss: 0.8805
+Epoch 5/5 - Batch 1660/3970 - Loss: 0.7960
+Epoch 5/5 - Batch 1670/3970 - Loss: 0.9377
+Epoch 5/5 - Batch 1680/3970 - Loss: 0.8463
+Epoch 5/5 - Batch 1690/3970 - Loss: 0.9245
+Epoch 5/5 - Batch 1700/3970 - Loss: 0.7995
+Epoch 5/5 - Batch 1710/3970 - Loss: 0.8651
+Epoch 5/5 - Batch 1720/3970 - Loss: 0.8778
+Epoch 5/5 - Batch 1730/3970 - Loss: 0.9284
+Epoch 5/5 - Batch 1740/3970 - Loss: 0.9152
+Epoch 5/5 - Batch 1750/3970 - Loss: 0.8515
+Epoch 5/5 - Batch 1760/3970 - Loss: 0.7047
+Epoch 5/5 - Batch 1770/3970 - Loss: 0.9393
+Epoch 5/5 - Batch 1780/3970 - Loss: 1.0184
+Epoch 5/5 - Batch 1790/3970 - Loss: 0.9117
+Epoch 5/5 - Batch 1800/3970 - Loss: 0.9223
+Epoch 5/5 - Batch 1810/3970 - Loss: 0.8240
+Epoch 5/5 - Batch 1820/3970 - Loss: 0.8560
+Epoch 5/5 - Batch 1830/3970 - Loss: 0.8588
+Epoch 5/5 - Batch 1840/3970 - Loss: 0.8838
+Epoch 5/5 - Batch 1850/3970 - Loss: 0.9179
+Epoch 5/5 - Batch 1860/3970 - Loss: 0.8002
+Epoch 5/5 - Batch 1870/3970 - Loss: 0.9476
+Epoch 5/5 - Batch 1880/3970 - Loss: 1.0474
+Epoch 5/5 - Batch 1890/3970 - Loss: 0.9348
+Epoch 5/5 - Batch 1900/3970 - Loss: 0.8961
+Epoch 5/5 - Batch 1910/3970 - Loss: 0.7605
+Epoch 5/5 - Batch 1920/3970 - Loss: 0.8516
+Epoch 5/5 - Batch 1930/3970 - Loss: 0.8284
+Epoch 5/5 - Batch 1940/3970 - Loss: 0.9182
+Epoch 5/5 - Batch 1950/3970 - Loss: 0.8957
+Epoch 5/5 - Batch 1960/3970 - Loss: 0.8852
+Epoch 5/5 - Batch 1970/3970 - Loss: 0.9287
+Epoch 5/5 - Batch 1980/3970 - Loss: 0.8222
+Epoch 5/5 - Batch 1990/3970 - Loss: 0.9129
+Epoch 5/5 - Batch 2000/3970 - Loss: 0.9234
+Epoch 5/5 - Batch 2010/3970 - Loss: 0.8930
+Epoch 5/5 - Batch 2020/3970 - Loss: 0.9673
+Epoch 5/5 - Batch 2030/3970 - Loss: 0.9439
+Epoch 5/5 - Batch 2040/3970 - Loss: 0.7573
+Epoch 5/5 - Batch 2050/3970 - Loss: 0.8695
+Epoch 5/5 - Batch 2060/3970 - Loss: 1.1331
+Epoch 5/5 - Batch 2070/3970 - Loss: 0.8875
+Epoch 5/5 - Batch 2080/3970 - Loss: 0.8956
+Epoch 5/5 - Batch 2090/3970 - Loss: 0.9957
+Epoch 5/5 - Batch 2100/3970 - Loss: 0.9269
+Epoch 5/5 - Batch 2110/3970 - Loss: 0.9820
+Epoch 5/5 - Batch 2120/3970 - Loss: 0.9371
+Epoch 5/5 - Batch 2130/3970 - Loss: 0.8569
+Epoch 5/5 - Batch 2140/3970 - Loss: 0.8695
+Epoch 5/5 - Batch 2150/3970 - Loss: 0.8142
+Epoch 5/5 - Batch 2160/3970 - Loss: 0.9557
+Epoch 5/5 - Batch 2170/3970 - Loss: 1.0063
+Epoch 5/5 - Batch 2180/3970 - Loss: 0.8105
+Epoch 5/5 - Batch 2190/3970 - Loss: 0.8293
+Epoch 5/5 - Batch 2200/3970 - Loss: 1.0045
+Epoch 5/5 - Batch 2210/3970 - Loss: 0.8197
+Epoch 5/5 - Batch 2220/3970 - Loss: 0.8492
+Epoch 5/5 - Batch 2230/3970 - Loss: 0.8321
+Epoch 5/5 - Batch 2240/3970 - Loss: 0.9662
+Epoch 5/5 - Batch 2250/3970 - Loss: 0.9642
+Epoch 5/5 - Batch 2260/3970 - Loss: 0.9842
+Epoch 5/5 - Batch 2270/3970 - Loss: 0.8737
+Epoch 5/5 - Batch 2280/3970 - Loss: 0.8984
+Epoch 5/5 - Batch 2290/3970 - Loss: 0.9462
+Epoch 5/5 - Batch 2300/3970 - Loss: 0.9180
+Epoch 5/5 - Batch 2310/3970 - Loss: 0.7531
+Epoch 5/5 - Batch 2320/3970 - Loss: 0.9277
+Epoch 5/5 - Batch 2330/3970 - Loss: 0.9026
+Epoch 5/5 - Batch 2340/3970 - Loss: 0.8924
+Epoch 5/5 - Batch 2350/3970 - Loss: 0.8733
+Epoch 5/5 - Batch 2360/3970 - Loss: 0.9498
+Epoch 5/5 - Batch 2370/3970 - Loss: 0.7744
+Epoch 5/5 - Batch 2380/3970 - Loss: 0.9080
+Epoch 5/5 - Batch 2390/3970 - Loss: 0.8080
+Epoch 5/5 - Batch 2400/3970 - Loss: 0.8429
+Epoch 5/5 - Batch 2410/3970 - Loss: 1.0280
+Epoch 5/5 - Batch 2420/3970 - Loss: 0.9027
+Epoch 5/5 - Batch 2430/3970 - Loss: 1.0795
+Epoch 5/5 - Batch 2440/3970 - Loss: 1.1183
+Epoch 5/5 - Batch 2450/3970 - Loss: 0.8402
+Epoch 5/5 - Batch 2460/3970 - Loss: 0.8920
+Epoch 5/5 - Batch 2470/3970 - Loss: 0.9056
+Epoch 5/5 - Batch 2480/3970 - Loss: 0.9993
+Epoch 5/5 - Batch 2490/3970 - Loss: 0.8179
+Epoch 5/5 - Batch 2500/3970 - Loss: 0.8379
+Epoch 5/5 - Batch 2510/3970 - Loss: 0.8794
+Epoch 5/5 - Batch 2520/3970 - Loss: 0.8974
+Epoch 5/5 - Batch 2530/3970 - Loss: 0.7902
+Epoch 5/5 - Batch 2540/3970 - Loss: 0.9492
+Epoch 5/5 - Batch 2550/3970 - Loss: 0.7855
+Epoch 5/5 - Batch 2560/3970 - Loss: 0.8112
+Epoch 5/5 - Batch 2570/3970 - Loss: 1.0731
+Epoch 5/5 - Batch 2580/3970 - Loss: 0.8357
+Epoch 5/5 - Batch 2590/3970 - Loss: 0.8075
+Epoch 5/5 - Batch 2600/3970 - Loss: 0.8310
+Epoch 5/5 - Batch 2610/3970 - Loss: 0.7040
+Epoch 5/5 - Batch 2620/3970 - Loss: 0.8255
+Epoch 5/5 - Batch 2630/3970 - Loss: 0.7365
+Epoch 5/5 - Batch 2640/3970 - Loss: 1.0492
+Epoch 5/5 - Batch 2650/3970 - Loss: 0.8337
+Epoch 5/5 - Batch 2660/3970 - Loss: 0.8746
+Epoch 5/5 - Batch 2670/3970 - Loss: 1.0018
+Epoch 5/5 - Batch 2680/3970 - Loss: 0.9371
+Epoch 5/5 - Batch 2690/3970 - Loss: 1.0659
+Epoch 5/5 - Batch 2700/3970 - Loss: 0.8510
+Epoch 5/5 - Batch 2710/3970 - Loss: 0.8076
+Epoch 5/5 - Batch 2720/3970 - Loss: 1.0362
+Epoch 5/5 - Batch 2730/3970 - Loss: 0.8723
+Epoch 5/5 - Batch 2740/3970 - Loss: 0.9776
+Epoch 5/5 - Batch 2750/3970 - Loss: 0.8147
+Epoch 5/5 - Batch 2760/3970 - Loss: 0.8501
+Epoch 5/5 - Batch 2770/3970 - Loss: 1.0165
+Epoch 5/5 - Batch 2780/3970 - Loss: 0.7698
+Epoch 5/5 - Batch 2790/3970 - Loss: 0.8909
+Epoch 5/5 - Batch 2800/3970 - Loss: 0.8084
+Epoch 5/5 - Batch 2810/3970 - Loss: 0.9143
+Epoch 5/5 - Batch 2820/3970 - Loss: 0.7914
+Epoch 5/5 - Batch 2830/3970 - Loss: 0.7969
+Epoch 5/5 - Batch 2840/3970 - Loss: 0.9397
+Epoch 5/5 - Batch 2850/3970 - Loss: 0.8795
+Epoch 5/5 - Batch 2860/3970 - Loss: 0.9964
+Epoch 5/5 - Batch 2870/3970 - Loss: 0.8858
+Epoch 5/5 - Batch 2880/3970 - Loss: 0.8501
+Epoch 5/5 - Batch 2890/3970 - Loss: 0.9651
+Epoch 5/5 - Batch 2900/3970 - Loss: 0.8138
+Epoch 5/5 - Batch 2910/3970 - Loss: 1.0203
+Epoch 5/5 - Batch 2920/3970 - Loss: 0.7546
+Epoch 5/5 - Batch 2930/3970 - Loss: 0.8974
+Epoch 5/5 - Batch 2940/3970 - Loss: 0.8942
+Epoch 5/5 - Batch 2950/3970 - Loss: 0.8305
+Epoch 5/5 - Batch 2960/3970 - Loss: 0.8512
+Epoch 5/5 - Batch 2970/3970 - Loss: 0.8631
+Epoch 5/5 - Batch 2980/3970 - Loss: 1.0454
+Epoch 5/5 - Batch 2990/3970 - Loss: 0.9074
+Epoch 5/5 - Batch 3000/3970 - Loss: 1.0321
+Epoch 5/5 - Batch 3010/3970 - Loss: 0.9472
+Epoch 5/5 - Batch 3020/3970 - Loss: 0.8658
+Epoch 5/5 - Batch 3030/3970 - Loss: 0.9829
+Epoch 5/5 - Batch 3040/3970 - Loss: 0.9296
+Epoch 5/5 - Batch 3050/3970 - Loss: 0.9820
+Epoch 5/5 - Batch 3060/3970 - Loss: 0.9389
+Epoch 5/5 - Batch 3070/3970 - Loss: 0.7780
+Epoch 5/5 - Batch 3080/3970 - Loss: 0.8563
+Epoch 5/5 - Batch 3090/3970 - Loss: 0.9083
+Epoch 5/5 - Batch 3100/3970 - Loss: 0.9671
+Epoch 5/5 - Batch 3110/3970 - Loss: 0.7664
+Epoch 5/5 - Batch 3120/3970 - Loss: 0.7928
+Epoch 5/5 - Batch 3130/3970 - Loss: 0.9632
+Epoch 5/5 - Batch 3140/3970 - Loss: 0.8887
+Epoch 5/5 - Batch 3150/3970 - Loss: 0.8601
+Epoch 5/5 - Batch 3160/3970 - Loss: 0.9525
+Epoch 5/5 - Batch 3170/3970 - Loss: 0.9344
+Epoch 5/5 - Batch 3180/3970 - Loss: 0.7720
+Epoch 5/5 - Batch 3190/3970 - Loss: 0.9122
+Epoch 5/5 - Batch 3200/3970 - Loss: 0.9017
+Epoch 5/5 - Batch 3210/3970 - Loss: 1.0831
+Epoch 5/5 - Batch 3220/3970 - Loss: 0.9598
+Epoch 5/5 - Batch 3230/3970 - Loss: 0.7135
+Epoch 5/5 - Batch 3240/3970 - Loss: 0.9191
+Epoch 5/5 - Batch 3250/3970 - Loss: 0.9908
+Epoch 5/5 - Batch 3260/3970 - Loss: 0.9657
+Epoch 5/5 - Batch 3270/3970 - Loss: 0.9050
+Epoch 5/5 - Batch 3280/3970 - Loss: 0.7731
+Epoch 5/5 - Batch 3290/3970 - Loss: 0.9344
+Epoch 5/5 - Batch 3300/3970 - Loss: 0.8957
+Epoch 5/5 - Batch 3310/3970 - Loss: 1.0222
+Epoch 5/5 - Batch 3320/3970 - Loss: 0.7005
+Epoch 5/5 - Batch 3330/3970 - Loss: 1.0193
+Epoch 5/5 - Batch 3340/3970 - Loss: 0.8921
+Epoch 5/5 - Batch 3350/3970 - Loss: 1.0233
+Epoch 5/5 - Batch 3360/3970 - Loss: 0.8585
+Epoch 5/5 - Batch 3370/3970 - Loss: 0.9680
+Epoch 5/5 - Batch 3380/3970 - Loss: 0.8845
+Epoch 5/5 - Batch 3390/3970 - Loss: 0.8870
+Epoch 5/5 - Batch 3400/3970 - Loss: 0.8145
+Epoch 5/5 - Batch 3410/3970 - Loss: 0.8196
+Epoch 5/5 - Batch 3420/3970 - Loss: 0.8352
+Epoch 5/5 - Batch 3430/3970 - Loss: 0.9497
+Epoch 5/5 - Batch 3440/3970 - Loss: 0.8691
+Epoch 5/5 - Batch 3450/3970 - Loss: 0.9011
+Epoch 5/5 - Batch 3460/3970 - Loss: 0.8657
+Epoch 5/5 - Batch 3470/3970 - Loss: 0.9660
+Epoch 5/5 - Batch 3480/3970 - Loss: 0.8903
+Epoch 5/5 - Batch 3490/3970 - Loss: 1.0757
+Epoch 5/5 - Batch 3500/3970 - Loss: 0.8981
+Epoch 5/5 - Batch 3510/3970 - Loss: 1.0407
+Epoch 5/5 - Batch 3520/3970 - Loss: 0.9026
+Epoch 5/5 - Batch 3530/3970 - Loss: 0.9204
+Epoch 5/5 - Batch 3540/3970 - Loss: 0.7313
+Epoch 5/5 - Batch 3550/3970 - Loss: 0.8540
+Epoch 5/5 - Batch 3560/3970 - Loss: 0.8626
+Epoch 5/5 - Batch 3570/3970 - Loss: 0.8072
+Epoch 5/5 - Batch 3580/3970 - Loss: 0.8210
+Epoch 5/5 - Batch 3590/3970 - Loss: 0.9070
+Epoch 5/5 - Batch 3600/3970 - Loss: 0.9312
+Epoch 5/5 - Batch 3610/3970 - Loss: 1.0441
+Epoch 5/5 - Batch 3620/3970 - Loss: 0.9080
+Epoch 5/5 - Batch 3630/3970 - Loss: 0.9103
+Epoch 5/5 - Batch 3640/3970 - Loss: 0.8289
+Epoch 5/5 - Batch 3650/3970 - Loss: 0.9767
+Epoch 5/5 - Batch 3660/3970 - Loss: 0.9605
+Epoch 5/5 - Batch 3670/3970 - Loss: 0.9933
+Epoch 5/5 - Batch 3680/3970 - Loss: 0.8051
+Epoch 5/5 - Batch 3690/3970 - Loss: 0.9150
+Epoch 5/5 - Batch 3700/3970 - Loss: 0.7902
+Epoch 5/5 - Batch 3710/3970 - Loss: 1.0070
+Epoch 5/5 - Batch 3720/3970 - Loss: 0.9763
+Epoch 5/5 - Batch 3730/3970 - Loss: 0.8958
+Epoch 5/5 - Batch 3740/3970 - Loss: 0.8218
+Epoch 5/5 - Batch 3750/3970 - Loss: 0.9222
+Epoch 5/5 - Batch 3760/3970 - Loss: 0.9466
+Epoch 5/5 - Batch 3770/3970 - Loss: 0.8894
+Epoch 5/5 - Batch 3780/3970 - Loss: 0.8069
+Epoch 5/5 - Batch 3790/3970 - Loss: 0.7103
+Epoch 5/5 - Batch 3800/3970 - Loss: 0.8629
+Epoch 5/5 - Batch 3810/3970 - Loss: 0.7986
+Epoch 5/5 - Batch 3820/3970 - Loss: 0.8462
+Epoch 5/5 - Batch 3830/3970 - Loss: 0.8617
+Epoch 5/5 - Batch 3840/3970 - Loss: 0.9780
+Epoch 5/5 - Batch 3850/3970 - Loss: 0.8596
+Epoch 5/5 - Batch 3860/3970 - Loss: 0.9035
+Epoch 5/5 - Batch 3870/3970 - Loss: 0.9203
+Epoch 5/5 - Batch 3880/3970 - Loss: 0.9760
+Epoch 5/5 - Batch 3890/3970 - Loss: 0.9042
+Epoch 5/5 - Batch 3900/3970 - Loss: 1.0191
+Epoch 5/5 - Batch 3910/3970 - Loss: 0.9613
+Epoch 5/5 - Batch 3920/3970 - Loss: 0.9175
+Epoch 5/5 - Batch 3930/3970 - Loss: 1.0560
+Epoch 5/5 - Batch 3940/3970 - Loss: 0.7364
+Epoch 5/5 - Batch 3950/3970 - Loss: 0.8548
+Epoch 5/5 - Batch 3960/3970 - Loss: 0.7749
+Epoch 5/5 - Batch 3970/3970 - Loss: 0.8629
+
+Epoch 5/5 Summary:
+Train metrics:
+  accuracy: 0.7257
+  f1_macro: 0.7276
+  f1_micro: 0.7257
+  precision_macro: 0.7983
+  precision_micro: 0.7257
+  recall_macro: 0.6800
+  recall_micro: 0.7257
+Validation metrics:
+  accuracy: 0.7132
+  f1_macro: 0.6615
+  f1_micro: 0.7132
+  precision_macro: 0.7587
+  precision_micro: 0.7132
+  recall_macro: 0.6099
+  recall_micro: 0.7132
+
+=== Final Results ===
+
+dinov3_0:
+  F1 Micro: 71.3159
+  F1 Macro: 66.1505
+[1;34mwandb[0m: 
+[1;34mwandb[0m: You can sync this run to the cloud by running:
+[1;34mwandb[0m: [1mwandb sync /fast/home/nick.lechtenboerger/Beyond-DinoV2/wandb/offline-run-20251126_164457-ox475r15[0m
+[1;34mwandb[0m: Find logs at: [1;35m../../../fast/home/nick.lechtenboerger/Beyond-DinoV2/wandb/offline-run-20251126_164457-ox475r15/logs[0m

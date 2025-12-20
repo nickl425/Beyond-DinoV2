@@ -95,7 +95,12 @@ def get_args_parser():
                         help='device to use for training / testing')
     parser.add_argument('--seed', default=0, type=int)
     parser.add_argument('--resume', default='',
-                        help='resume from checkpoint')
+                        help='resume from checkpoint (full training checkpoint with decoder)')
+    parser.add_argument('--encoder_checkpoint', default='',
+                        help='load encoder-only weights (e.g., official MAE checkpoint without decoder)')
+    parser.add_argument('--reinit_patch_embed', action='store_true',
+                        help='Reinitialize patch embedding weights when loading an encoder checkpoint.')
+    parser.set_defaults(reinit_patch_embed=False)
     parser.add_argument('--use_lmdb', action='store_true',
                         help='Use LMDB dataset')
     parser.set_defaults(use_lmdb=True)
@@ -118,7 +123,7 @@ def get_args_parser():
                         help='url used to set up distributed training')
     
     parser.add_argument('--batches_per_epoch', default=1000000, type=int,
-                        help='If set, stop each “epoch” after this many batches.')
+                        help='If set, stop each "epoch" after this many batches.')
     
     parser.add_argument('--no_wandb', action='store_true',
                         help='Disable Weights & Biases logging')
@@ -175,6 +180,74 @@ def visualize_reconstruction(model, data_loader, device, output_file, args, num_
     print(f"Visualization saved to {output_file}")
 
 
+def load_encoder_only_checkpoint(model_without_ddp, checkpoint_path, args):
+    print(f"Loading encoder-only checkpoint from: {checkpoint_path}")
+    checkpoint = torch.load(checkpoint_path, map_location='cpu')
+    
+
+    state_dict = checkpoint['model']
+    print("Checkpoint contains 'model' key.")
+
+    proj_weight_key = 'patch_embed.proj.weight'
+    force_reinit_patch_embed = False
+    
+    if proj_weight_key in state_dict:
+        ckpt_in_chans = state_dict[proj_weight_key].shape[1]
+        model_in_chans = model_without_ddp.patch_embed.proj.weight.shape[1]
+        
+        if ckpt_in_chans != model_in_chans:
+            print(f"Channel mismatch detected: checkpoint has {ckpt_in_chans} channels, "
+                  f"model expects {model_in_chans} channels")
+            force_reinit_patch_embed = True
+    
+    should_reinit_patch_embed = args.reinit_patch_embed or force_reinit_patch_embed
+    
+    encoder_state_dict = {}
+    skipped_patch_embed_keys = []
+
+    for k, v in state_dict.items():
+        if k.startswith('decoder') or k == 'mask_token':
+            continue
+
+        # Skip patch_embed weights if flag is set OR channel mismatch
+        if should_reinit_patch_embed and k.startswith('patch_embed.'):
+            skipped_patch_embed_keys.append(k)
+            continue
+        
+        encoder_state_dict[k] = v
+    
+    msg = model_without_ddp.load_state_dict(encoder_state_dict, strict=False) # ignore decoder
+    
+    if should_reinit_patch_embed:
+        print("Re-initializing patch_embed with Kaiming normal initialization...")
+        proj = model_without_ddp.patch_embed.proj
+        torch.nn.init.kaiming_normal_(proj.weight, mode='fan_out', nonlinearity='relu')
+        if proj.bias is not None:
+            torch.nn.init.zeros_(proj.bias)
+        print(f"  Patch embed shape: {proj.weight.shape}")
+    
+    expected_missing = [k for k in msg.missing_keys if k.startswith('decoder') or k == 'mask_token']
+    reinit_missing = [k for k in msg.missing_keys if k.startswith('patch_embed.')]
+    other_missing = [k for k in msg.missing_keys if k not in expected_missing and k not in reinit_missing]
+
+    print(f"Loaded encoder weights:")
+    print(f"  - Missing keys (decoder - expected): {len(expected_missing)}")
+    if reinit_missing:
+        print(f"  - Missing keys (patch_embed - re-initialized): {len(reinit_missing)}")
+    if other_missing:
+        print(f"  - Missing keys (OTHER - UNEXPECTED): {other_missing}")
+    print(f"  - Unexpected keys: {len(msg.unexpected_keys)}")
+    if msg.unexpected_keys:
+        print(f"    {msg.unexpected_keys[:5]}..." if len(msg.unexpected_keys) > 5 else f"    {msg.unexpected_keys}")
+    
+    print("Decoder and mask_token initialized randomly (not loaded from checkpoint)")
+    if should_reinit_patch_embed:
+        reason = "channel mismatch" if force_reinit_patch_embed else "user flag"
+        print(f"Patch_embed re-initialized with Kaiming normal ({reason})")
+        
+    return msg
+
+
 def main(args):
     run_name = f"MAE-{args.model}-bs{args.batch_size*args.accum_iter*misc.get_world_size()}-ep{args.epochs}-{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
     misc.init_distributed_mode(args)
@@ -195,7 +268,8 @@ def main(args):
 
     cudnn.benchmark = True
 
-    transform_train = create_torchvision_compose(use_foreground_crop=False,num_channels=3)
+    num_channels = 1 if args.gray_scale else 3
+    transform_train = create_torchvision_compose(use_foreground_crop=False, num_channels=num_channels)    
     # simple augmentation
     # transform_train = transforms.Compose([
     #         transforms.ToTensor(),
@@ -232,7 +306,6 @@ def main(args):
         num_workers=args.num_workers,
         persistent_workers=(args.num_workers > 0),
     )
-    
     
     model = models_mae.__dict__[args.model](norm_pix_loss=args.norm_pix_loss)
 
@@ -280,16 +353,25 @@ def main(args):
     print(optimizer)
     loss_scaler = NativeScaler()
 
-    misc.load_model(args=args, model_without_ddp=model_without_ddp, optimizer=optimizer, loss_scaler=loss_scaler)
+
+    if args.encoder_checkpoint: # resume from encoder only checkpoint
+        load_encoder_only_checkpoint(model_without_ddp, args.encoder_checkpoint, args=args)
+        print(f"Starting training from epoch {args.start_epoch} with encoder-only initialization")
+    elif args.resume: # resume full training checkpoint
+        misc.load_model(args=args, model_without_ddp=model_without_ddp, optimizer=optimizer, loss_scaler=loss_scaler)
+        print(f"Resumed training from epoch {args.start_epoch}")
+    else:
+        print("Starting training from scratch (randomly initialized)")
 
 
-    if args.visualize_and_exit:
-        if not args.resume:
-            print("Warning: --visualize_and_exit called without --resume.")
+    if args.visualize_and_exit: # visualize reconstructions and exit
+        if not args.resume and not args.encoder_checkpoint:
+            print("Warning: --visualize_and_exit called without --resume or --encoder_checkpoint.")
             print("Visualizing reconstructions from a randomly initialized model.")
 
         visualize_reconstruction(model, loader, device, args.vis_output_file, args)
         print(f"Visualization grid saved to {args.vis_output_file}. Exiting.")
+        return
 
     print(f"Start training for {args.epochs} epochs")
     start_time = time.time()
@@ -315,7 +397,8 @@ def main(args):
                 log_writer.flush()
             with open(os.path.join(args.output_dir, "log.txt"), mode="a", encoding="utf-8") as f:
                 f.write(json.dumps(log_stats) + "\n")
-            wandb.log(log_stats)
+            if not args.no_wandb:
+                wandb.log(log_stats)
 
     total_time = time.time() - start_time
     total_time_str = str(datetime.timedelta(seconds=int(total_time)))

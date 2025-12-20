@@ -9,6 +9,7 @@ import torch.nn.functional as F
 from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 
 from omegaconf import OmegaConf
+import yaml
 from dinov2.configs import dinov2_default_config
 
 import wandb
@@ -21,10 +22,16 @@ import dinov2
 from dinov2.eval.setup import setup_and_build_model, build_model_for_eval
 import SimDINO
 from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
+from SimCLR.simclr.modules.identity import Identity
+
 from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
+from SimDINO.simdinov2.eval.setup import setup_and_build_model as simdino_setup_and_build_model
+
+from iJEPA.src.helper import init_model
 from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
 from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
 import MAE.models_vit as models_vit
+from LeJEPA.lejepa.train import ViTEncoder
 
 import h5py
 from torch.utils.data import Dataset, DataLoader
@@ -33,11 +40,12 @@ pwd = os.getcwd()
 
 class SSLArchitectureWrapper(ABC):
     """Base class for SSL architecture wrappers."""
-    def __init__(self, checkpoint_path: str, device: str = "cuda"):
+    def __init__(self, checkpoint_path: str, device: str = "cuda", **kwargs):
         self.checkpoint_path = checkpoint_path
         self.device = device
         self.model = None
         self.embed_dim = None
+        self.args = kwargs
         
     @abstractmethod
     def load_model(self):
@@ -55,10 +63,18 @@ class SSLArchitectureWrapper(ABC):
 
 
 class SimCLRWrapper(SSLArchitectureWrapper):
-    """Wrapper for SIMCLR"""
+
     def load_model(self):
-        self.model = get_grayscale_resnet('resnet50', pretrained=False)
-        self.model.load_state_dict(torch.load(self.checkpoint_path))
+        self.model = get_resnet('resnet50', pretrained=False)
+        self.model.fc = Identity()
+        checkpoint = torch.load(self.checkpoint_path, weights_only=False)
+        state_dict = checkpoint.get('state_dict', checkpoint)
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            name = name.replace("encoder.", "")
+            new_state_dict[name] = v
+        self.model.load_state_dict(new_state_dict,strict=False)
         self.embed_dim = 2048
         self.model.eval()
         self.model.to(self.device)
@@ -70,11 +86,12 @@ class SimCLRWrapper(SSLArchitectureWrapper):
 
 
 class DINOv2Wrapper(SSLArchitectureWrapper):
-    """Wrapper for DINO v2 models."""   
+
     def load_model(self):
-        config_path = "/p/project1/hai_aqqua/lechtenboerger1/AqQua_DinoV2/dinov2/configs/train/vits14_rgb.yaml"
+        config_path = self.args["config"]
+        default_cfg_path = self.args["default_config"]
         config = OmegaConf.load(config_path)
-        default_cfg = OmegaConf.create(dinov2_default_config)
+        default_cfg = OmegaConf.load(default_cfg_path)
         config = OmegaConf.merge(default_cfg, config)
 
         self.model = build_model_for_eval(config, self.checkpoint_path)
@@ -94,15 +111,15 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
 
 
 class DINOv3Wrapper(SSLArchitectureWrapper):
-    """Wrapper for DINO v3 models."""
+
     def load_model(self):
         args = Namespace()
         args.pretrained_weights = self.checkpoint_path
-        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
+        args.config_file = "/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"#"/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
         args.num_nodes = 1
         args.arch = None
         args.patch_size = None
-        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.output_dir = "/home/nick.lechtenboerger/Beyond-DinoV2/output_dir" #"/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
         args.opts = []
 
         self.model, autocast_dtype = dinov3_setup_and_build_model(
@@ -126,17 +143,20 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
 
 
 class SimDINOWrapper(SSLArchitectureWrapper):  
+
     def load_model(self):
         args = Namespace()
         args.pretrained_weights = self.checkpoint_path
-        args.config_file = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/simdinov2/configs/ssl_default_config.yaml"
+        args.config_file = self.args["config_file"]
+        args.base_config = "/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/ssl_default_config"
         args.num_nodes = 1
         args.arch = None
         args.patch_size = None
-        args.output_dir = "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.output_dir = self.args["output_dir"]
+        args.disable_dist = True
         args.opts = []
 
-        self.model, autocast_dtype = SimDINO.simdinov2.eval.setup_and_build_model(args)
+        self.model, _, _ = simdino_setup_and_build_model(args)
 
         if hasattr(self.model, 'embed_dim'):
             self.embed_dim = self.model.embed_dim
@@ -152,13 +172,14 @@ class SimDINOWrapper(SSLArchitectureWrapper):
         return output['x_norm_clstoken'] if isinstance(output, dict) else output
 
 class MAEWrapper(SSLArchitectureWrapper):
-    """Wrapper for MAE models."""
+
     def load_model(self):
-        #model_arch = "vit_huge_patch14" # from MAE repo
-        model_arch = "vit_base_patch16" # mine
+
+        model_arch  = self.args["arch"]  # e.g., 'vit_huge_patch14'
+        print(f"Loading MAE model architecture: {model_arch}")
         self.model = models_vit.__dict__[model_arch](
             global_pool=False,
-            in_chans=1
+            in_chans=self.args["in_chans"]
         )
         checkpoint = torch.load(self.checkpoint_path, map_location='cpu', weights_only=False)
         self.model.load_state_dict(checkpoint['model'], strict=False)
@@ -168,8 +189,81 @@ class MAEWrapper(SSLArchitectureWrapper):
         self.model.to(self.device)
         print(f"MAE model loaded with embedding dimension {self.embed_dim}")
         print("device:", self.device)
-
+        print("args:", self.args)
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
             features = self.model.forward_features(x)
         return features
+
+
+class iJEPAWrapper(SSLArchitectureWrapper):
+
+    def load_model(self):
+        grayscale = self.args['grayscale']
+        params = None
+        with open(self.args["config"], 'r') as y_file:
+            params = yaml.load(y_file, Loader=yaml.FullLoader)
+        self.model, _ = init_model(
+            device=self.device,
+            patch_size=params['mask']['patch_size'],
+            model_name=params['meta']['model_name'],
+            crop_size=params['data']['crop_size'],
+            pred_depth=params['meta']['pred_depth'],
+            pred_emb_dim=params['meta']['pred_emb_dim'],
+            grayscale=grayscale
+        )
+        checkpoint = torch.load(self.checkpoint_path, map_location=torch.device(self.device))
+        self.model.load_state_dict(checkpoint['encoder'], strict=False)
+        self.embed_dim = self.args['embed_dim']
+
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            features = self.model(x)
+        return features.mean(dim=1) # i JEPA does not have a cls token
+
+class BarlowTwinsWrapper(SSLArchitectureWrapper):
+
+    def load_model(self):
+        self.model = get_resnet('resnet50', pretrained=False)
+        self.model.fc = Identity()
+        checkpoint = torch.load(self.checkpoint_path, weights_only=False)
+        state_dict = checkpoint.get('state_dict', checkpoint)
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            name = name.replace("backbone.", "")
+            new_state_dict[name] = v
+        self.model.load_state_dict(new_state_dict,strict=False)
+        self.embed_dim = 2048
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            features = self.model(x)
+        return features
+
+class LeJEPAWrapper(SSLArchitectureWrapper):
+
+    def load_model(self):
+        self.model = ViTEncoder(proj_dim=self.args['proj_dim'])
+        checkpoint = torch.load(self.checkpoint_path, map_location=torch.device(self.device))
+        state_dict = checkpoint.get('state_dict', checkpoint)
+        print("Loaded state dict keys:", state_dict.keys())
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            new_state_dict[name] = v
+        self.model.load_state_dict(new_state_dict,strict=False)
+        self.embed_dim = 512
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            x = x.unsqueeze(1) # only one view
+            emb, proj = self.model(x)
+        return emb

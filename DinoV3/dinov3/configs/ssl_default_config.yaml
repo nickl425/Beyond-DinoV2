@@ -62,7 +62,7 @@ gram:
   global_teacher_resize_antialias: false  # Whether to use antialiasing when resizing the outputs of the gram teacher
   loss_weight_schedule: null  # (dict): If not None, use a schedule for the loss weight instead of `loss_weight`
 train:
-  batch_size_per_gpu: 64
+  batch_size_per_gpu: 32
   dataset_path: ImageNet:split=TRAIN
   data_config: null
   output_dir: .

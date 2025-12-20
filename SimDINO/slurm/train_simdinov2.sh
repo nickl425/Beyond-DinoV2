@@ -6,7 +6,7 @@
 #SBATCH --cpus-per-task=48
 #SBATCH --output /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/logs/log_%j.out
 #SBATCH --error /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/logs/log_%j.err
-#SBATCH --time 00:04:00
+#SBATCH --time 00:10:00
 #SBATCH --partition=booster
 
 N_GPUS=4
@@ -23,5 +23,5 @@ uv run torchrun \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \
     /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/simdinov2/train/train.py \
-    --config-file /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/simdinov2/configs/simdino_config.yaml \
-    --output-dir /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimDINO/output \
+    --config-file /home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/mdc_simdino_config.yaml \
+    --output-dir /home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/output \
