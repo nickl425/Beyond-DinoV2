@@ -26,10 +26,14 @@ SimDINO - wierd swiglu errors when using /Beyond-DinoV2/SimDINO/simdinov2/config
 
 linear: ~~current code is retarded. I just need to do forward pass once and then sample from the resulting embeddings. no stupid dataloader shit~~
 
+## Mean Tracking:
+'phytodive_data': ([0.16, 0.1596, 0.1536], [0.2141, 0.2048, 0.1842]),
+'huwo_data': ([0.1439, 0.1213, 0.0955], [0.1304, 0.1049, 0.0738]),
+'huwo_data_12mp': ([0.126928, 0.142129, 0.149772], [0.152881, 0.161894, 0.166550])
+'mvco': ([0.722636], [0.154484]),
+'MedPlanktonSet': ([0.655190], [0.086897]),
+'cend10-24-meggs-summer-northsea': ([0.805750, 0.809000, 0.805325],[0.281697, 0.270231, 0.265940]),
+'cend17-24-peltic-autumn-celticsea': ([0.649709, 0.644232, 0.638603],[0.403604, 0.399700, 0.394237]),
+'cend06-25-herring-south-northsea-spring': ([0.612377, 0.608399, 0.606649],[0.213455, 0.203371, 0.200689])
 
 
-TODO:
-normalization sucks. need to do it on a per dataset basis but doesnt work with multiple devices per batch
-Train from pre-trained checkpoint
-entropy and cosine logging
-Visualize first batch of each epoch to check randomness

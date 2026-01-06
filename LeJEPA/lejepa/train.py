@@ -39,13 +39,14 @@ class ViTEncoder(nn.Module):
     def __init__(self, proj_dim=128):
         super().__init__()
         self.backbone = timm.create_model(
-            "vit_small_patch8_224",
+            "vit_base_patch16_224",
             pretrained=False,
-            num_classes=512,
+            num_classes=0,
             drop_path_rate=0.1,
-            img_size=128,
+            img_size=224,
         )
-        self.proj = MLP(512, [2048, 2048, proj_dim], norm_layer=nn.BatchNorm1d)
+        self.embed_dim = self.backbone.num_features
+        self.proj = MLP(self.embed_dim, [2048, 2048, proj_dim], norm_layer=nn.BatchNorm1d)
 
     def forward(self, x):
         N, V = x.shape[:2]
@@ -83,18 +84,16 @@ def main():
     
     cfg = {
         "lamb": 0.02,
-        "proj_dim": 128,
+        "proj_dim": 124,
         "epochs": 101,
         "images_per_epoch": 200_000,
-        "batch_size": 400,
+        "batch_size": 192,
         "n_views": 4
     }
     
-    # Only initialize wandb on main process
     if is_main_process:
         wandb.init(project="LeJEPA", config=cfg)
     
-    # Set seed for reproducibility
     torch.manual_seed(0 + rank)  # Different seed per process
 
     lmdb_files = list(Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data").rglob("*.lmdb"))
@@ -104,7 +103,7 @@ def main():
 
     base_transform = v2.Compose([
         v2.ToTensor(),
-        v2.RandomResizedCrop(128, scale=(0.08, 1.0)),
+        v2.RandomResizedCrop(224, scale=(0.08, 1.0)),
         v2.RandomApply([v2.ColorJitter(0.8, 0.8, 0.8, 0.2)], p=0.8),
         v2.RandomGrayscale(p=0.2),
         v2.RandomApply([v2.GaussianBlur(kernel_size=7, sigma=(0.1, 2.0))]),
@@ -122,7 +121,7 @@ def main():
 
     train = make_aqqua_dataloader(
         dataset=dataset,
-        batch_size=cfg["batch_size"],  # Per-GPU batch size
+        batch_size=cfg["batch_size"],
         num_workers=10,
     )
 
@@ -136,16 +135,14 @@ def main():
 
     # Create model and move to device
     net = ViTEncoder(proj_dim=cfg["proj_dim"]).to(local_rank)
-    sigreg = SIGReg().to(local_rank)
-    
-    # Wrap model with DDP
+    #net = nn.SyncBatchNorm.convert_sync_batchnorm(net)
     net = DDP(net, device_ids=[local_rank])
+    sigreg = SIGReg().to(local_rank)
+
     
-    # Optimizer
     g1 = {"params": net.parameters(), "lr": 2e-3, "weight_decay": 5e-2}
     opt = torch.optim.AdamW([g1])
 
-    # Scheduler
     warmup_steps = steps_per_epoch
     total_steps = steps_per_epoch * cfg["epochs"]
     
@@ -159,7 +156,6 @@ def main():
     for epoch in range(cfg["epochs"]):
         net.train()
         
-        # Only show progress bar on main process
         if is_main_process:
             pbar = tqdm.tqdm(enumerate(train), total=steps_per_epoch, desc=f"Epoch {epoch+1}")
         else:
@@ -182,7 +178,6 @@ def main():
             scaler.update()
             scheduler.step()
             
-            # Only log on main process
             if is_main_process:
                 wandb.log({
                     "train/lejepa": lejepa_loss.item(),
@@ -192,15 +187,14 @@ def main():
                     "step": epoch * steps_per_epoch + step
                 })
         
-        # Save checkpoint on main process
         if is_main_process and (epoch + 1) % 50 == 0:
             checkpoint = {
                 'epoch': epoch,
-                'model_state_dict': net.module.state_dict(),  # Use .module to get unwrapped model
+                'model_state_dict': net.module.state_dict(),
                 'optimizer_state_dict': opt.state_dict(),
                 'scheduler_state_dict': scheduler.state_dict(),
             }
-            torch.save(checkpoint, f'checkpoint_epoch_{epoch+1}.pt')
+            torch.save(checkpoint, f'checkpoint_epoch_run2_{epoch+1}.pt')
 
     if is_main_process:
         wandb.finish()

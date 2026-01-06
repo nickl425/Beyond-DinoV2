@@ -7,3 +7,5 @@ embedding_cache/
 uv.lock
 save/
 *.pyc
+outputs/
+*.pt

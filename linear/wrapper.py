@@ -212,8 +212,17 @@ class iJEPAWrapper(SSLArchitectureWrapper):
             pred_emb_dim=params['meta']['pred_emb_dim'],
             grayscale=grayscale
         )
+
+
         checkpoint = torch.load(self.checkpoint_path, map_location=torch.device(self.device))
-        self.model.load_state_dict(checkpoint['encoder'], strict=False)
+        state_dict = checkpoint.get('state_dict', checkpoint)
+        new_state_dict = {}
+        for k, v in state_dict["encoder"].items():
+            name = k.replace("module.", "")
+            #name = name.replace("encoder.", "")
+            new_state_dict[name] = v
+        print(new_state_dict.keys())
+        self.model.load_state_dict(new_state_dict, strict=True)
         self.embed_dim = self.args['embed_dim']
 
         self.model.eval()
@@ -250,14 +259,23 @@ class LeJEPAWrapper(SSLArchitectureWrapper):
 
     def load_model(self):
         self.model = ViTEncoder(proj_dim=self.args['proj_dim'])
-        checkpoint = torch.load(self.checkpoint_path, map_location=torch.device(self.device))
-        state_dict = checkpoint.get('state_dict', checkpoint)
-        print("Loaded state dict keys:", state_dict.keys())
+        checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
+        if 'model_state_dict' in checkpoint:
+            state_dict = checkpoint['model_state_dict']
+        else:
+            state_dict = checkpoint 
+
         new_state_dict = {}
         for k, v in state_dict.items():
             name = k.replace("module.", "")
             new_state_dict[name] = v
-        self.model.load_state_dict(new_state_dict,strict=False)
+
+        try:
+            self.model.load_state_dict(new_state_dict, strict=True)
+            print("Successfully loaded model weights.")
+        except RuntimeError as e:
+            print(f"Error loading weights: {e}, check proj dim")
+        
         self.embed_dim = 512
         self.model.eval()
         self.model.to(self.device)

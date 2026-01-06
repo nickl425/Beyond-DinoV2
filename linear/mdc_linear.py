@@ -9,7 +9,8 @@ import torch.nn.functional as F
 import argparse
 
 
-from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
+#from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 from aqqua_transforms import create_torchvision_compose
 
 
@@ -953,6 +954,7 @@ if __name__ == "__main__":
 
  
     checkpoints = {
+
         # 'simdino': [
         #     {
         #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/vitl16_reg4_SimDINOv2_100ep.pth',
@@ -968,28 +970,26 @@ if __name__ == "__main__":
         #     }
         # ],
 
-        # 'ijepa': '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/IN1K-vit.h.14-300e.pth.tar',
-
-        # 'ijepa': [
-        #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
-        #     'format': 'rgb',
-        #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
-        #     }
-        # ],
+        'ijepa': [
+            {
+            'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
+            'format': 'rgb',
+            'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
+            }
+        ],
         
 
         # 'dinov2': [
-        #     # {
-        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
-        #     #     'format': 'rgb',
-        #     #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-        #     # },
-        #     # {
-        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
-        #     #     'format': 'rgb',
-        #     #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-        #     # },
+        #     {
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
+        #         'format': 'rgb',
+        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+        #     },
+        #     {
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
+        #         'format': 'rgb',
+        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+        #     },
         #     {
         #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth',
         #     'format': 'rgb',
@@ -1010,18 +1010,18 @@ if __name__ == "__main__":
         #     }
         # ],
 
-                'lejepa': [
-            {
-                'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_50.pt',
-                'format': 'rgb',
-                'kwargs': {'proj_dim': 128, 'img_size': 128}
-            },
-            {
-                'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_100.pt',
-                'format': 'rgb',
-                'kwargs': {'proj_dim': 128, 'img_size': 128}
-            }
-        ],
+        # 'lejepa': [
+        #     {
+        #         'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run2_50.pt',
+        #         'format': 'rgb',
+        #         'kwargs': {'proj_dim': 1024, 'img_size': 224}
+        #     },
+        #     {
+        #         'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run2_100.pt',
+        #         'format': 'rgb',
+        #         'kwargs': {'proj_dim': 1024, 'img_size': 224}
+        #     }
+        # ],
 
 
 
@@ -1037,6 +1037,7 @@ if __name__ == "__main__":
         #     }
 
         # ],
+
         # 'dinov3': [
         #     # {
         #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
@@ -1046,15 +1047,16 @@ if __name__ == "__main__":
         #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
         #         'format': 'rgb'
         #     },
-        # ]     
+        # ],
+
         # 'mae':[
         # {
-        #     "path": '/p/project1/hai_aqqua/lechtenboerger1/checkpoints/mae_pretrain_vit_huge.pth',
+        #     "path": '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/mae_pretrain_vit_huge.pth',
         #     "format": 'rgb',
         #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
         # },
         # {
-        #     'path': "/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth",
+        #     'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/checkpoint-12814118-epoch20.pth",
         #     'format': 'grayscale',
         #     "kwargs": {"arch": 'vit_base_patch16', "in_chans": 1}
         # },
@@ -1063,26 +1065,27 @@ if __name__ == "__main__":
     
     results = {}
 
-    if is_main_process():
-        # os.environ["WANDB_MODE"] = "offline"
-        wandb.init(
-            project="Beyond-DinoV3",
-            name=f"linear_{os.getpid()}_{os.environ.get('LOCAL_RANK', 0)}",
-            config={
-                "batch_size": args.batch_size,
-                "num_workers": args.num_workers,
-                "epochs": args.epochs,
-                "learning_rate": 0.001,
-                "architectures": list(checkpoints.keys()),
-                "dataset": args.dataset_type
-            },
-        )
+
         
     for arch_name, ckpt_list in checkpoints.items():
         for i, ckpt_info in enumerate(ckpt_list):
             run_name = f"{arch_name}_{i}"
             if is_main_process():
                 print(f"\n=== Benchmarking {arch_name} {run_name} ===")
+        # os.environ["WANDB_MODE"] = "offline"
+                wandb.init(
+                    project="Beyond-DinoV3",
+                    name=f"linear_{os.getpid()}_{run_name}",
+                    config={
+                        "batch_size": args.batch_size,
+                        "num_workers": args.num_workers,
+                        "epochs": args.epochs,
+                        "learning_rate": 0.001,
+                        "architectures": list(checkpoints.keys()),
+                        "dataset": args.dataset_type
+                    },
+                    reinit=True
+                )
             
             ckpt_path = ckpt_info['path']
             color_format = ckpt_info['format']
