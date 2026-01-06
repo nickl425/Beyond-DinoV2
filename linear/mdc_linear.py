@@ -42,7 +42,6 @@ from utils import count_class_occurrences, is_main_process, analyze_class_imbala
 
 pwd = os.getcwd()
 
-# --- Helper for flexible batch unpacking ---
 def unpack_batch(batch, device, class_names=None):
     """
     Unpacks batch from either AqQua (dict metadata) or ImageFolder (int tensor).
@@ -177,7 +176,6 @@ def compute_and_cache_embeddings(
             if is_main_process():
                 print(f"Split '{split}' not found in cache, computing embeddings...")
     
-    # Compute embeddings
     if is_main_process():
         print(f"Computing embeddings for {split} split...")
     
@@ -218,7 +216,6 @@ def compute_and_cache_embeddings(
         print("\n=== Class Distribution ===")
         print(pipeline.label_mapper.get_counts())
 
-    # Synchronize all processes
     if dist.is_initialized():
         dist.barrier()
     
@@ -636,8 +633,6 @@ class SSLBenchmarkPipeline:
                 
                 # Sync class names list for ImageFolder workers
                 if hasattr(dataset, "classes"):
-                    # Note: This assumes the dataset object on other ranks also has classes, 
-                    # which is true for ImageFolder.
                     self.class_names = dataset.classes
                 # Use the mapper's list if dataset classes not available directly on worker
                 if self.class_names is None and label_to_idx_list[0] is not None:
@@ -701,7 +696,6 @@ class SSLBenchmarkPipeline:
                         
             for batch_idx, batch in enumerate(train_loader):
                 
-                # Flexible unpack
                 images, labels_str = unpack_batch(batch, self.device, self.class_names)
                 labels = self.label_mapper.transform(labels_str).to(self.device)
                 
@@ -938,7 +932,6 @@ if __name__ == "__main__":
     
     args = parser.parse_args()
 
-    # Initialize Distributed
     if not dist.is_initialized():
         dist.init_process_group(backend="nccl")
     
@@ -1119,7 +1112,6 @@ if __name__ == "__main__":
                 data_path=args.data_path
             )
             
-            # Store results with unique key
             results[run_name] = metrics
 
     if is_main_process():
@@ -1130,6 +1122,5 @@ if __name__ == "__main__":
             print(f"  F1 Macro: {metrics.get('macro', 0):.4f}")
 
     
-    # Cleanup
     if dist.is_initialized():
         dist.destroy_process_group()
