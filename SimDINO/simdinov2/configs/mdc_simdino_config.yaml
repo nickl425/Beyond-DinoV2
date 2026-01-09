@@ -69,9 +69,11 @@ ibot:
 train:
   dataset_path: /fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data
   aqqua_sampler_type: sequential
+  aqqua_buffer_size: 4096
   read_multiple: 10
   output_dir: /dinov2/outputs/vitl16_reg4_simdinov2
   centering: none
+  normalize: true
 student:
   arch: vit_base
   drop_path_rate: 0.2

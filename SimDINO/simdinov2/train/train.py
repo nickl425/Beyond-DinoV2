@@ -18,7 +18,7 @@ import traceback
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')))
 from simdinov2.utils.checkpoint import PeriodicCheckpointer
 from simdinov2.data import SamplerType, make_data_loader, make_dataset
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 from simdinov2.data import collate_data_and_cast, DataAugmentationDINO, MaskingGenerator
 import simdinov2.distributed as dist
 from simdinov2.fsdp import DCPCheckpointer as FSDPCheckpointer
@@ -198,29 +198,30 @@ def do_train(cfg, model, resume=False):
     logger.info(f"Found {len(lmdb_files)} LMDB files")
     
     # Choose dataset type
-    use_iterable = getattr(cfg.train, 'aqqua_use_iterable', False)
+    #use_iterable = getattr(cfg.train, 'aqqua_use_iterable', False)
     
-    if use_iterable:
-        logger.info("Using AqQuaDatasetIterable")
-        dataset = AqQuaDatasetIterable(
-            lmdb_files=lmdb_files,
-            seed=cfg.train.seed,
-            shuffle=True,
-            buffer_size=getattr(cfg.train, 'aqqua_buffer_size', 4096),
-            advance=0,  # Will be updated based on checkpoint
-            transform=data_transform,
-            return_img_key=False,
-            return_metadata=False,
-        )
-    else:
-        logger.info("Using AqQuaDatasetMap")
-        dataset = AqQuaDatasetMap(
-            lmdb_files=lmdb_files,
-            read_multiple=cfg.train.read_multiple,
-            transform=data_transform,
-            return_img_key=False,
-            return_metadata=False,
-        )
+    # if use_iterable:
+    logger.info("Using AqQuaDatasetIterable")
+    dataset = AqQuaDatasetIterable(
+        lmdb_files=lmdb_files,
+        seed=cfg.train.seed,
+        shuffle=True,
+        buffer_size=getattr(cfg.train, 'aqqua_buffer_size', 4096),
+        transform=data_transform,
+        return_img_key=False,
+        return_metadata=False,
+        normalize=cfg.train.normalize,
+    )
+
+    # else:
+    #     logger.info("Using AqQuaDatasetMap")
+    #     dataset = AqQuaDatasetMap(
+    #         lmdb_files=lmdb_files,
+    #         read_multiple=cfg.train.read_multiple,
+    #         transform=data_transform,
+    #         return_img_key=False,
+    #         return_metadata=False,
+    #     )
 
     # dataset = make_dataset(
     #     dataset_str=cfg.train.dataset_path,
@@ -304,16 +305,15 @@ def do_train(cfg, model, resume=False):
     sampler_type = cfg.train.aqqua_sampler_type
     aqqua_index_path = getattr(cfg.train, 'aqqua_index_path', None)
     path_index_files = Path(aqqua_index_path) if aqqua_index_path else None
-    print(f"Using sampler type: {sampler_type}, index path: {path_index_files}")
+    # print(f"Using sampler type: {sampler_type}, index path: {path_index_files}")
     # iterable dataset sampler_type should be None
-    if use_iterable:
-        sampler_type = None
-    print(f"Final sampler type: {sampler_type}")
+    # if use_iterable:
+    #     sampler_type = None
+    # print(f"Final sampler type: {sampler_type}")
     data_loader = make_aqqua_dataloader(
         dataset=dataset,
         batch_size=cfg.train.batch_size_per_gpu,
         num_workers=cfg.train.num_workers,
-        sampler_type=sampler_type,
         sampler_advance=start_iter * cfg.train.batch_size_per_gpu,
         read_multiple=cfg.train.read_multiple,
         path_index_files=path_index_files,

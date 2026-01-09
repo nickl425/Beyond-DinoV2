@@ -10,6 +10,7 @@ import os
 import shutil
 import time
 from logging import getLogger
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -19,8 +20,6 @@ import torch.nn.parallel
 import torch.backends.cudnn as cudnn
 import torch.distributed as dist
 import torch.optim
-import apex
-from apex.parallel.LARC import LARC
 
 from src.utils import (
     bool_flag,
@@ -31,7 +30,10 @@ from src.utils import (
     init_distributed_mode,
 )
 from src.multicropdataset import MultiCropDataset
+from src.transforms import MultiCropTransform2
 import src.resnet50 as resnet_models
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_transforms import create_torchvision_compose
 
 logger = getLogger()
 
@@ -78,11 +80,11 @@ parser.add_argument("--epochs", default=100, type=int,
                     help="number of total epochs to run")
 parser.add_argument("--batch_size", default=64, type=int,
                     help="batch size per gpu, i.e. how many unique instances per gpu")
-parser.add_argument("--base_lr", default=4.8, type=float, help="base learning rate")
+parser.add_argument("--base_lr", default=1e-3, type=float, help="base learning rate")
 parser.add_argument("--final_lr", type=float, default=0, help="final learning rate")
 parser.add_argument("--freeze_prototypes_niters", default=313, type=int,
                     help="freeze the prototypes during this many iterations from the start")
-parser.add_argument("--wd", default=1e-6, type=float, help="weight decay")
+parser.add_argument("--wd", default=1e-4, type=float, help="weight decay")
 parser.add_argument("--warmup_epochs", default=10, type=int, help="number of warmup epochs")
 parser.add_argument("--start_warmup", default=0, type=float,
                     help="initial warmup learning rate")
@@ -113,8 +115,6 @@ parser.add_argument("--checkpoint_freq", type=int, default=25,
 parser.add_argument("--use_fp16", type=bool_flag, default=True,
                     help="whether to train with mixed precision or not")
 parser.add_argument("--sync_bn", type=str, default="pytorch", help="synchronize bn")
-parser.add_argument("--syncbn_process_group_size", type=int, default=8, help=""" see
-                    https://github.com/NVIDIA/apex/blob/master/apex/parallel/__init__.py#L58-L67""")
 parser.add_argument("--dump_path", type=str, default=".",
                     help="experiment dump path for checkpoints and log")
 parser.add_argument("--seed", type=int, default=31, help="seed")
@@ -128,23 +128,31 @@ def main():
     logger, training_stats = initialize_exp(args, "epoch", "loss")
 
     # build data
-    train_dataset = MultiCropDataset(
-        args.data_path,
+    swav_transform = MultiCropTransform2(
         args.size_crops,
         args.nmb_crops,
         args.min_scale_crops,
         args.max_scale_crops,
     )
-    sampler = torch.utils.data.distributed.DistributedSampler(train_dataset)
-    train_loader = torch.utils.data.DataLoader(
-        train_dataset,
-        sampler=sampler,
-        batch_size=args.batch_size,
-        num_workers=args.workers,
-        pin_memory=True,
-        drop_last=True
+
+    print("image_folder", args.data_path)
+    lmdb_files = list(Path(args.data_path).rglob("*.lmdb"))
+    print("lmdb_files", lmdb_files)
+
+    dataset = AqQuaDatasetIterable(
+        lmdb_files=lmdb_files,
+        transform=swav_transform,
     )
-    logger.info("Building data done with {} images loaded.".format(len(train_dataset)))
+    print("batch_size", args.batch_size)
+
+    train_loader = make_aqqua_dataloader(
+        dataset=dataset,
+        batch_size=args.batch_size,
+        num_workers=10,
+        persistent_workers=True,
+    )
+
+    logger.info("Building data done with {} images loaded.".format(len(train_loader.dataset)))
 
     # build model
     model = resnet_models.__dict__[args.arch](
@@ -156,11 +164,7 @@ def main():
     # synchronize batch norm layers
     if args.sync_bn == "pytorch":
         model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
-    elif args.sync_bn == "apex":
-        # with apex syncbn we sync bn per group because it speeds up computation
-        # compared to global syncbn
-        process_group = apex.parallel.create_syncbn_process_group(args.syncbn_process_group_size)
-        model = apex.parallel.convert_syncbn_model(model, process_group=process_group)
+    
     # copy model to GPU
     model = model.cuda()
     if args.rank == 0:
@@ -168,13 +172,14 @@ def main():
     logger.info("Building model done.")
 
     # build optimizer
-    optimizer = torch.optim.SGD(
+    optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=args.base_lr,
-        momentum=0.9,
         weight_decay=args.wd,
+        betas=(0.9, 0.999),
     )
-    optimizer = LARC(optimizer=optimizer, trust_coefficient=0.001, clip=False)
+    
+    # create learning rate schedule
     warmup_lr_schedule = np.linspace(args.start_warmup, args.base_lr, len(train_loader) * args.warmup_epochs)
     iters = np.arange(len(train_loader) * (args.epochs - args.warmup_epochs))
     cosine_lr_schedule = np.array([args.final_lr + 0.5 * (args.base_lr - args.final_lr) * (1 + \
@@ -182,12 +187,7 @@ def main():
     lr_schedule = np.concatenate((warmup_lr_schedule, cosine_lr_schedule))
     logger.info("Building optimizer done.")
 
-    # init mixed precision
-    if args.use_fp16:
-        model, optimizer = apex.amp.initialize(model, optimizer, opt_level="O1")
-        logger.info("Initializing mixed precision done.")
-
-    # wrap model
+    # wrap model for distributed training
     model = nn.parallel.DistributedDataParallel(
         model,
         device_ids=[args.gpu_to_work_on]
@@ -200,7 +200,6 @@ def main():
         run_variables=to_restore,
         state_dict=model,
         optimizer=optimizer,
-        amp=apex.amp,
     )
     start_epoch = to_restore["epoch"]
 
@@ -241,8 +240,6 @@ def main():
                 "state_dict": model.state_dict(),
                 "optimizer": optimizer.state_dict(),
             }
-            if args.use_fp16:
-                save_dict["amp"] = apex.amp.state_dict()
             torch.save(
                 save_dict,
                 os.path.join(args.dump_path, "checkpoint.pth.tar"),
@@ -250,7 +247,7 @@ def main():
             if epoch % args.checkpoint_freq == 0 or epoch == args.epochs - 1:
                 shutil.copyfile(
                     os.path.join(args.dump_path, "checkpoint.pth.tar"),
-                    os.path.join(args.dump_checkpoints, "ckp-" + str(epoch) + ".pth"),
+                    os.path.join(args.dump_path, "ckp-" + str(epoch) + ".pth"),
                 )
         if queue is not None:
             torch.save({"queue": queue}, queue_path)
@@ -316,11 +313,8 @@ def train(train_loader, model, optimizer, epoch, lr_schedule, queue):
 
         # ============ backward and optim step ... ============
         optimizer.zero_grad()
-        if args.use_fp16:
-            with apex.amp.scale_loss(loss, optimizer) as scaled_loss:
-                scaled_loss.backward()
-        else:
-            loss.backward()
+        loss.backward()
+        
         # cancel gradients for the prototypes
         if iteration < args.freeze_prototypes_niters:
             for name, p in model.named_parameters():
@@ -332,7 +326,7 @@ def train(train_loader, model, optimizer, epoch, lr_schedule, queue):
         losses.update(loss.item(), inputs[0].size(0))
         batch_time.update(time.time() - end)
         end = time.time()
-        if args.rank ==0 and it % 50 == 0:
+        if args.rank == 0:
             logger.info(
                 "Epoch: [{0}][{1}]\t"
                 "Time {batch_time.val:.3f} ({batch_time.avg:.3f})\t"
@@ -344,7 +338,7 @@ def train(train_loader, model, optimizer, epoch, lr_schedule, queue):
                     batch_time=batch_time,
                     data_time=data_time,
                     loss=losses,
-                    lr=optimizer.optim.param_groups[0]["lr"],
+                    lr=optimizer.param_groups[0]["lr"],
                 )
             )
     return (epoch, losses.avg), queue

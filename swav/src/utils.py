@@ -42,35 +42,49 @@ def init_distributed_mode(args):
         - world_size
         - rank
     """
+    # Check if we are running with torchrun (or torch.distributed.launch)
+    if "RANK" in os.environ and "WORLD_SIZE" in os.environ:
+        args.rank = int(os.environ["RANK"])
+        args.world_size = int(os.environ["WORLD_SIZE"])
+        args.gpu = int(os.environ["LOCAL_RANK"])
+        args.dist_url = "env://"
+        os.environ["LOCAL_RANK"] = str(args.gpu)  # Ensure consistency
+        os.environ["RANK"] = str(args.rank)
+        os.environ["WORLD_SIZE"] = str(args.world_size)
+        print(f"Distributed mode detected: Rank {args.rank}, World Size {args.world_size}, GPU {args.gpu}")
 
-    args.is_slurm_job = "SLURM_JOB_ID" in os.environ
-
-    if args.is_slurm_job:
+    # Fallback to Slurm (legacy srun python execution)
+    elif "SLURM_PROCID" in os.environ:
         args.rank = int(os.environ["SLURM_PROCID"])
         args.world_size = int(os.environ["SLURM_NNODES"]) * int(
             os.environ["SLURM_TASKS_PER_NODE"][0]
         )
-    else:
-        # multi-GPU job (local or multi-node) - jobs started with torch.distributed.launch
-        # read environment variables
-        args.rank = int(os.environ["RANK"])
-        args.world_size = int(os.environ["WORLD_SIZE"])
+        args.gpu = args.rank % torch.cuda.device_count()
+        print(f"Slurm mode detected: Rank {args.rank}, World Size {args.world_size}, GPU {args.gpu}")
 
-    # prepare distributed
+    else:
+        print("No distributed environment detected.")
+        args.distributed = False
+        return
+
+    args.distributed = True
+    
+    # Set the GPU for this process
+    torch.cuda.set_device(args.gpu)
+    args.gpu_to_work_on = args.gpu  # Alias for compatibility with main.py
+
+    # Initialize Process Group
     dist.init_process_group(
         backend="nccl",
         init_method=args.dist_url,
         world_size=args.world_size,
         rank=args.rank,
     )
-
-    # set cuda device
-    args.gpu_to_work_on = args.rank % torch.cuda.device_count()
-    torch.cuda.set_device(args.gpu_to_work_on)
+    dist.barrier()
     return
 
 
-def initialize_exp(params, *args, dump_params=True):
+def initialize_exp(params, *args, dump_params=False):
     """
     Initialize the experience:
     - dump parameters
@@ -85,7 +99,7 @@ def initialize_exp(params, *args, dump_params=True):
 
     # create repo to store checkpoints
     params.dump_checkpoints = os.path.join(params.dump_path, "checkpoints")
-    if not params.rank and not os.path.isdir(params.dump_checkpoints):
+    if params.rank == 0 and not os.path.isdir(params.dump_checkpoints):
         os.mkdir(params.dump_checkpoints)
 
     # create a panda object to log loss and acc
@@ -124,8 +138,9 @@ def restart_from_checkpoint(ckp_paths, run_variables=None, **kwargs):
     logger.info("Found checkpoint at {}".format(ckp_path))
 
     # open checkpoint file
+    # We use map_location to ensure it loads to the correct local device
     checkpoint = torch.load(
-        ckp_path, map_location="cuda:" + str(torch.distributed.get_rank() % torch.cuda.device_count())
+        ckp_path, map_location="cuda:" + str(torch.cuda.current_device())
     )
 
     # key is what to look for in the checkpoint file

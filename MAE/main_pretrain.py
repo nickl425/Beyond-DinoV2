@@ -65,7 +65,7 @@ def get_args_parser():
 
     parser.add_argument('--gray_scale', action='store_true',
                         help='Use gray scale images')
-    parser.set_defaults(gray_scale=True)
+    parser.set_defaults(gray_scale=False)
 
     # Optimizer parameters
     parser.add_argument('--weight_decay', type=float, default=0.05,
@@ -87,9 +87,9 @@ def get_args_parser():
     parser.add_argument('--train_dataset', default='train', type=str,)
     parser.add_argument('--eval_dataset', default='val', type=str,)
 
-    parser.add_argument('--output_dir', default='/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoints',
+    parser.add_argument('--output_dir', default='/home/nick.lechtenboerger/Beyond-DinoV2/MAE/output/checkpoints',
                         help='path where to save, empty for no saving')
-    parser.add_argument('--log_dir', default='/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/logs',
+    parser.add_argument('--log_dir', default='/home/nick.lechtenboerger/Beyond-DinoV2/MAE/output/logs',
                         help='path where to tensorboard log')
     parser.add_argument('--device', default='cuda',
                         help='device to use for training / testing')
@@ -257,7 +257,7 @@ def main(args):
 
 
     if misc.is_main_process() and not args.no_wandb:
-        wandb.init(project="Beyond-DinoV3", entity="nicklechtenborger", config=args, name=run_name, settings=wandb.Settings(mode='offline'))
+        wandb.init(project="Beyond-DinoV3", entity="nicklechtenborger", config=args, name=run_name) #settings=wandb.Settings(mode='offline')
 
     device = torch.device(args.device)
 
@@ -269,7 +269,7 @@ def main(args):
     cudnn.benchmark = True
 
     num_channels = 1 if args.gray_scale else 3
-    transform_train = create_torchvision_compose(use_foreground_crop=False, num_channels=num_channels)    
+    transform_train = create_torchvision_compose(use_foreground_crop=True, num_channels=num_channels)    
     # simple augmentation
     # transform_train = transforms.Compose([
     #         transforms.ToTensor(),
@@ -297,6 +297,7 @@ def main(args):
     dataset = AqQuaDatasetIterable(
         lmdb_files=lmdb_files,
         transform=transform_train,
+        normalize=True,
     )
     print("batch_size", args.batch_size)
 
