@@ -120,6 +120,28 @@ def initialize_exp(params, *args, dump_params=False):
     return logger, training_stats
 
 
+def load_model_weights_only(model, checkpoint_path, strict=False):
+    if checkpoint_path is None:
+        return
+
+    if not os.path.isfile(checkpoint_path):
+        raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+
+    logger.info(f"=> loading pretrained weights from {checkpoint_path}")
+    checkpoint = torch.load(
+        checkpoint_path,
+        map_location="cuda:" + str(torch.cuda.current_device())
+    )
+
+    # Handle common checkpoint formats
+    if "state_dict" in checkpoint:
+        state_dict = checkpoint["state_dict"]
+    else:
+        state_dict = checkpoint
+
+    msg = model.load_state_dict(state_dict, strict=strict)
+    logger.info(f"=> model weights loaded ({msg})")
+
 def restart_from_checkpoint(ckp_paths, run_variables=None, **kwargs):
     """
     Re-start from checkpoint

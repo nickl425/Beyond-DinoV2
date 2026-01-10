@@ -27,14 +27,15 @@ from SimCLR.simclr.modules.identity import Identity
 from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
 from SimDINO.simdinov2.eval.setup import setup_and_build_model as simdino_setup_and_build_model
 
+from swav.src.resnet50 import resnet50
 from iJEPA.src.helper import init_model
-from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
-from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
 import MAE.models_vit as models_vit
 from LeJEPA.lejepa.train import ViTEncoder
 
 import h5py
 from torch.utils.data import Dataset, DataLoader
+from torchmetrics import Accuracy, F1Score, Recall, Precision, MetricCollection
+from torchmetrics.classification import MulticlassAccuracy, MulticlassF1Score, MulticlassRecall, MulticlassPrecision
 
 pwd = os.getcwd()
 
@@ -285,3 +286,30 @@ class LeJEPAWrapper(SSLArchitectureWrapper):
             x = x.unsqueeze(1) # only one view
             emb, proj = self.model(x)
         return emb
+    
+class SwAVWrapper(SSLArchitectureWrapper):
+
+    def load_model(self):
+        self.embed_dim = 128 #TODO
+        self.model = resnet50(
+        normalize=True,
+        hidden_mlp=2048,
+        output_dim=128,
+        nmb_prototypes=3000,
+        )
+        
+        checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
+        state_dict = checkpoint
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            new_state_dict[name] = v
+
+        self.model.load_state_dict(new_state_dict, strict=True)
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            emb = self.model(x)
+        return emb[0]

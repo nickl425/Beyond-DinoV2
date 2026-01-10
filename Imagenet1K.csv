@@ -1,7 +1,7 @@
 Label,X,Y,Size,Group,F1Micro,F1Macro,Note,F1micro_continued,F1macro_continued
 SimCLR S,2020,69.3,12,RN 50,0.45817,0.232488,,58.1767,40.4124
 SimClR L,2020,76.5,153,RN B,,,,,
-SwAV S,2020,75.3,15,RN 50,,,,,
+SwAV S,2020,75.3,15,RN 50,0.3986,0.1372,,,
 Barlow Twins S,2021,73.2,40,RN 50,0.628075,0.52595,,,
 Dino S,2021,75.3,23,RN 50,,,,,
 Dino B,2021,80.1,85,ViT,,,,,

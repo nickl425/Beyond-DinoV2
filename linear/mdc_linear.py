@@ -37,7 +37,7 @@ import numpy as np
 from torch.utils.data import Dataset, DataLoader, DistributedSampler
 from tqdm import tqdm
 
-from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper, BarlowTwinsWrapper, LeJEPAWrapper
+from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper, BarlowTwinsWrapper, LeJEPAWrapper, SwAVWrapper
 from utils import count_class_occurrences, is_main_process, analyze_class_imbalance
 
 pwd = os.getcwd()
@@ -519,6 +519,7 @@ class SSLBenchmarkPipeline:
         'ijepa': iJEPAWrapper,
         'barlowtwins': BarlowTwinsWrapper,
         'lejepa': LeJEPAWrapper,
+        'swav': SwAVWrapper,
     }
 
     def __init__(self, checkpoint_path: str, architecture: str, local_rank: int, color_format: str = "rgb", **kwargs):
@@ -963,13 +964,20 @@ if __name__ == "__main__":
         #     }
         # ],
 
-        'ijepa': [
+        # 'ijepa': [
+        #     {
+        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
+        #     'format': 'rgb',
+        #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
+        #     }
+        # ],
+
+        'swav': [
             {
-            'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
-            'format': 'rgb',
-            'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
+                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/original/swav_800ep_pretrain.pth.tar',
+                'format': 'rgb',
             }
-        ],
+        ]
         
 
         # 'dinov2': [

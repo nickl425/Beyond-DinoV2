@@ -3,8 +3,8 @@ from torchvision import transforms
 from PIL import Image, ImageFilter
 import numpy as np
 import random
-
-# --- SwAV Helper Classes (Keep these as they were) ---
+from aqqua_transforms.foregroundResizeCrop import RandomResizedCropForeground
+from torchvision.transforms.functional import to_pil_image
 
 class PILRandomGaussianBlur(object):
     """
@@ -59,17 +59,25 @@ class MultiCropTransform2:
         
         self.trans = []
         for i in range(len(size_crops)):
-            randomresizedcrop = transforms.RandomResizedCrop(
-                size_crops[i],
+            # randomresizedcrop = transforms.RandomResizedCrop(
+            #     size_crops[i],
+            #     scale=(min_scale_crops[i], max_scale_crops[i]),
+            # )
+
+            randomresizedcrop = RandomResizedCropForeground(
+                size=size_crops[i],
                 scale=(min_scale_crops[i], max_scale_crops[i]),
-            )
+                ratio=(0.75, 1.33))
+
             # We create a specific pipeline for each crop type
             pipeline = transforms.Compose([
                 randomresizedcrop,
+                transforms.ToPILImage(),
                 transforms.RandomHorizontalFlip(p=0.5),
                 transforms.Compose(color_transform),
+                transforms.Grayscale(num_output_channels=3),
                 transforms.ToTensor(),
-                transforms.Normalize(mean=mean, std=std)
+                transforms.Normalize(mean=mean, std=std),
             ])
             # Add this pipeline N times (e.g., 2 times for global, 6 for local)
             self.trans.extend([pipeline] * nmb_crops[i])

@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --output=/home/nick.lechtenboerger/Beyond-DinoV2/swav/logs/log_%j.out
 #SBATCH --error=/home/nick.lechtenboerger/Beyond-DinoV2/swav/logs/log_%j.err
-#SBATCH --time=00:10:00
+#SBATCH --time=00:05:00
 #SBATCH --cpus-per-task=32
 #SBATCH --gpus=4
 #SBATCH --ntasks=1
@@ -32,7 +32,7 @@ uv run torchrun --nproc_per_node=4 --standalone /home/nick.lechtenboerger/Beyond
 --nmb_prototypes 3000 \
 --queue_length 0 \
 --epochs 200 \
---batch_size 64 \
+--batch_size 128 \
 --base_lr 4.8 \
 --final_lr 0.0048 \
 --freeze_prototypes_niters 313 \
@@ -42,4 +42,6 @@ uv run torchrun --nproc_per_node=4 --standalone /home/nick.lechtenboerger/Beyond
 --arch resnet50 \
 --use_fp16 true \
 --sync_bn pytorch \
---dump_path $EXPERIMENT_PATH
+--dump_path $EXPERIMENT_PATH \
+--wandb_run_name swav_200ep_pretrain \
+--pretrained_checkpoint /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/original/swav_800ep_pretrain.pth.tar

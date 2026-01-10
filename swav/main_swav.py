@@ -20,6 +20,7 @@ import torch.nn.parallel
 import torch.backends.cudnn as cudnn
 import torch.distributed as dist
 import torch.optim
+import wandb  # <--- Added import
 
 from src.utils import (
     bool_flag,
@@ -28,11 +29,12 @@ from src.utils import (
     fix_random_seeds,
     AverageMeter,
     init_distributed_mode,
+    load_model_weights_only,
 )
 from src.multicropdataset import MultiCropDataset
 from src.transforms import MultiCropTransform2
 import src.resnet50 as resnet_models
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
 from aqqua_transforms import create_torchvision_compose
 
 logger = getLogger()
@@ -90,6 +92,14 @@ parser.add_argument("--start_warmup", default=0, type=float,
                     help="initial warmup learning rate")
 
 #########################
+#### epoch size params ##
+#########################
+parser.add_argument("--imagenet_size", default=1281167, type=int,
+                    help="ImageNet-1K training set size (default: 1281167)")
+parser.add_argument("--steps_per_epoch", default=None, type=int,
+                    help="Override steps per epoch (if None, calculated from imagenet_size)")
+
+#########################
 #### dist parameters ###
 #########################
 parser.add_argument("--dist_url", default="env://", type=str, help="""url used to set up distributed
@@ -118,14 +128,42 @@ parser.add_argument("--sync_bn", type=str, default="pytorch", help="synchronize 
 parser.add_argument("--dump_path", type=str, default=".",
                     help="experiment dump path for checkpoints and log")
 parser.add_argument("--seed", type=int, default=31, help="seed")
+parser.add_argument("--wandb_project", type=str, default="Beyond-DinoV3", help="wandb project name")
+parser.add_argument("--wandb_entity", type=str, default="nicklechtenborger", help="wandb entity name")
+parser.add_argument("--wandb_run_name", type=str, default=None, help="wandb run name")
+parser.add_argument("--pretrained_checkpoint", type=str, default=None, help="Path to checkpoint to load model weights from (no optimizer / epoch restore)",)
 
 
 def main():
     global args
     args = parser.parse_args()
     init_distributed_mode(args)
+
+    if "LOCAL_RANK" in os.environ:
+        args.gpu_to_work_on = int(os.environ["LOCAL_RANK"])
+        args.rank = int(os.environ["RANK"])
+        args.world_size = int(os.environ["WORLD_SIZE"])
+
     fix_random_seeds(args.seed)
     logger, training_stats = initialize_exp(args, "epoch", "loss")
+
+    # Calculate steps per epoch to match ImageNet-1K scale
+    if args.steps_per_epoch is None:
+        global_batch_size = args.batch_size * args.world_size
+        args.steps_per_epoch = args.imagenet_size // global_batch_size
+        logger.info(f"Calculated steps_per_epoch: {args.steps_per_epoch} "
+                   f"(ImageNet size: {args.imagenet_size}, "
+                   f"Global batch size: {global_batch_size})")
+    else:
+        logger.info(f"Using manually specified steps_per_epoch: {args.steps_per_epoch}")
+
+    if args.rank == 0 and args.wandb_project is not None:
+        wandb.init(
+            project=args.wandb_project,
+            entity=args.wandb_entity,
+            name=args.wandb_run_name,
+            config=vars(args),
+        )
 
     # build data
     swav_transform = MultiCropTransform2(
@@ -142,6 +180,9 @@ def main():
     dataset = AqQuaDatasetIterable(
         lmdb_files=lmdb_files,
         transform=swav_transform,
+        shuffle=True,
+        #as_pil=True,
+        normalize=True,
     )
     print("batch_size", args.batch_size)
 
@@ -166,7 +207,9 @@ def main():
         model = nn.SyncBatchNorm.convert_sync_batchnorm(model)
     
     # copy model to GPU
-    model = model.cuda()
+    torch.cuda.set_device(args.gpu_to_work_on) # Explicitly set device
+    model = model.cuda(args.gpu_to_work_on)
+    
     if args.rank == 0:
         logger.info(model)
     logger.info("Building model done.")
@@ -179,11 +222,12 @@ def main():
         betas=(0.9, 0.999),
     )
     
-    # create learning rate schedule
-    warmup_lr_schedule = np.linspace(args.start_warmup, args.base_lr, len(train_loader) * args.warmup_epochs)
-    iters = np.arange(len(train_loader) * (args.epochs - args.warmup_epochs))
+    # create learning rate schedule based on ImageNet-sized epochs
+    warmup_lr_schedule = np.linspace(args.start_warmup, args.base_lr, 
+                                     args.steps_per_epoch * args.warmup_epochs)
+    iters = np.arange(args.steps_per_epoch * (args.epochs - args.warmup_epochs))
     cosine_lr_schedule = np.array([args.final_lr + 0.5 * (args.base_lr - args.final_lr) * (1 + \
-                         math.cos(math.pi * t / (len(train_loader) * (args.epochs - args.warmup_epochs)))) for t in iters])
+                         math.cos(math.pi * t / (args.steps_per_epoch * (args.epochs - args.warmup_epochs)))) for t in iters])
     lr_schedule = np.concatenate((warmup_lr_schedule, cosine_lr_schedule))
     logger.info("Building optimizer done.")
 
@@ -194,14 +238,20 @@ def main():
     )
 
     # optionally resume from a checkpoint
-    to_restore = {"epoch": 0}
-    restart_from_checkpoint(
-        os.path.join(args.dump_path, "checkpoint.pth.tar"),
-        run_variables=to_restore,
-        state_dict=model,
-        optimizer=optimizer,
-    )
-    start_epoch = to_restore["epoch"]
+    # to_restore = {"epoch": 0}
+    # restart_from_checkpoint(
+    #     os.path.join(args.dump_path, "checkpoint.pth.tar"),
+    #     run_variables=to_restore,
+    #     state_dict=model,
+    #     optimizer=optimizer,
+    # )
+    # start_epoch = to_restore["epoch"]
+
+
+    if args.pretrained_checkpoint is not None:
+        load_model_weights_only(model, args.pretrained_checkpoint)
+        start_epoch = 0
+
 
     # build the queue
     queue = None
@@ -219,7 +269,7 @@ def main():
         logger.info("============ Starting epoch %i ... ============" % epoch)
 
         # set sampler
-        train_loader.sampler.set_epoch(epoch)
+        # train_loader.sampler.set_epoch(epoch)
 
         # optionally starts a queue
         if args.queue_length > 0 and epoch >= args.epoch_queue_starts and queue is None:
@@ -251,6 +301,11 @@ def main():
                 )
         if queue is not None:
             torch.save({"queue": queue}, queue_path)
+            
+    # --- Clean up WandB ---
+    if args.rank == 0 and wandb.run is not None:
+        wandb.finish()
+    # -----------------------
 
 
 def train(train_loader, model, optimizer, epoch, lr_schedule, queue):
@@ -263,11 +318,15 @@ def train(train_loader, model, optimizer, epoch, lr_schedule, queue):
 
     end = time.time()
     for it, inputs in enumerate(train_loader):
+        if it >= args.steps_per_epoch:
+            logger.info(f"Reached steps_per_epoch limit ({args.steps_per_epoch}), ending epoch {epoch}")
+            break
+            
         # measure data loading time
         data_time.update(time.time() - end)
 
         # update learning rate
-        iteration = epoch * len(train_loader) + it
+        iteration = epoch * args.steps_per_epoch + it
         for param_group in optimizer.param_groups:
             param_group["lr"] = lr_schedule[iteration]
 
@@ -326,21 +385,34 @@ def train(train_loader, model, optimizer, epoch, lr_schedule, queue):
         losses.update(loss.item(), inputs[0].size(0))
         batch_time.update(time.time() - end)
         end = time.time()
+        
+        # --- WandB Logging (Rank 0 only) ---
         if args.rank == 0:
-            logger.info(
-                "Epoch: [{0}][{1}]\t"
-                "Time {batch_time.val:.3f} ({batch_time.avg:.3f})\t"
-                "Data {data_time.val:.3f} ({data_time.avg:.3f})\t"
-                "Loss {loss.val:.4f} ({loss.avg:.4f})\t"
-                "Lr: {lr:.4f}".format(
-                    epoch,
-                    it,
-                    batch_time=batch_time,
-                    data_time=data_time,
-                    loss=losses,
-                    lr=optimizer.param_groups[0]["lr"],
+            if args.wandb_project is not None:
+                wandb.log({
+                    "train/loss": loss.item(),
+                    "train/lr": optimizer.param_groups[0]["lr"],
+                    "train/epoch": epoch,
+                    "train/batch_time": batch_time.val,
+                    "train/data_time": data_time.val
+                }, step=iteration)
+        
+            if it % 50 == 0:
+                logger.info(
+                    "Epoch: [{0}][{1}/{2}]\t"
+                    "Time {batch_time.val:.3f} ({batch_time.avg:.3f})\t"
+                    "Data {data_time.val:.3f} ({data_time.avg:.3f})\t"
+                    "Loss {loss.val:.4f} ({loss.avg:.4f})\t"
+                    "Lr: {lr:.4f}".format(
+                        epoch,
+                        it,
+                        args.steps_per_epoch,
+                        batch_time=batch_time,
+                        data_time=data_time,
+                        loss=losses,
+                        lr=optimizer.param_groups[0]["lr"],
+                    )
                 )
-            )
     return (epoch, losses.avg), queue
 
 
