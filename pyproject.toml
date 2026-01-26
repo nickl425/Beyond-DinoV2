@@ -3,18 +3,16 @@ ignore = ["E741","F401","F405","F841"]
 
 [tool.uv.sources]
 dinov2 = { path = "../AqQua_DinoV2" }
-aqqua-pytorch-lmdb-dataloader-dev = { path = "../AqQua-pytorch-lmdb-dataloader", editable = true }
 aqqua-transforms = { path = "../aqqua-transforms", editable = true }
-aqqua-pytorch-lmdb-dataloader = { git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git" }
+aqqua-pytorch-lmdb-dataloader = { git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git", rev = "normalization" }
 
 [project]
 name = "Beyond-DinoV2"
 version = "0.1.0"
 description = "My project description"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "aqqua-pytorch-lmdb-dataloader",
-    "aqqua-pytorch-lmdb-dataloader-dev",
     "aqqua-transforms",
     "dinov2",
     "h5py>=3.15.1",

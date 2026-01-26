@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Dict, Tuple, Optional, List
 from abc import ABC, abstractmethod
 import torch.nn.functional as F
-from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
 
 from omegaconf import OmegaConf
 import yaml
@@ -94,7 +93,7 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
         config = OmegaConf.load(config_path)
         default_cfg = OmegaConf.load(default_cfg_path)
         config = OmegaConf.merge(default_cfg, config)
-
+        print("keys" + str(config.keys()))
         self.model = build_model_for_eval(config, self.checkpoint_path)
 
         if hasattr(self.model, 'embed_dim'):

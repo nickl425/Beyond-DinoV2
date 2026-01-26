@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --output=/home/nick.lechtenboerger/logs/log_%j.out
 #SBATCH --error=/home/nick.lechtenboerger/logs/log_%j.err
-#SBATCH --time=20:00:00
+#SBATCH --time=10:00:00
 #SBATCH --cpus-per-task=64
 #SBATCH --gpus=1
 #SBATCH --ntasks=1

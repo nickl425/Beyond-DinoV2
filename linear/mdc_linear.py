@@ -972,31 +972,36 @@ if __name__ == "__main__":
         #     }
         # ],
 
-        'swav': [
-            {
-                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/original/swav_800ep_pretrain.pth.tar',
-                'format': 'rgb',
-            }
-        ]
-        
-
-        # 'dinov2': [
+        # 'swav': [
         #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/original/swav_800ep_pretrain.pth.tar',
         #         'format': 'rgb',
-        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-        #     },
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
-        #         'format': 'rgb',
-        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-        #     },
-        #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth',
-        #     'format': 'rgb',
-        #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
         #     }
         # ],
+        
+
+        'dinov2': [
+            {
+                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/big_imgs/81516_4gpu_pre_25012026_204213_vit_small/model_0009374.rank_0.pth',
+                'format': 'rgb',
+                'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+            },
+            # {
+            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
+            #     'format': 'rgb',
+            #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+            # },
+            # {
+            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
+            #     'format': 'rgb',
+            #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+            # },
+            # {
+            # 'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth',
+            # 'format': 'rgb',
+            # 'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+            # }
+        ],
 
         # 'lejepa': [
         #     {
