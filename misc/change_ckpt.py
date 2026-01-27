@@ -13,7 +13,7 @@ def convert(input_path, output_path):
     
     # Load the checkpoint to CPU
     # Because world_size matches the save time (4), this will now succeed
-    checkpoint = torch.load(input_path, map_location="cpu")
+    checkpoint = torch.load(input_path, map_location="cpu", weights_only=False)
 
     # The structure depends on how it was saved. 
     # Usually 'model' or 'teacher' key holds the weights.

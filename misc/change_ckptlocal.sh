@@ -1,0 +1,1 @@
+uv run torchrun --nproc_per_node=4 misc/change_ckpt.py --input /home/nick/Documents/data/model_0009374.rank_0.pth --output my_clean_model.pth
