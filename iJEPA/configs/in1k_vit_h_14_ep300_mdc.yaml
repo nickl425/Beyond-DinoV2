@@ -12,6 +12,8 @@ data:
   use_color_distortion: false
   use_gaussian_blur: false
   use_horizontal_flip: false
+  grayscale: false
+  images_per_epoch: 1000000
 logging:
   folder: iJEPA/output/
   write_tag: jepa
@@ -36,14 +38,14 @@ meta:
   model_name: vit_huge
   pred_depth: 12
   pred_emb_dim: 384
-  read_checkpoint: /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar
+  read_checkpoint: /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/original/ijepa-IN1K-vit.h.14-300e.pth.tar
   use_bfloat16: true
 optimization:
   ema:
   - 0.996
   - 1.0
   epochs: 300
-  final_lr: 1.0e-06s
+  final_lr: 1.0e-06
   final_weight_decay: 0.4
   ipe_scale: 1.0
   lr: 0.001

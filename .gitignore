@@ -9,3 +9,5 @@ save/
 *.pyc
 outputs/
 *.pt
+/lmdb_histograms/
+misc/lmdb_histograms/

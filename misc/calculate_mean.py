@@ -181,7 +181,18 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"    [Error] Failed to process {dataset_name}: {e}")
 
-    # 6. Output Final JSON
-    print("\n" + "="*20 + " FINAL JSON " + "="*20)
-    print(json.dumps(final_json_data, indent=2))
-    print("="*52)
+print("\n" + "="*20 + " FINAL JSON " + "="*20)
+
+# Custom formatting: one entry per line
+formatted_lines = ["{"]
+for i, (key, value) in enumerate(final_json_data.items()):
+    comma = "," if i < len(final_json_data) - 1 else ""
+    formatted_lines.append(f'  "{key}": {json.dumps(value)}{comma}')
+formatted_lines.append("}")
+
+formatted_json = "\n".join(formatted_lines)
+print(formatted_json)
+print("="*52)
+
+with open("final_stats.json", "w") as f:
+    f.write(formatted_json)

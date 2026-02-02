@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --output=/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/logs/log_%j.out
 #SBATCH --error=/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/logs/log_%j.err
-#SBATCH --time=00:05:00
+#SBATCH --time=00:10:00
 #SBATCH --cpus-per-task=32
 #SBATCH --gpus=8
 #SBATCH --ntasks=1

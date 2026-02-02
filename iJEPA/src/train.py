@@ -66,6 +66,19 @@ logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 logger = logging.getLogger()
 
 
+def infinite_loader(loader):
+    """
+    Creates an infinite stream from a dataloader. 
+    When the loader is exhausted, it is re-initialized.
+    """
+    iterator = iter(loader)
+    while True:
+        try:
+            yield next(iterator)
+        except StopIteration:
+            iterator = iter(loader)
+            yield next(iterator)
+
 def main(args, resume_preempt=False):
 
     # ----------------------------------------------------------------------- #
@@ -94,22 +107,26 @@ def main(args, resume_preempt=False):
     image_folder = args['data']['image_folder']
     crop_size = args['data']['crop_size']
     crop_scale = args['data']['crop_scale']
+    grayscale = args['data']['grayscale']
+    
+    # [NEW] Check for custom epoch length
+    images_per_epoch = args['data'].get('images_per_epoch', None)
     # --
 
     # -- MASK
-    allow_overlap = args['mask']['allow_overlap']  # whether to allow overlap b/w context and target blocks
-    patch_size = args['mask']['patch_size']  # patch-size for model training
-    num_enc_masks = args['mask']['num_enc_masks']  # number of context blocks
-    min_keep = args['mask']['min_keep']  # min number of patches in context block
-    enc_mask_scale = args['mask']['enc_mask_scale']  # scale of context blocks
-    num_pred_masks = args['mask']['num_pred_masks']  # number of target blocks
-    pred_mask_scale = args['mask']['pred_mask_scale']  # scale of target blocks
-    aspect_ratio = args['mask']['aspect_ratio']  # aspect ratio of target blocks
+    allow_overlap = args['mask']['allow_overlap']
+    patch_size = args['mask']['patch_size']
+    num_enc_masks = args['mask']['num_enc_masks']
+    min_keep = args['mask']['min_keep']
+    enc_mask_scale = args['mask']['enc_mask_scale']
+    num_pred_masks = args['mask']['num_pred_masks']
+    pred_mask_scale = args['mask']['pred_mask_scale']
+    aspect_ratio = args['mask']['aspect_ratio']
     # --
 
     # -- OPTIMIZATION
     ema = args['optimization']['ema']
-    ipe_scale = args['optimization']['ipe_scale']  # scheduler scale factor (def: 1.0)
+    ipe_scale = args['optimization']['ipe_scale']
     wd = float(args['optimization']['weight_decay'])
     final_wd = float(args['optimization']['final_weight_decay'])
     num_epochs = args['optimization']['epochs']
@@ -139,7 +156,6 @@ def main(args, resume_preempt=False):
         torch.cuda.set_device(local_rank)
         device = torch.device("cuda", local_rank)
 
-    # init process group using env:// (matches torchrun)
     dist.init_process_group(backend="nccl", init_method="env://")
     print(f"Rank {rank}: Initialized distributed: world_size={world_size}, local_rank={local_rank}")
     logger.info(f'Initialized (rank/world-size) {rank}/{world_size}')
@@ -147,8 +163,6 @@ def main(args, resume_preempt=False):
         logger.setLevel(logging.ERROR)
 
     if rank == 0:
-        os.environ["WANDB_MODE"] = "offline"
-        
         wandb.init(
             project="Beyond-DinoV3",
             name=tag,
@@ -167,13 +181,13 @@ def main(args, resume_preempt=False):
                 "use_bfloat16": use_bfloat16,
                 "pred_depth": pred_depth,
                 "pred_emb_dim": pred_emb_dim,
+                "images_per_epoch": images_per_epoch # Log this
             }
         )
 
-    # set seeds with rank to get different shuffling per process
     np.random.seed(_GLOBAL_SEED + rank)
     torch.manual_seed(_GLOBAL_SEED + rank)
-    # -- log/checkpointing paths
+    
     log_file = os.path.join(folder, f'{tag}_r{rank}.csv')
     save_path = os.path.join(folder, f'{tag}' + '-ep{epoch}.pth.tar')
     latest_path = os.path.join(folder, f'{tag}-latest.pth.tar')
@@ -181,7 +195,6 @@ def main(args, resume_preempt=False):
     if load_model:
         load_path = os.path.join(folder, r_file) if r_file is not None else latest_path
 
-    # -- make csv_logger
     csv_logger = CSVLogger(log_file,
                            ('%d', 'epoch'),
                            ('%d', 'itr'),
@@ -190,7 +203,6 @@ def main(args, resume_preempt=False):
                            ('%.5f', 'mask-B'),
                            ('%d', 'time (ms)'))
 
-    # -- init model
     encoder, predictor = init_model(
         device=device,
         patch_size=patch_size,
@@ -198,10 +210,9 @@ def main(args, resume_preempt=False):
         pred_depth=pred_depth,
         pred_emb_dim=pred_emb_dim,
         model_name=model_name,
-        grayscale=True)
+        grayscale=grayscale)
     target_encoder = copy.deepcopy(encoder)
 
-    # -- make data transforms
     mask_collator = MBMaskCollator(
         input_size=crop_size,
         patch_size=patch_size,
@@ -213,15 +224,7 @@ def main(args, resume_preempt=False):
         allow_overlap=allow_overlap,
         min_keep=min_keep)
 
-    # transform = make_transforms(
-    #     crop_size=crop_size,
-    #     crop_scale=crop_scale,
-    #     gaussian_blur=use_gaussian_blur,
-    #     horizontal_flip=use_horizontal_flip,
-    #     color_distortion=use_color_distortion,
-    #     color_jitter=color_jitter)
-    
-    transform = create_torchvision_compose(use_foreground_crop=True, num_channels=1)
+    transform = create_torchvision_compose(use_foreground_crop=True, num_channels=3)
 
     print("image_folder", image_folder)
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
@@ -230,6 +233,7 @@ def main(args, resume_preempt=False):
     dataset = AqQuaDatasetIterable(
         lmdb_files=lmdb_files,
         transform=transform,
+        normalize=True,
     )
     print("batch_size", batch_size)
 
@@ -241,11 +245,26 @@ def main(args, resume_preempt=False):
         persistent_workers=(num_workers > 0),
     )
     
+    # ----------------------------------------------------------------------- #
+    #  [NEW] IPE CALCULATION & ITERATOR SETUP
+    # ----------------------------------------------------------------------- #
+    if images_per_epoch is not None:
+        # Calculate iterations based on global image count
+        # Global Batch Size = batch_size (local) * world_size
+        global_batch_size = batch_size * world_size
+        ipe = int(images_per_epoch // global_batch_size)
+        if rank == 0:
+            print(f"Overriding IPE: {images_per_epoch} images -> {ipe} iterations (Global BS: {global_batch_size})")
+    else:
+        # Fallback to standard length
+        ipe = len(unsupervised_loader) 
 
-    ipe = len(unsupervised_loader) 
     print(f'Rank {rank}: ipe = {ipe}')
+
+    # Create the infinite iterator
+    train_iterator = infinite_loader(unsupervised_loader)
+    # ----------------------------------------------------------------------- #
     
-    # -- init optimizer and scheduler
     optimizer, scaler, scheduler, wd_scheduler = init_opt(
         encoder=encoder,
         predictor=predictor,
@@ -259,18 +278,17 @@ def main(args, resume_preempt=False):
         num_epochs=num_epochs,
         ipe_scale=ipe_scale,
         use_bfloat16=use_bfloat16)
+        
     encoder = DistributedDataParallel(encoder, static_graph=True)
     predictor = DistributedDataParallel(predictor, static_graph=True)
     target_encoder = DistributedDataParallel(target_encoder)
     for p in target_encoder.parameters():
         p.requires_grad = False
 
-    # -- momentum schedule
     momentum_scheduler = (ema[0] + i*(ema[1]-ema[0])/(ipe*num_epochs*ipe_scale)
                           for i in range(int(ipe*num_epochs*ipe_scale)+1))
 
     start_epoch = 0
-    # -- load training checkpoint
     print('Rank %d: Loading checkpoint' % rank)
     if load_model:
         encoder, predictor, target_encoder, optimizer, scaler, start_epoch = load_checkpoint(
@@ -286,6 +304,7 @@ def main(args, resume_preempt=False):
             wd_scheduler.step()
             next(momentum_scheduler)
             mask_collator.step()
+        start_epoch = 0 #TODO param
 
     def save_checkpoint(epoch):
         save_dict = {
@@ -306,19 +325,23 @@ def main(args, resume_preempt=False):
                 torch.save(save_dict, save_path.format(epoch=f'{epoch + 1}'))
 
     print('Rank %d: Starting training loop' % rank)
-    # -- TRAINING LOOP
+
+    # ----------------------------------------------------------------------- #
+    #  MODIFIED TRAINING LOOP
+    # ----------------------------------------------------------------------- #
     for epoch in range(start_epoch, num_epochs):
         logger.info('Epoch %d' % (epoch + 1))
-
-        # -- update distributed-data-loader epoch
-        #unsupervised_sampler.set_epoch(epoch)
 
         loss_meter = AverageMeter()
         maskA_meter = AverageMeter()
         maskB_meter = AverageMeter()
         time_meter = AverageMeter()
 
-        for itr, (udata, masks_enc, masks_pred) in enumerate(unsupervised_loader):
+        # [NEW] Loop over range(ipe) instead of loader
+        for itr in range(ipe):
+            
+            # [NEW] Fetch data manually
+            udata, masks_enc, masks_pred = next(train_iterator)
 
             def load_imgs():
                 imgs = udata.to(device, non_blocking=True)
@@ -332,14 +355,12 @@ def main(args, resume_preempt=False):
             def train_step():
                 _new_lr = scheduler.step()
                 _new_wd = wd_scheduler.step()
-                # --
-
+                
                 def forward_target():
                     with torch.no_grad():
                         h = target_encoder(imgs)
-                        h = F.layer_norm(h, (h.size(-1),))  # normalize over feature-dim
+                        h = F.layer_norm(h, (h.size(-1),))
                         B = len(h)
-                        # -- create targets (masked regions of h)
                         h = apply_masks(h, masks_pred)
                         h = repeat_interleave_batch(h, B, repeat=len(masks_enc))
                         return h
@@ -354,13 +375,11 @@ def main(args, resume_preempt=False):
                     loss = AllReduce.apply(loss)
                     return loss
 
-                # Step 1. Forward
                 with torch.cuda.amp.autocast(dtype=torch.bfloat16, enabled=use_bfloat16):
                     h = forward_target()
                     z = forward_context()
                     loss = loss_fn(z, h)
 
-                #  Step 2. Backward & step
                 if use_bfloat16:
                     scaler.scale(loss).backward()
                     scaler.step(optimizer)
@@ -371,13 +390,13 @@ def main(args, resume_preempt=False):
                 grad_stats = grad_logger(encoder.named_parameters())
                 optimizer.zero_grad()
 
-                # Step 3. momentum update of target encoder
                 with torch.no_grad():
                     m = next(momentum_scheduler)
                     for param_q, param_k in zip(encoder.parameters(), target_encoder.parameters()):
                         param_k.data.mul_(m).add_((1.-m) * param_q.detach().data)
 
                 return (loss.detach().item(), _new_lr, _new_wd, grad_stats)
+            
             (loss, _new_lr, _new_wd, grad_stats), etime = gpu_timer(train_step)
             loss_meter.update(loss)
             time_meter.update(etime)
@@ -408,7 +427,6 @@ def main(args, resume_preempt=False):
                                        grad_stats.min,
                                        grad_stats.max))
                 
-                # -- WandB Logging (only rank 0)
                 if rank == 0 and itr % log_freq == 0:
                     wandb_log = {
                         "train/loss": loss_meter.avg,
@@ -430,14 +448,11 @@ def main(args, resume_preempt=False):
                             "train/grad_min": grad_stats.min,
                             "train/grad_max": grad_stats.max,
                         })
-                    
                     wandb.log(wandb_log)
 
             log_stats()
-
             assert not np.isnan(loss), 'loss is nan'
 
-        # -- Save Checkpoint after every epoch
         logger.info('avg. loss %.3f' % loss_meter.avg)
         
         if rank == 0:

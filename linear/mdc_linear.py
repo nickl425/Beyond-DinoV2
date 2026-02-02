@@ -981,8 +981,13 @@ if __name__ == "__main__":
         
 
         'dinov2': [
+            # {
+            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/big_imgs/81516_4gpu_pre_25012026_204213_vit_small/my_clean_model.pth',
+            #     'format': 'rgb',
+            #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+            # },
             {
-                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/big_imgs/81516_4gpu_pre_25012026_204213_vit_small/model_0009374.rank_0.pth',
+                'path': '/home/nick.lechtenboerger/AqQua_DinoV2/logs/82349_4gpu_pre_27012026_114019_vit_small/model_0001799.rank_3.pth',
                 'format': 'rgb',
                 'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
             },
