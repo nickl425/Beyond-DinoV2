@@ -10,10 +10,11 @@ from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap
 # --- Configuration ---
 TRANSFORM = v2.Compose([
     v2.ToTensor(),
+#    v2.RGB()
 ])
 
 # The parent directory to start the recursive search
-ROOT_DIR = Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/EcoTaxa")
+ROOT_DIR = Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/IFCB")
 
 LOADER_BATCH_SIZE = 512
 NUM_WORKERS = 8
@@ -64,6 +65,7 @@ def compute_dataset_stats_welford_full(
             if img.dim() == 2:
                 img = img.unsqueeze(0)  # (C,H,W)
 
+            #print(f"  Image shape: {img.shape}, dtype: {img.dtype}")
             img = img.to(device, dtype=torch.float64)
             c, h, w = img.shape
             x = img.view(c, -1)  # (C, N_pixels)
@@ -108,8 +110,20 @@ def compute_dataset_stats_welford_full(
     return mean.float().cpu(), std.float().cpu()
 
 def variable_size_collate(batch):
-    # Returns a list of tensors instead of stacking them
-    return batch
+    """
+    Fixes the incorrect (H, C, W) shape to (C, H, W) and returns a list.
+    """
+    corrected_batch = []
+    for img in batch:
+        # If the shape is (H, C, W), move dimension 1 to position 0
+        # Result: (1, H, W)
+        if img.ndim == 3 and img.shape[1] == 1:
+            img = img.permute(1, 0, 2)
+        
+        corrected_batch.append(img)
+        
+    return corrected_batch
+
 
 # --- Main Logic ---
 
@@ -120,7 +134,13 @@ if __name__ == "__main__":
     print(f"Scanning recursively starting from: {ROOT_DIR}")
     
     # 1. Find all imageset.toml files recursively
-    toml_files = sorted(list(ROOT_DIR.rglob("image-set.toml")))
+    # Folders to ignore (names or full paths)
+    BLACKLIST = {"aymp","aoos_Sikuliaq2025","aoos_Norseman0725","ecoa","hly2401","nwfsc_pacific_hake_survey"}
+
+    toml_files = [
+        p for p in ROOT_DIR.rglob("image-set.toml")
+        if not any(part in BLACKLIST for part in p.parts)
+    ]
     
     if not toml_files:
         print("No 'imageset.toml' files found.")

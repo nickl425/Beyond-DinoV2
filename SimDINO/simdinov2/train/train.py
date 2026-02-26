@@ -14,11 +14,13 @@ import timm.optim
 import torch
 import sys
 import timm
+import wandb
+from tqdm import tqdm
 import traceback
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..')))
 from simdinov2.utils.checkpoint import PeriodicCheckpointer
 from simdinov2.data import SamplerType, make_data_loader, make_dataset
-from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable3, AqQuaDatasetIterable2, AqQuaDatasetIterable
 from simdinov2.data import collate_data_and_cast, DataAugmentationDINO, MaskingGenerator
 import simdinov2.distributed as dist
 from simdinov2.fsdp import DCPCheckpointer as FSDPCheckpointer
@@ -202,11 +204,9 @@ def do_train(cfg, model, resume=False):
     
     # if use_iterable:
     logger.info("Using AqQuaDatasetIterable")
-    dataset = AqQuaDatasetIterable(
+    dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
-        seed=cfg.train.seed,
-        shuffle=True,
-        buffer_size=getattr(cfg.train, 'aqqua_buffer_size', 4096),
+        buffer_size=4096,
         transform=data_transform,
         return_img_key=False,
         return_metadata=False,
@@ -264,7 +264,7 @@ def do_train(cfg, model, resume=False):
         checkpointer,
         period=3 * OFFICIAL_EPOCH_LENGTH,
         max_iter=max_iter,
-        max_to_keep=3,
+        # max_to_keep=3,
     )
 
     # setup data preprocessing
@@ -430,8 +430,7 @@ def do_train(cfg, model, resume=False):
             )
         metric_logger.update(**loss_dict_reduced)
         if not cfg.debug and dist.is_main_process():
-            # swanlab.log(loss_dict_reduced)
-            pass
+            wandb.log(loss_dict_reduced, step=iteration)
 
         # checkpointing and testing
         if "schedulefree" in cfg.optim.opt.lower():
@@ -456,13 +455,14 @@ def main(args):
             torch.cuda.memory._record_memory_history()
             torch._C._cuda_attach_out_of_memory_observer(oom_observer)
         else:
-            pass
-            # swanlab.init(
-            #     project="dinov2",
-            #     logdir='./logs',
-            #     mode="local",
-            #     experiment_name=os.path.basename(cfg.train.output_dir),
-            #     config=cfg)
+            args.slurm_id = os.environ.get('SLURM_JOB_ID', 'no_slurmid')
+            logger.info(f"SLURM Job ID: {args.slurm_id}")
+            wandb.init(
+                project="Beyond-DinoV3",
+                name=f"simdinov2_{args.slurm_id}",
+                dir="/home/nick.lechtenboerger/Beyond-DinoV2/wandb",
+                config=dict(cfg),
+            )
     logger.info(f"Train with recipe:{cfg.train.recipe}")
     model = SimSSLMetaArch(cfg).to(torch.device("cuda"))
     logger.info(f"Init last layer weight:{model.student.backbone.blocks[-1][-1].mlp.fc2.state_dict()}")

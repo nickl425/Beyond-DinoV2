@@ -53,9 +53,9 @@ def split_imagefolder(csv_path, source_root, output_root):
 
     print("Done! Dataset split successfully.")
 
-CSV_FILE = '/p/scratch/hai_aqqua/masterthesis_data/labeld/ZooScanNet/taxa.csv'
-SOURCE_DIR = '/p/scratch/hai_aqqua/masterthesis_data/labeld/ZooScanNet'      
-OUTPUT_DIR = '/p/scratch/hai_aqqua/masterthesis_data/labeld/ZooScanNet/splits'        
+CSV_FILE = '/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/taxa.csv'
+SOURCE_DIR = '/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet'      
+OUTPUT_DIR = '/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/splits'        
 
 if __name__ == "__main__":
     split_imagefolder(CSV_FILE, SOURCE_DIR, OUTPUT_DIR)

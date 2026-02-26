@@ -2,10 +2,10 @@
 #SBATCH --output=/home/nick.lechtenboerger/Beyond-DinoV2/linear/logs/log_%j.out
 #SBATCH --error=/home/nick.lechtenboerger/Beyond-DinoV2/linear/logs/log_%j.err
 #SBATCH --time=10:00:00
-#SBATCH --cpus-per-task=32
+#SBATCH --cpus-per-task=20
 #SBATCH --gpus=1
 #SBATCH --ntasks=1
-#SBATCH --mem=256G
+#SBATCH --mem=100G
 
 MAIN_REPO_DIR="/home/nick.lechtenboerger/Beyond-DinoV2"
 export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}/LeJEPA:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR:${PYTHONPATH}:${MAIN_REPO_DIR}/iJEPA:${PYTHONPATH}:${MAIN_REPO_DIR}/SimDINO:${PYTHONPATH}:${MAIN_REPO_DIR}/swav:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua_DinoV2"
@@ -20,4 +20,5 @@ uv run torchrun \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \
     /home/nick.lechtenboerger/Beyond-DinoV2/linear/mdc_linear.py \
-    --data_path /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits
+    --data_path /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits \
+    --cache_dir /fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/ZooScan

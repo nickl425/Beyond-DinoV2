@@ -36,7 +36,7 @@ from dinov3.data import (
     CombinedDataLoader,
 )
 
-from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3
 
 from dinov3.logging import MetricLogger, setup_logging
 from dinov3.train.cosine_lr_scheduler import CosineScheduler, linear_warmup_cosine_decay
@@ -49,6 +49,84 @@ torch.backends.cudnn.benchmark = False  # True
 
 logger = logging.getLogger("dinov3")
 
+
+import matplotlib.pyplot as plt
+import torchvision.transforms as T
+import torch.distributed as dist
+
+def save_nan_batch_visualization(data, iteration, output_dir):
+    """
+    Extracts, un-normalizes, and saves a visual grid of the batch crops 
+    when a NaN loss is detected.
+    """
+    # Use rank to avoid file collisions in distributed training
+    rank = dist.get_rank() if dist.is_initialized() else 0
+    save_path = Path(output_dir) / f"nan_batch_iter_{iteration}_rank_{rank}.png"
+    
+    # Standard ImageNet un-normalization
+    inv_normalize = T.Normalize(
+        mean=[-0.612377/0.213455, -0.608399/0.203371, -0.606649/0.200689],
+        std=[1/0.213455, 1/0.203371, 1/0.200689]
+    )
+    
+    def tensor_to_img(tensor):
+        # Move to CPU, un-normalize, clamp to [0,1], and convert to HWC for matplotlib
+        img = inv_normalize(tensor.float().cpu())
+        img = img.clamp(0, 1).permute(1, 2, 0).numpy()
+        return img
+
+    images_to_plot = []
+    labels = []
+    
+    # DINO collators usually output global/local crops as lists or multi-dimensional tensors
+    for key, value in data.items():
+        # Handle lists of tensors (common for varying resolution local crops)
+        if isinstance(value, list) and isinstance(value[0], torch.Tensor) and value[0].ndim == 4:
+            for list_idx, tensor in enumerate(value):
+                for b_idx in range(min(tensor.shape[0], 4)): # Limit to 4 images per crop type to save space
+                    images_to_plot.append(tensor_to_img(tensor[b_idx]))
+                    labels.append(f"{key}[{list_idx}] - b{b_idx}")
+                    
+        # Handle batched tensors
+        elif isinstance(value, torch.Tensor):
+            if value.ndim == 5: # e.g., shape: (n_crops, B, C, H, W)
+                for crop_idx in range(value.shape[0]):
+                    for b_idx in range(min(value.shape[1], 4)):
+                        images_to_plot.append(tensor_to_img(value[crop_idx, b_idx]))
+                        labels.append(f"{key}[{crop_idx}] - b{b_idx}")
+            elif value.ndim == 4 and value.shape[1] == 3: # e.g., shape: (B, C, H, W)
+                for b_idx in range(min(value.shape[0], 4)):
+                    images_to_plot.append(tensor_to_img(value[b_idx]))
+                    labels.append(f"{key} - b{b_idx}")
+
+    if not images_to_plot:
+        logger.warning("Tried to visualize NaN batch, but couldn't find image tensors in data.")
+        return
+        
+    # Plotting
+    cols = 4
+    rows = (len(images_to_plot) + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(4 * cols, 4 * rows))
+    
+    # Ensure axes is iterable even if there's only 1 row
+    if rows * cols == 1:
+        axes = [axes]
+    else:
+        axes = axes.flatten()
+        
+    for ax, img, label in zip(axes, images_to_plot, labels):
+        ax.imshow(img)
+        ax.set_title(label, fontsize=10)
+        ax.axis('off')
+        
+    # Turn off unused axes
+    for ax in axes[len(images_to_plot):]:
+        ax.axis('off')
+        
+    plt.tight_layout()
+    plt.savefig(save_path)
+    plt.close(fig)
+    logger.info(f"Saved NaN batch visualization to {save_path}")
 
 def get_args_parser(add_help: bool = True):
     parser = argparse.ArgumentParser("DINOv3 training", add_help=add_help)
@@ -317,13 +395,12 @@ def build_data_loader_from_cfg(
     #     transform=model.build_data_augmentation_dino(cfg),
     #     target_transform=lambda _: (),
     # )
-    dataset = AqQuaDatasetMap(
+    dataset = AqQuaDatasetIterable3(
             lmdb_files=lmdb_files,
             read_multiple=cfg.train.read_multiple,
             transform=model.build_data_augmentation_dino(cfg),
-            return_img_key=False,
-            return_metadata=False,
-            as_pil=True,
+            buffer_size=4096,
+            as_tensor=True,
         )
 
     if isinstance(dataset, torch.utils.data.IterableDataset):
@@ -332,18 +409,14 @@ def build_data_loader_from_cfg(
         sampler_type = SamplerType.SHARDED_INFINITE if cfg.train.cache_dataset else SamplerType.INFINITE
 
     print("####"* 50)
-    aqqua_index_path = getattr(cfg.train, 'aqqua_index_path', None)
-    path_index_files = Path(aqqua_index_path) if aqqua_index_path else None
+
     # iterable dataset sampler_type should be None
     print(f"Final sampler type: {sampler_type}")
     data_loader = make_aqqua_dataloader(
         dataset=dataset,
         batch_size=cfg.train.batch_size_per_gpu,
         num_workers=cfg.train.num_workers,
-        sampler_type=cfg.train.aqqua_sampler_type,
-        sampler_advance=start_iter * cfg.train.batch_size_per_gpu,
         read_multiple=cfg.train.read_multiple,
-        path_index_files=path_index_files,
         collate_fn=collate_fn,
         # drop_last=True, # we currently do not support this in AqQua dataloader
     )

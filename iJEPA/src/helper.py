@@ -31,12 +31,12 @@ def load_checkpoint(
 ):
     try:
         checkpoint = torch.load(r_path, map_location=torch.device('cpu'))
-        epoch = checkpoint['epoch']
-
+        #epoch = checkpoint['epoch']
+        epoch = 0
         # -- loading encoder
         pretrained_dict = checkpoint['encoder']
         msg = encoder.load_state_dict(pretrained_dict)
-        logger.info(f'loaded pretrained encoder from epoch {epoch} with msg: {msg}')
+        #logger.info(f'loaded pretrained encoder from epoch {epoch} with msg: {msg}')
 
         # -- loading predictor
         pretrained_dict = checkpoint['predictor']
@@ -51,10 +51,10 @@ def load_checkpoint(
             logger.info(f'loaded pretrained encoder from epoch {epoch} with msg: {msg}')
 
         # -- loading optimizer
-        opt.load_state_dict(checkpoint['opt'])
-        if scaler is not None:
-            scaler.load_state_dict(checkpoint['scaler'])
-        logger.info(f'loaded optimizers from epoch {epoch}')
+        # opt.load_state_dict(checkpoint['opt'])
+        # if scaler is not None:
+        #     scaler.load_state_dict(checkpoint['scaler'])
+        # logger.info(f'loaded optimizers from epoch {epoch}')
         logger.info(f'read-path: {r_path}')
         del checkpoint
 

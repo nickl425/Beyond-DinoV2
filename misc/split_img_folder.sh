@@ -1,17 +1,11 @@
 #!/bin/bash
-#SBATCH --account=hai_aqqua
-#SBATCH --nodes=1
+#SBATCH --output=/home/nick.lechtenboerger/logs/log_%j.out
+#SBATCH --error=/home/nick.lechtenboerger/logs/log_%j.err
+#SBATCH --time=24:00:00
+#SBATCH --cpus-per-task=20
+#SBATCH --gpus=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=48
-#SBATCH --gres=gpu:1
-#SBATCH --output=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/linear/logs/log_%j.out
-#SBATCH --error=/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/linear/logs/log_%j.err
-#SBATCH --time=10:50:00
-#SBATCH --partition=booster
+#SBATCH --mem=000G
 
-MAIN_REPO_DIR="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2"
-export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${PYTHONPATH}"
 
-cd $MAIN_REPO_DIR
-
-uv run python /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/linear/split.py
+uv run python /home/nick.lechtenboerger/Beyond-DinoV2/misc/split.py

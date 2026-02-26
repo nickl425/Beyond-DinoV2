@@ -61,7 +61,8 @@ class DataAugmentationDINO(object):
 
         # color distorsions / blurring
         color_jittering = transforms.Compose(
-            [
+            [   
+                transforms.v2.RGB(),
                 transforms.RandomApply(
                     [transforms.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.2, hue=0.1)],
                     p=0.8,
@@ -89,9 +90,9 @@ class DataAugmentationDINO(object):
             ]
         )
 
-        self.global_transfo1 = transforms.Compose([color_jittering, global_transfo1_extra, self.normalize])
-        self.global_transfo2 = transforms.Compose([color_jittering, global_transfo2_extra, self.normalize])
-        self.local_transfo = transforms.Compose([color_jittering, local_transfo_extra, self.normalize])
+        self.global_transfo1 = transforms.Compose([color_jittering, global_transfo1_extra])
+        self.global_transfo2 = transforms.Compose([color_jittering, global_transfo2_extra])
+        self.local_transfo = transforms.Compose([color_jittering, local_transfo_extra])
 
     def __call__(self, image):
         output = {}

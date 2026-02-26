@@ -4,7 +4,7 @@ ignore = ["E741","F401","F405","F841"]
 [tool.uv.sources]
 dinov2 = { path = "../AqQua_DinoV2" }
 aqqua-transforms = { path = "../aqqua-transforms", editable = true }
-aqqua-pytorch-lmdb-dataloader = { git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git", rev = "normalization" }
+aqqua-pytorch-lmdb-dataloader = { git = "https://codebase.helmholtz.cloud/aqqua/AqQua-pytorch-lmdb-dataloader.git", rev = "newIterable" }
 
 [project]
 name = "Beyond-DinoV2"
@@ -23,6 +23,7 @@ dependencies = [
     "numpy>=1.22,<2.3",
     "omegaconf>=2.3.0",
     "pandas>=2.3.2",
+    "plotly>=6.5.2",
     "pyyaml>=6.0.3",
     "tensorboard>=2.20.0",
     "timm>=1.0.20",

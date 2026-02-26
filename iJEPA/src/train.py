@@ -47,14 +47,15 @@ from src.transforms import make_transforms
 from aqqua_transforms import create_torchvision_compose
 
 
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable
+#from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable, AqQuaDatasetIterable2
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetIterable, AqQuaDatasetIterable3
 
 from pathlib import Path
 
 # --
 log_timings = True
 log_freq = 10
-checkpoint_freq = 50
+checkpoint_freq = 1
 # --
 
 _GLOBAL_SEED = 0
@@ -224,16 +225,18 @@ def main(args, resume_preempt=False):
         allow_overlap=allow_overlap,
         min_keep=min_keep)
 
-    transform = create_torchvision_compose(use_foreground_crop=True, num_channels=3)
+    transform = create_torchvision_compose(use_foreground_crop=True, grayscale=False)
 
     print("image_folder", image_folder)
     lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
     print("lmdb_files", lmdb_files)
 
-    dataset = AqQuaDatasetIterable(
+    dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
         transform=transform,
         normalize=True,
+        buffer_size=8192,
+        read_multiple=32,
     )
     print("batch_size", batch_size)
 

@@ -10,7 +10,7 @@ transform = v2.Compose([
 
 #lmdb_files = list(Path("/home/nick/Documents/data/MedPlanktonSet").rglob("*.lmdb"))
 #lmdb_files = list(Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/CPICS").rglob("*.lmdb"))
-lmdb_files = list(Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/").rglob("*.lmdb"))
+lmdb_files = list(Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data_imagesize/100/MedPlanktonSet").rglob("*.lmdb"))
 
 testing = True
 

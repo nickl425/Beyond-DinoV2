@@ -36,7 +36,7 @@ from util.config import ImageConfig
 import models_mae
 
 from engine_pretrain import train_one_epoch
-from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3, AqQuaDatasetIterable2
 from aqqua_transforms import create_torchvision_compose
 
 
@@ -192,6 +192,7 @@ def load_encoder_only_checkpoint(model_without_ddp, checkpoint_path, args):
     force_reinit_patch_embed = False
     
     if proj_weight_key in state_dict:
+        print(f"Found patch_embed projection weights in checkpoint with shape: {state_dict[proj_weight_key].shape}")
         ckpt_in_chans = state_dict[proj_weight_key].shape[1]
         model_in_chans = model_without_ddp.patch_embed.proj.weight.shape[1]
         
@@ -268,8 +269,8 @@ def main(args):
 
     cudnn.benchmark = True
 
-    num_channels = 1 if args.gray_scale else 3
-    transform_train = create_torchvision_compose(use_foreground_crop=True, num_channels=num_channels)    
+
+    transform_train = create_torchvision_compose(use_foreground_crop=True)    
     # simple augmentation
     # transform_train = transforms.Compose([
     #         transforms.ToTensor(),
@@ -294,10 +295,12 @@ def main(args):
     lmdb_files = list(Path(args.train_dataset).rglob("*.lmdb"))
     print("lmdb_files", lmdb_files)
 
-    dataset = AqQuaDatasetIterable(
+    dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
         transform=transform_train,
         normalize=True,
+        buffer_size=8192,
+        read_multiple=64,
     )
     print("batch_size", args.batch_size)
 
@@ -355,10 +358,10 @@ def main(args):
     loss_scaler = NativeScaler()
 
 
-    if args.encoder_checkpoint: # resume from encoder only checkpoint
+    if args.encoder_checkpoint:
         load_encoder_only_checkpoint(model_without_ddp, args.encoder_checkpoint, args=args)
         print(f"Starting training from epoch {args.start_epoch} with encoder-only initialization")
-    elif args.resume: # resume full training checkpoint
+    elif args.resume:
         misc.load_model(args=args, model_without_ddp=model_without_ddp, optimizer=optimizer, loss_scaler=loss_scaler)
         print(f"Resumed training from epoch {args.start_epoch}")
     else:

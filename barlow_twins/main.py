@@ -24,13 +24,13 @@ import torchvision
 import torchvision.transforms as transforms
 from torchvision.transforms import functional as F
 
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaDatasetMapDebug, AqQuaSampler, AqQuaDatasetIterable3
 from aqqua_transforms import create_torchvision_compose, RandomResizedCropForeground
 
 parser = argparse.ArgumentParser(description='Barlow Twins Training')
 parser.add_argument('data', type=Path, metavar='DIR',
                     help='path to dataset')
-parser.add_argument('--workers', default=8, type=int, metavar='N',
+parser.add_argument('--workers', default=0, type=int, metavar='N',
                     help='number of data loader workers')
 parser.add_argument('--epochs', default=1000, type=int, metavar='N',
                     help='number of total epochs to run')
@@ -52,7 +52,7 @@ parser.add_argument('--checkpoint-dir', default='./checkpoint/', type=Path,
                     metavar='DIR', help='path to checkpoint directory')
 parser.add_argument('--local_rank', type=int, default=0,
                     help='Local process rank (provided by torchrun)')
-parser.add_argument("--grayscale", action="store_true",)
+parser.add_argument("--grayscale", action="store_true",default=False)
 parser.add_argument("--foregroundCrop", action="store_true",)
 parser.add_argument('--modernization',action="store_true",
                     help='Use modern optimizer (AdamW) and ViT backbone instead of LARS and ResNet50')
@@ -73,18 +73,16 @@ parser.add_argument('--total-images', default=200_000_000, type=int,
 
 def main():
     args = parser.parse_args()
-    args.local_rank = int(os.environ.get('LOCAL_RANK', args.local_rank))
+    
+    # torchrun automatically sets these env vars
+    args.rank = int(os.environ["RANK"])
+    args.local_rank = int(os.environ["LOCAL_RANK"])
+    args.world_size = int(os.environ["WORLD_SIZE"])
     args.gpu = args.local_rank
-    args.rank = int(os.environ.get('RANK', 0))
-    args.world_size = int(os.environ.get('WORLD_SIZE', torch.cuda.device_count()))
-    print(args.grayscale)
+
     torch.cuda.set_device(args.gpu)
     
-    # initialize the process group
-    torch.distributed.init_process_group(
-        backend='nccl',
-        init_method='env://'
-    )
+    torch.distributed.init_process_group(backend='nccl')
     
     main_worker(args)
 
@@ -99,9 +97,7 @@ def main_worker(args):
         wandb.init(
                 project="Beyond-DinoV3",
                 name=f"barlowtwins_{slurm_job_id}",
-                dir="/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/wandb",
-                reinit=True,
-                mode="offline"
+                dir="/home/nick.lechtenboerger/Beyond-DinoV2/wandb",
             )
 
 
@@ -166,34 +162,52 @@ def main_worker(args):
     if args.modernization:
         model = torch.nn.parallel.DistributedDataParallel(model)
 
-    # automatically resume from checkpoint if it exists; Auskommentiert weil checkpoint optimizer state kann kein grayscale
-    # if (args.checkpoint_dir / 'checkpoint.pth').is_file():
-    #     ckpt = torch.load(args.checkpoint_dir / 'checkpoint.pth',
-    #                      map_location='cpu')
-    #     start_epoch = ckpt['epoch']
-    #     model.load_state_dict(ckpt['model'])
-    #     optimizer.load_state_dict(ckpt['optimizer'])
-    # else:
-    #     start_epoch = 0
-
+    #automatically resume from checkpoint if it exists; Auskommentiert weil checkpoint optimizer state kann kein grayscale
+    if (args.checkpoint_dir / 'checkpoint.pth').is_file():
+        print(f"Resuming from checkpoint: {args.checkpoint_dir / 'checkpoint.pth'}")
+        ckpt = torch.load(args.checkpoint_dir / 'checkpoint.pth',
+                         map_location='cpu')
+        #start_epoch = ckpt['epoch']
+        model.load_state_dict(ckpt['model'])
+        #optimizer.load_state_dict(ckpt['optimizer'])
+    else:
+        start_epoch = 0
+    start_epoch = 0
     print("image_folder", args.data)
     lmdb_files = list(Path(args.data).rglob("*.lmdb"))
     print("lmdb_files", lmdb_files)
     
-    dataset = AqQuaDatasetMap(
+    # dataset = AqQuaDatasetMap(
+    #     lmdb_files=lmdb_files,
+    #     transform=Transform(grayscale=args.grayscale, use_foreground_crop=args.foregroundCrop),
+    # )
+    
+    # print("batch_size", args.batch_size)
+    # loader = make_aqqua_dataloader(
+    #     dataset=dataset,
+    #     batch_size=args.batch_size,
+    #     num_workers=1,
+    #     sampler_type="sequential",
+    #     read_multiple=10,
+    # )
+
+
+
+    dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
         transform=Transform(grayscale=args.grayscale, use_foreground_crop=args.foregroundCrop),
-        read_multiple=1,
+        normalize=True,
+        buffer_size=8192,
+        read_multiple=64,
+        #as_pil=True,
     )
-    
     print("batch_size", args.batch_size)
+    print("num_workers", args.workers)
+
     loader = make_aqqua_dataloader(
         dataset=dataset,
         batch_size=args.batch_size,
         num_workers=args.workers,
-        sampler_type="sequential",
-        read_multiple=10,
-        persistent_workers=(args.workers > 0),
     )
 
     # Calculate steps per logical epoch
@@ -496,45 +510,65 @@ class Solarization(object):
             return img
 
 
+import torchvision.transforms.v2 as T
+
 class Transform:
     def __init__(self, grayscale=False, use_foreground_crop=False):
-        if grayscale:
-            normalize = transforms.Normalize(mean=[0.456], std=[0.224])
-        else:
-            normalize = transforms.Normalize(mean=[0.485, 0.456, 0.406],
-                                           std=[0.229, 0.224, 0.225])
+
         if grayscale:
             print("Using grayscale transforms")
             self.transform = create_torchvision_compose(use_foreground_crop=use_foreground_crop)
             self.transform_prime = create_torchvision_compose(use_foreground_crop=use_foreground_crop)
 
         else:
-            self.transform = transforms.Compose([
-                transforms.ToTensor(),
-                RandomResizedCropForeground(224, interpolation=transforms.InterpolationMode.BICUBIC),
-                transforms.RandomHorizontalFlip(p=0.5),
-            # transforms.RandomApply([
-            #     transforms.ColorJitter(brightness=0.4, contrast=0.4,
-            #                          saturation=0.2, hue=0.1)
-            # ], p=0.8),
-                transforms.RandomGrayscale(p=0.2),
+            self.transform = T.Compose([
+                T.ToImage(),                      # ensures input is TVTensor
+                T.ToDtype(torch.float32, scale=True),  # replaces ToTensor()
+
+                T.RGB(),
+
+                RandomResizedCropForeground(
+                    224,
+                ),
+                T.RandomHorizontalFlip(p=0.5),
+
+                T.RandomApply([
+                    T.ColorJitter(
+                        brightness=0.4,
+                        contrast=0.4,
+                        saturation=0.2,
+                        hue=0.1
+                    )
+                ], p=0.8),
+
+                T.RandomGrayscale(p=0.2),
                 GaussianBlur(p=1.0),
                 Solarization(p=0.0),
-                normalize
             ])
-        
-            self.transform_prime = transforms.Compose([
-                transforms.ToTensor(),
-                RandomResizedCropForeground(224, interpolation=transforms.InterpolationMode.BICUBIC),
-                transforms.RandomHorizontalFlip(p=0.5),
-                # transforms.RandomApply([
-                #     transforms.ColorJitter(brightness=0.4, contrast=0.4,
-                #                          saturation=0.2, hue=0.1)
-                # ], p=0.8),
-                transforms.RandomGrayscale(p=0.2),
+
+            self.transform_prime = T.Compose([
+                T.ToImage(),
+                T.ToDtype(torch.float32, scale=True),
+
+                T.RGB(),
+
+                RandomResizedCropForeground(
+                    224,
+                ),
+                T.RandomHorizontalFlip(p=0.5),
+
+                T.RandomApply([
+                    T.ColorJitter(
+                        brightness=0.4,
+                        contrast=0.4,
+                        saturation=0.2,
+                        hue=0.1
+                    )
+                ], p=0.8),
+
+                T.RandomGrayscale(p=0.2),
                 GaussianBlur(p=0.1),
                 Solarization(p=0.2),
-                normalize
             ])
 
     def __call__(self, x):

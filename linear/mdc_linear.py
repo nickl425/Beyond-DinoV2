@@ -93,21 +93,18 @@ class EmbeddingCache:
         with h5py.File(self.cache_file, mode) as f:
             # Create or access split group
             if split in f:
-                del f[split]  # Remove existing split
+                del f[split]
             
             grp = f.create_group(split)
             
-            # Store embeddings as float16 to save space
             grp.create_dataset('embeddings', 
                              data=embeddings.cpu().numpy().astype(np.float16),
                              compression='gzip', compression_opts=4)
             
-            # Store labels as variable-length strings
             dt = h5py.special_dtype(vlen=str)
             grp.create_dataset('labels', data=labels, dtype=dt)
             grp.create_dataset('sample_ids', data=sample_ids, dtype=dt)
             
-            # Store metadata
             grp.attrs['num_samples'] = len(labels)
             grp.attrs['embed_dim'] = embeddings.shape[1]
     
@@ -544,9 +541,10 @@ class SSLBenchmarkPipeline:
         self.wrapper.load_model()
 
         num_channels = 3 if self.color_format == "rgb" else 1
+        grayscale = True if self.color_format not in ["rgb", "rgba"] else False
         self.transform = create_torchvision_compose(
             use_foreground_crop=False,
-            num_channels=num_channels,
+            grayscale=grayscale,
             size=self.img_size
         )
 
@@ -929,7 +927,7 @@ if __name__ == "__main__":
     parser.add_argument("--batch_size", type=int, default=256)
     parser.add_argument("--num_workers", type=int, default=8)
     parser.add_argument("--epochs", type=int, default=5)
-    parser.add_argument("--cache_dir", type=str, default="/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache")
+    parser.add_argument("--cache_dir", type=str, default="/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/ZooCam")
     
     args = parser.parse_args()
 
@@ -951,7 +949,7 @@ if __name__ == "__main__":
 
         # 'simdino': [
         #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/vitl16_reg4_SimDINOv2_100ep.pth',
+        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/original/vitl16_reg4_SimDINOv2_100ep.pth',
         #     'format': 'rgb',
         #     'kwargs': {'output_dir': '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir', 'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'}
         #     }
@@ -959,14 +957,14 @@ if __name__ == "__main__":
 
         # 'barlowtwins': [
         #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/barlow_resnet50.pth',
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/original/barlow_resnet50.pth',
         #         'format': 'rgb',
         #     }
         # ],
 
         # 'ijepa': [
         #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa-IN1K-vit.h.14-300e.pth.tar',
+        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/original/ijepa-IN1K-vit.h.14-300e.pth.tar',
         #     'format': 'rgb',
         #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
         #     }
@@ -980,17 +978,17 @@ if __name__ == "__main__":
         # ],
         
 
-        'dinov2': [
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/big_imgs/81516_4gpu_pre_25012026_204213_vit_small/my_clean_model.pth',
-            #     'format': 'rgb',
-            #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-            # },
-            {
-                'path': '/home/nick.lechtenboerger/AqQua_DinoV2/logs/82349_4gpu_pre_27012026_114019_vit_small/model_0001799.rank_3.pth',
-                'format': 'rgb',
-                'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-            },
+        # 'dinov2': [
+        #     # {
+        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/big_imgs/81516_4gpu_pre_25012026_204213_vit_small/my_clean_model.pth',
+        #     #     'format': 'rgb',
+        #     #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+        #     # },
+        #     {
+        #         'path': '/home/nick.lechtenboerger/AqQua_DinoV2/logs/82349_4gpu_pre_27012026_114019_vit_small/model_0001799.rank_3.pth',
+        #         'format': 'rgb',
+        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
+        #     },
             # {
             #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
             #     'format': 'rgb',
@@ -1006,7 +1004,7 @@ if __name__ == "__main__":
             # 'format': 'rgb',
             # 'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
             # }
-        ],
+        # ],
 
         # 'lejepa': [
         #     {
@@ -1039,39 +1037,31 @@ if __name__ == "__main__":
 
         # 'simclr': [
         #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/checkpoint_17.tar',
-        #         'format': 'rgb'
-        #     },
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr_checkpoint_100.tar',
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/original/simclr_checkpoint_100.tar',
         #         'format': 'rgb'
         #     }
 
         # ],
 
         # 'dinov3': [
-        #     # {
-        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
-        #     #     'format': 'rgb'
-        #     # },
         #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
+        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
         #         'format': 'rgb'
         #     },
         # ],
 
-        # 'mae':[
+        'mae':[
         # {
-        #     "path": '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/mae_pretrain_vit_huge.pth',
+        #     "path": '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth',
         #     "format": 'rgb',
         #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
         # },
-        # {
-        #     'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/checkpoint-12814118-epoch20.pth",
-        #     'format': 'grayscale',
-        #     "kwargs": {"arch": 'vit_base_patch16', "in_chans": 1}
-        # },
-        # ]
+        {
+            'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/testing/checkpoint-90696-epoch8.pth",
+            'format': 'rgb',
+            "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
+        },
+        ]
     }
     
     results = {}

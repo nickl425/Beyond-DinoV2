@@ -4,12 +4,13 @@ import numpy as np
 import torch
 import torchvision
 import argparse
+import wandb
 
 # distributed training
 import torch.distributed as dist
 from torch.nn.parallel import DataParallel
 from torch.nn.parallel import DistributedDataParallel as DDP
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3
 
 # TensorBoard
 from torch.utils.tensorboard import SummaryWriter
@@ -115,15 +116,24 @@ def main(args):
     args.slurm_id = os.environ.get('SLURM_JOB_ID', 'no_slurmid')
     if is_main_process:
         print(f"SLURM Job ID: {args.slurm_id}")
+        wandb.init(
+        project="Beyond-DinoV3",
+        name=f"simclr_{args.slurm_id}",
+        dir="/home/nick.lechtenboerger/Beyond-DinoV2/wandb",
+        config=vars(args),  # logs all hyperparameters
+        )
     
     torch.manual_seed(args.seed + args.rank)
     np.random.seed(args.seed + args.rank)
 
     # Dataset setup
     lmdb_files = list(Path(args.dataset_dir).rglob("*.lmdb"))
-    dataset = AqQuaDatasetIterable(
+    dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
         transform=TransformsSimCLR(size=args.image_size),
+        normalize=True,
+        buffer_size=8192,
+        read_multiple=64,
     )
 
     train_loader = make_aqqua_dataloader(
@@ -147,7 +157,7 @@ def main(args):
 
 
     latest_ckpt_path = get_last_checkpoint(args.checkpoint_dir)
-    
+    latest_ckpt_path = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/original/simclr_checkpoint_100.tar"
     if latest_ckpt_path:
         if is_main_process:
             print(f"Found previous checkpoint: {latest_ckpt_path}. Resuming...")
@@ -234,6 +244,10 @@ def main(args):
             print(
                 f"Epoch [{epoch}/{args.epochs}]\t Loss: {loss_epoch}\t lr: {round(lr, 5)}"
             )
+            wandb.log({
+                "train/loss_epoch": loss_epoch,
+                "global_step": args.global_step,
+            })
             args.current_epoch += 1
         
         if args.is_distributed:
@@ -256,7 +270,7 @@ def main(args):
 if __name__ == "__main__":
     print("Starting SimCLR...")
     parser = argparse.ArgumentParser(description="SimCLR")
-    config = yaml_config_hook("/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/SimCLR/config/config.yaml")
+    config = yaml_config_hook("/home/nick.lechtenboerger/Beyond-DinoV2/SimCLR/config/config.yaml")
     for k, v in config.items():
         parser.add_argument(f"--{k}", default=v, type=type(v))
 

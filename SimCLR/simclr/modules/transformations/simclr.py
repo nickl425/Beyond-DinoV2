@@ -17,6 +17,8 @@ class TransformsSimCLR:
         self.train_transform = torchvision.transforms.Compose(
             [   
                 torchvision.transforms.ToPILImage(), 
+                # transform to rgb if grayscale (some images are grayscale, but we want 3 channels for the model)
+                torchvision.transforms.Lambda(lambda img: img.convert("RGB") if img.mode != "RGB" else img),
                 torchvision.transforms.RandomResizedCrop(size=size),
                 torchvision.transforms.RandomHorizontalFlip(),  # with 0.5 probability
                 torchvision.transforms.RandomApply([color_jitter], p=0.8),

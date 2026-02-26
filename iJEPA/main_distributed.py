@@ -9,6 +9,7 @@ import argparse
 import logging
 import pprint
 import sys
+print('\n'.join(sys.path))
 import yaml
 from src.train import main as app_main
 
