@@ -1,7 +1,7 @@
 #!/bin/bash
-#SBATCH --output=/home/nick.lechtenboerger/Beyond-DinoV2/linear/logs/log_%j.out
-#SBATCH --error=/home/nick.lechtenboerger/Beyond-DinoV2/linear/logs/log_%j.err
-#SBATCH --time=10:00:00
+#SBATCH --output=/home/nick.lechtenboerger/Beyond-DinoV2/linear/logs/linear_log_%j.out
+#SBATCH --error=/home/nick.lechtenboerger/Beyond-DinoV2/linear/logs/linear_log_%j.err
+#SBATCH --time=05:00:00
 #SBATCH --cpus-per-task=20
 #SBATCH --gpus=1
 #SBATCH --ntasks=1

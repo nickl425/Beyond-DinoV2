@@ -28,7 +28,7 @@ def load_embeddings(fl, split: str = "train"):
 
 
 def main():
-    fl = Path("/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/dinov3_dinov3_vit7b16_pretrain_lvd1689m-a955f4ea_splits_embeddings.h5")
+    fl = Path("/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/ZooScan/dinov3_4999_no_optimizer_splits_embeddings.h5")
     #out_fl = fl.with_suffix(".jsonl")
 
     embeddings, labels, sample_ids = load_embeddings(str(fl))

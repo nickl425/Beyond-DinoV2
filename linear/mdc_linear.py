@@ -161,6 +161,8 @@ def compute_and_cache_embeddings(
     class_names: List[str] = None 
 ) -> Tuple[torch.Tensor, List[str]]:
 
+    if dist.is_initialized():
+        dist.barrier()
     if cache.exists() and not force_recompute:
         try:
             if is_main_process():
@@ -525,6 +527,7 @@ class SSLBenchmarkPipeline:
         self.local_rank = local_rank
         self.ckpt_path = checkpoint_path
         self.color_format = color_format.lower()
+        self.class_names = None
         self.kwargs = kwargs
         print("kwargs:", self.kwargs)
         if kwargs.get("img_size") is not None:
@@ -538,7 +541,12 @@ class SSLBenchmarkPipeline:
         
         wrapper_class = self.ARCHITECTURE_MAP[self.architecture]
         self.wrapper = wrapper_class(checkpoint_path, self.device, **self.kwargs)
+        if dist.is_initialized():
+            dist.barrier()
         self.wrapper.load_model()
+        if dist.is_initialized():
+            dist.barrier()
+
 
         num_channels = 3 if self.color_format == "rgb" else 1
         grayscale = True if self.color_format not in ["rgb", "rgba"] else False
@@ -1043,25 +1051,35 @@ if __name__ == "__main__":
 
         # ],
 
-        # 'dinov3': [
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
-        #         'format': 'rgb'
-        #     },
-        # ],
+        'dinov3': [
+            # {
+            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
+            #     'format': 'rgb'
+            # },
+            # {
+            #     'path': Path("/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing2/ckpt/4999"),
+            #     'format': 'rgb',
+            #     'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_no_weights.yaml'}
+            # },
+            {
+                'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing4/ckpt/99/teacher.pt",
+                'format': 'rgb',
+                #'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_no_weights.yaml'}
+            }
+        ],
 
-        'mae':[
+        # 'mae':[
+        # # {
+        # #     "path": '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth',
+        # #     "format": 'rgb',
+        # #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
+        # # },
         # {
-        #     "path": '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth',
-        #     "format": 'rgb',
+        #     'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/testing/checkpoint-90696-epoch8.pth",
+        #     'format': 'rgb',
         #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
         # },
-        {
-            'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/testing/checkpoint-90696-epoch8.pth",
-            'format': 'rgb',
-            "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
-        },
-        ]
+        # ]
     }
     
     results = {}

@@ -115,11 +115,11 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
     def load_model(self):
         args = Namespace()
         args.pretrained_weights = self.checkpoint_path
-        args.config_file = "/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"#"/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
+        args.config_file = self.args["config_file"] #"/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_pretrain.yaml"
         args.num_nodes = 1
         args.arch = None
         args.patch_size = None
-        args.output_dir = "/home/nick.lechtenboerger/Beyond-DinoV2/output_dir" #"/p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/output_dir"
+        args.output_dir = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing4/"
         args.opts = []
 
         self.model, autocast_dtype = dinov3_setup_and_build_model(
@@ -131,6 +131,7 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
         if hasattr(self.model, 'embed_dim'):
             self.embed_dim = self.model.embed_dim
         else:
+            print("Warning: model does not have embed_dim attribute")
             self.embed_dim = 384
 
         self.model.eval()

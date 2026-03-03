@@ -98,16 +98,26 @@ def build_model_for_eval(
         model.init_weights()
     elif Path(pretrained_weights).is_dir():
         logger.info("PyTorch DCP checkpoint")
-        from dinov3.checkpointer import load_checkpoint
-        from dinov3.fsdp.ac_compile_parallelize import ac_compile_parallelize
-
-        moduledict = nn.ModuleDict({"backbone": model})
-        # Wrap with FSDP
-        ac_compile_parallelize(moduledict, inference_only_models=[], cfg=config)
-        # Move to CUDA
         model.to_empty(device="cuda")
-        # Load checkpoint
-        load_checkpoint(pretrained_weights, model=moduledict, strict_loading=True)
+        
+        import torch.distributed.checkpoint as dcp
+        from torch.distributed.checkpoint.format_utils import dcp_to_torch_save
+        import tempfile, os
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            consolidated_path = os.path.join(tmpdir, "consolidated.pt")
+            # This merges all __5_0.distcp shards into one file
+            dcp_to_torch_save(pretrained_weights, consolidated_path)
+            state_dict = torch.load(consolidated_path, map_location="cuda", weights_only=True)
+        
+        print("Loaded state dict keys: eval ----------------")
+        print(list(state_dict.keys())[:10])
+        
+        # Strip "backbone." prefix if present
+        backbone_sd = {k.removeprefix("backbone."): v 
+                    for k, v in state_dict.items() 
+                    if k.startswith("backbone.")}
+        model.load_state_dict(backbone_sd, strict=True)
         shard_unsharded_model = False
     else:
         logger.info("PyTorch consolidated checkpoint")
@@ -122,3 +132,5 @@ def build_model_for_eval(
         ac_compile_parallelize(moduledict, inference_only_models=[], cfg=config)
     model.eval()
     return model
+
+

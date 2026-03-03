@@ -38,6 +38,8 @@ import torch.distributed.checkpoint as dcp
 import torch.distributed.checkpoint.filesystem as dcpfs
 import torch.distributed.checkpoint.state_dict as dcpsd
 from torch.distributed.checkpoint.stateful import Stateful
+from torch.distributed.tensor import DTensor
+from torch.distributed.device_mesh import DeviceMesh, init_device_mesh
 
 logger = logging.getLogger("dinov3")
 
@@ -80,6 +82,7 @@ def save_checkpoint(
     optimizer: torch.optim.Optimizer | None = None,
     overwrite: bool = True,
     process_group: dist.ProcessGroup = None,
+    teacher_model: torch.nn.Module | None = None,
     **others: Stateful,
 ):
     """Save a plain/DDP/FSDP/FSDP2 model, its optimizer, an integer iteration and other stateful objects."""
@@ -124,6 +127,14 @@ def save_checkpoint(
         process_group=process_group,
     )
 
+    if teacher_model is not None and rank == 0:
+        teacher_state = dcpsd.get_model_state_dict(teacher_model)
+        # Convert any DTensors to plain tensors for single-GPU inference compatibility
+        plain_state = {
+            k: v.to_local().cpu() if isinstance(v, DTensor) else v.cpu()
+            for k, v in teacher_state.items()
+        }
+        torch.save(plain_state, ckpt_dir_tmp / "teacher.pt")
     # Rank 0 renames the temporary directory to the final checkpoint directory. All ranks wait for the rename.
     if rank == 0:
         ckpt_dir_tmp.rename(ckpt_dir)
@@ -146,7 +157,31 @@ def load_checkpoint(
     Can you take a checkpoint saved on N ranks and load it on M ranks? Sure you can!
     Activation checkpointing and torch-compile can also be different between save and load, no problem.
     """
+    print(type(ckpt_dir), ckpt_dir)
     ckpt_dir = Path(ckpt_dir)
+    # print(type(ckpt_dir), ckpt_dir)
+    # if ckpt_dir.is_file() and ckpt_dir.suffix in (".pt", ".pth"):
+    #     logger.info(f"Loading single checkpoint file: {ckpt_dir}")
+    #     checkpoint = torch.load(ckpt_dir, map_location="cpu", weights_only=False)
+
+    #     # Handle common checkpoint formats
+    #     state_dict = checkpoint.get("model", checkpoint.get("state_dict", checkpoint))
+
+    #     missing, unexpected = model.load_state_dict(state_dict, strict=strict_loading)
+    #     if missing:
+    #         logger.warning(f"Missing keys: {missing}")
+    #     if unexpected:
+    #         logger.warning(f"Unexpected keys: {unexpected}")
+
+    #     if optimizer is not None and "optimizer" in checkpoint:
+    #         optimizer.load_state_dict(checkpoint["optimizer"])
+
+    #     iteration = checkpoint.get("iteration", checkpoint.get("epoch", None))
+    #     logger.info(f"Loaded: {ckpt_dir} (iteration={iteration})")
+    #     return iteration
+
+
+    
     to_load = {"iteration": None}
     to_load["model"] = dcpsd.get_model_state_dict(model)
     if optimizer is not None:
@@ -163,7 +198,7 @@ def load_checkpoint(
     if optimizer is not None:
         dcpsd.set_optimizer_state_dict(model, optimizer, to_load["optimizer"])
     logger.info(f"Loaded: {ckpt_dir}")
-    return iteration
+    return 0
 
 
 def register_dont_save_hooks(module: torch.nn.Module, dont_save: Sequence[str]):
@@ -271,10 +306,37 @@ def init_fsdp_model_from_checkpoint(
     skip_load_keys: List[str] | None = None,
     keys_not_sharded: List[str] | None = None,
     process_group: dist.ProcessGroup = None,
+    checkpoint_key: str | None = None,
 ):
-    if not Path(checkpoint_path).is_dir():  # PyTorch standard checkpoint
+    skip_load_keys = skip_load_keys or []
+    keys_not_sharded = keys_not_sharded or []
+
+    if not Path(checkpoint_path).is_dir():
         logger.info(f"Loading pretrained weights from {checkpoint_path}")
-        chkpt = torch.load(checkpoint_path, map_location="cpu")["teacher"]
+        chkpt = torch.load(checkpoint_path, map_location="cpu")
+
+        # Extract sub-dict if a key is specified, otherwise try common keys
+        if checkpoint_key is not None:
+            chkpt = chkpt[checkpoint_key]
+        else:
+            for key in ("teacher", "model", "state_dict"):
+                if key in chkpt:
+                    logger.info(f"Using checkpoint key: '{key}'")
+                    chkpt = chkpt[key]
+                    break
+
+        # Infer and add the prefix needed to match the model's state dict
+        model_state = model.state_dict()
+        model_keys = set(model_state.keys())
+        sample_ckpt_key = next(iter(chkpt))
+        matching_model_keys = [k for k in model_keys if k.endswith(sample_ckpt_key)]
+        if matching_model_keys:
+            prefix = matching_model_keys[0][: -len(sample_ckpt_key)]
+            logger.info(f"Adding prefix '{prefix}' to checkpoint keys")
+            chkpt = {prefix + k: v for k, v in chkpt.items()}
+        else:
+            logger.warning(f"Could not infer prefix from sample key '{sample_ckpt_key}', loading as-is")
+
         from torch.distributed.device_mesh import DeviceMesh, init_device_mesh
 
         if process_group is None:
@@ -285,24 +347,34 @@ def init_fsdp_model_from_checkpoint(
             )
         else:
             world_mesh = DeviceMesh.from_group(process_group, "cuda")
-        chkpt = {
-            key: (
-                torch.distributed.tensor.distribute_tensor(tensor, world_mesh, src_data_rank=None)
-                if not any(key_not_sharded in key for key_not_sharded in keys_not_sharded)
-                else tensor
-            )
-            for key, tensor in chkpt.items()
-        }
-        model.load_state_dict(
-            {
-                key: tensor
-                for key, tensor in chkpt.items()
-                if not any(skip_load_key in key for skip_load_key in skip_load_keys)
-            }
-        )
-    else:  # DCP checkpoint
-        load_checkpoint(ckpt_dir=checkpoint_path, model=model, process_group=process_group)
 
+        loaded_chkpt = {}
+        for key, tensor in chkpt.items():
+            if any(s in key for s in skip_load_keys):
+                continue
+
+            # Only distribute if the model has this key as a DTensor
+            should_distribute = (
+                not any(k in key for k in keys_not_sharded)
+                and key in model_state
+                and isinstance(model_state[key], DTensor)
+            )
+
+            if should_distribute:
+                loaded_chkpt[key] = torch.distributed.tensor.distribute_tensor(
+                    tensor, world_mesh, src_data_rank=None
+                )
+            else:
+                loaded_chkpt[key] = tensor
+
+        missing, unexpected = model.load_state_dict(loaded_chkpt, strict=False)
+        if missing:
+            logger.warning(f"Missing keys ({len(missing)}): {missing[:10]}{'...' if len(missing) > 10 else ''}")
+        if unexpected:
+            logger.warning(f"Unexpected keys ({len(unexpected)}): {unexpected[:10]}{'...' if len(unexpected) > 10 else ''}")
+
+    else:
+        load_checkpoint(ckpt_dir=checkpoint_path, model=model, process_group=process_group)
 
 # Initialize a standard non distributed PyTorch model from PyTorch standard checkpoint for evals
 def init_model_from_checkpoint_for_evals(

@@ -67,7 +67,7 @@ student:
   drop_path_rate: 0.3  # Reduced from 0.4 (less aggressive regularization)
   layerscale: 1.0e-05
   patch_drop: 0.0
-  pretrained_weights: ''
+  pretrained_weights: '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth'
   ffn_layer: swiglu64
   ffn_ratio: 3
   resume_from_teacher_chkpt: ''
