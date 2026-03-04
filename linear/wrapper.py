@@ -23,7 +23,8 @@ import SimDINO
 from SimCLR.simclr.modules.resnet import get_resnet, get_grayscale_resnet
 from SimCLR.simclr.modules.identity import Identity
 
-from DinoV3.dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
+from dinov3.eval.setup import setup_and_build_model as dinov3_setup_and_build_model
+from dinov3.checkpointer import init_model_from_checkpoint_for_evals
 from SimDINO.simdinov2.eval.setup import setup_and_build_model as simdino_setup_and_build_model
 
 from swav.src.resnet50 import resnet50
@@ -119,14 +120,14 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
         args.num_nodes = 1
         args.arch = None
         args.patch_size = None
-        args.output_dir = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing4/"
+        args.output_dir = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing6/"
         args.opts = []
 
         self.model, autocast_dtype = dinov3_setup_and_build_model(
-            config_file=args.config_file,
-            output_dir=args.output_dir,
-            pretrained_weights=args.pretrained_weights
-        )
+                config_file=args.config_file,
+                output_dir=args.output_dir,
+                pretrained_weights=args.pretrained_weights
+            )
 
         if hasattr(self.model, 'embed_dim'):
             self.embed_dim = self.model.embed_dim

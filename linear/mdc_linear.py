@@ -1062,9 +1062,14 @@ if __name__ == "__main__":
             #     'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_no_weights.yaml'}
             # },
             {
-                'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing4/ckpt/99/teacher.pt",
+                'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing6/ckpt/999/teacher.pt",
                 'format': 'rgb',
-                #'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_no_weights.yaml'}
+                'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml'}
+            },
+            {
+                'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
+                'format': 'rgb',
+                'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml'}
             }
         ],
 

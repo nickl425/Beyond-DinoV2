@@ -12,11 +12,14 @@ import os
 import sys
 from functools import partial
 from pathlib import Path
+import wandb
+import datetime
 
 import torch
 import torch.distributed
 from torch.distributed._tensor import DTensor
-
+torch._dynamo.config.disable = True
+from torch.distributed.elastic.multiprocessing.errors import record
 import dinov3.distributed as distributed
 from dinov3.checkpointer import (
     find_latest_checkpoint,
@@ -25,6 +28,7 @@ from dinov3.checkpointer import (
     load_checkpoint,
     register_dont_save_hooks,
     save_checkpoint,
+    init_fsdp_model_from_checkpoint
 )
 from dinov3.configs import setup_config, setup_job, setup_multidistillation
 from dinov3.data import (
@@ -35,6 +39,10 @@ from dinov3.data import (
     make_dataset,
     CombinedDataLoader,
 )
+import time
+
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3
+
 from dinov3.logging import MetricLogger, setup_logging
 from dinov3.train.cosine_lr_scheduler import CosineScheduler, linear_warmup_cosine_decay
 from dinov3.train.multidist_meta_arch import MultiDistillationMetaArch
@@ -46,6 +54,85 @@ torch.backends.cudnn.benchmark = False  # True
 
 logger = logging.getLogger("dinov3")
 
+
+import matplotlib.pyplot as plt
+import torchvision.transforms as T
+import torch.distributed as dist
+
+def save_nan_batch_visualization(data, iteration, output_dir):
+    """
+    Extracts, un-normalizes, and saves a visual grid of the batch crops 
+    when a NaN loss is detected.
+    """
+    # Use rank to avoid file collisions in distributed training
+    rank = dist.get_rank() if dist.is_initialized() else 0
+    current_time = time.strftime("%Y%m%d-%H%M%S")
+    save_path = Path(output_dir) / f"nan_batch_iter_{iteration}_rank_{rank}_{current_time}.png"
+    
+    # Standard ImageNet un-normalization
+    inv_normalize = T.Normalize(
+        mean=[-0.612377/0.213455, -0.608399/0.203371, -0.606649/0.200689],
+        std=[1/0.213455, 1/0.203371, 1/0.200689]
+    )
+    
+    def tensor_to_img(tensor):
+        # Move to CPU, un-normalize, clamp to [0,1], and convert to HWC for matplotlib
+        img = inv_normalize(tensor.float().cpu())
+        img = img.clamp(0, 1).permute(1, 2, 0).numpy()
+        return img
+
+    images_to_plot = []
+    labels = []
+    
+    # DINO collators usually output global/local crops as lists or multi-dimensional tensors
+    for key, value in data.items():
+        # Handle lists of tensors (common for varying resolution local crops)
+        if isinstance(value, list) and isinstance(value[0], torch.Tensor) and value[0].ndim == 4:
+            for list_idx, tensor in enumerate(value):
+                for b_idx in range(min(tensor.shape[0], 9)): # Limit to 4 images per crop type to save space
+                    images_to_plot.append(tensor_to_img(tensor[b_idx]))
+                    labels.append(f"{key}[{list_idx}] - b{b_idx}")
+                    
+        # Handle batched tensors
+        elif isinstance(value, torch.Tensor):
+            if value.ndim == 5: # e.g., shape: (n_crops, B, C, H, W)
+                for crop_idx in range(value.shape[0]):
+                    for b_idx in range(min(value.shape[1], 9)):
+                        images_to_plot.append(tensor_to_img(value[crop_idx, b_idx]))
+                        labels.append(f"{key}[{crop_idx}] - b{b_idx}")
+            elif value.ndim == 4 and value.shape[1] == 3: # e.g., shape: (B, C, H, W)
+                for b_idx in range(min(value.shape[0], 9)):
+                    images_to_plot.append(tensor_to_img(value[b_idx]))
+                    labels.append(f"{key} - b{b_idx}")
+
+    if not images_to_plot:
+        logger.warning("Tried to visualize NaN batch, but couldn't find image tensors in data.")
+        return
+        
+    # Plotting
+    cols = 4
+    rows = (len(images_to_plot) + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(9 * cols, 9 * rows))
+    
+    # Ensure axes is iterable even if there's only 1 row
+    if rows * cols == 1:
+        axes = [axes]
+    else:
+        axes = axes.flatten()
+        
+    for ax, img, label in zip(axes, images_to_plot, labels):
+        ax.imshow(img)
+        ax.set_title(label, fontsize=10)
+        ax.axis('off')
+        
+    # Turn off unused axes
+    for ax in axes[len(images_to_plot):]:
+        ax.axis('off')
+        
+    plt.tight_layout()
+    plt.savefig(save_path)
+    plt.close(fig)
+    logger.info(f"Saved NaN batch visualization to {save_path}")
 
 def get_args_parser(add_help: bool = True):
     parser = argparse.ArgumentParser("DINOv3 training", add_help=add_help)
@@ -272,7 +359,7 @@ def build_data_loader_from_cfg(
 ):
     # Collate function
     img_size = cfg.crops.global_crops_size
-    patch_size = int(cfg.student.patch_size * cfg.crops.teacher_to_student_resolution_scale)
+    patch_size = cfg.student.patch_size
     n_tokens = (img_size // patch_size) ** 2
     mask_generator = MaskingGenerator(
         input_size=(img_size // patch_size, img_size // patch_size),
@@ -305,27 +392,25 @@ def build_data_loader_from_cfg(
     )
     batch_size = dataloader_batch_size_per_gpu
     num_workers = cfg.train.num_workers
-    dataset_path = cfg.train.dataset_path
-    dataset = make_dataset(
-        dataset_str=dataset_path,
-        transform=model.build_data_augmentation_dino(cfg),
-        target_transform=lambda _: (),
-    )
+    lmdb_files = [
+        p for p in Path(cfg.train.dataset_path).rglob("*.lmdb") 
+        if "EcoTaxa" not in p.parts
+    ]
 
-    if isinstance(dataset, torch.utils.data.IterableDataset):
-        sampler_type = SamplerType.INFINITE
-    else:
-        sampler_type = SamplerType.SHARDED_INFINITE if cfg.train.cache_dataset else SamplerType.INFINITE
+    dataset = AqQuaDatasetIterable3(
+            lmdb_files=lmdb_files,
+            read_multiple=cfg.train.read_multiple,
+            transform=model.build_data_augmentation_dino(cfg),
+            buffer_size=4096,
+            as_tensor=True,
+            normalize=True,
+            #debug_mode=True,
+        )
 
-    data_loader = make_data_loader(
+    data_loader = make_aqqua_dataloader(
         dataset=dataset,
-        batch_size=batch_size,
-        num_workers=num_workers,
-        shuffle=True,
-        seed=cfg.train.seed + start_iter + 1,
-        sampler_type=sampler_type,
-        sampler_advance=start_iter * dataloader_batch_size_per_gpu,
-        drop_last=True,
+        batch_size=cfg.train.batch_size_per_gpu,
+        num_workers=cfg.train.num_workers,
         collate_fn=collate_fn,
     )
     return data_loader
@@ -401,6 +486,7 @@ def do_train(cfg, model, resume=False):
         )
     model.init_weights()
     start_iter = 0
+
     if resume and (last_checkpoint_dir := find_latest_checkpoint(ckpt_dir)):
         logger.info(f"Checkpoint found {last_checkpoint_dir}")
         start_iter = (
@@ -413,6 +499,53 @@ def do_train(cfg, model, resume=False):
             )
             + 1
         )
+    elif cfg.student.pretrained_weights is not None:
+        logger.info(f"Loading pretrained weights from: {cfg.student.pretrained_weights}")
+        
+        if not Path(cfg.student.pretrained_weights).is_dir():
+            print(f"Loading checkpoint from {cfg.student.pretrained_weights} without FSDP-aware loading")
+            print("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
+            chkpt = torch.load(cfg.student.pretrained_weights, map_location="cpu")
+
+            model_state = model.state_dict()
+            
+            uses_ac = any("_checkpoint_wrapped_module" in k for k in model_state.keys())
+
+            remapped = {}
+            for k, v in chkpt.items():
+                # Insert _checkpoint_wrapped_module after blocks.N. if model expects it
+                if uses_ac:
+                    import re
+                    k = re.sub(r"(blocks\.\d+\.)", r"\1_checkpoint_wrapped_module.", k)
+                remapped[f"backbone.{k}"] = v
+
+            filtered = {k: v for k, v in remapped.items() if k in model_state}
+            
+            missing = set(model_state.keys()) - set(filtered.keys())
+            logger.info(f"Filtered checkpoint: {len(filtered)} matched, {len(missing)} missing")
+            if missing:
+                logger.warning(f"Missing keys (first 5): {list(missing)[:5]}")
+
+            msg = model.load_state_dict(filtered, strict=False)
+            logger.info(f"Loaded pretrained backbone weights: {msg}")
+
+        else:
+            print("asdasdzfsuzgsuzjfvujsdf")
+            init_fsdp_model_from_checkpoint(
+                model=model,
+                checkpoint_path=cfg.student.pretrained_weights,
+                skip_load_keys=[],
+                keys_not_sharded=[],
+                process_group=process_subgroup,
+            )
+
+        # Sync EMA teacher with loaded weights
+        if hasattr(model, 'model_ema'):
+            logger.info("Syncing EMA teacher from loaded pretrained weights")
+            for ema_param, param in zip(model.model_ema.parameters(), model.parameters()):
+                ema_param.data.copy_(param.data)
+
+
     OFFICIAL_EPOCH_LENGTH = cfg.train.OFFICIAL_EPOCH_LENGTH
     max_iter = cfg.optim.epochs * OFFICIAL_EPOCH_LENGTH
     if cfg.multidistillation.enabled:
@@ -523,6 +656,7 @@ def do_train(cfg, model, resume=False):
             logger.warning("All-reduced metrics:\n%s", metrics_dict_str)
             if consecutive_nan_count > 2 and not cfg.multidistillation.enabled:
                 msg = "Too many consecutive nans detected in loss, aborting..."
+                save_nan_batch_visualization(data, it, cfg.train.output_dir)
                 logger.error(msg)
                 raise RuntimeError(msg)
         else:
@@ -550,6 +684,17 @@ def do_train(cfg, model, resume=False):
         metric_logger.update(last_layer_lr=last_layer_lr)
         metric_logger.update(total_loss=total_loss, **metrics_dict)
 
+
+        if distributed.is_main_process():
+            wandb.log({
+                "iter": it,
+                "lr": lr,
+                "wd": wd,
+                "mom": mom,
+                "total_loss": total_loss.item(),
+                **{f"train/{k}": (v.item() if hasattr(v, 'item') else v) for k, v in metrics_dict.items()}
+            }, step=it)
+
         # Submit evaluation jobs
         if (
             cfg.evaluation.eval_period_iterations > 0 and (iteration + 1) % cfg.evaluation.eval_period_iterations == 0
@@ -568,6 +713,7 @@ def do_train(cfg, model, resume=False):
                 optimizer=optimizer,
                 overwrite=True,
                 process_group=process_subgroup,
+                teacher_model=model.model_ema
             )
             if distributed.is_subgroup_main_process():
                 keep_last_n_checkpoints(ckpt_dir, cfg.checkpointing.max_to_keep)
@@ -579,7 +725,7 @@ def do_train(cfg, model, resume=False):
 
     return {k: meter.global_avg for k, meter in metric_logger.meters.items()}
 
-
+@record
 def main(argv=None):
     if argv is None:
         args = get_args_parser().parse_args()
@@ -599,6 +745,23 @@ def main(argv=None):
         setup_logging(
             output=os.path.join(os.path.abspath(args.output_dir), "nan_logs"),
             name="nan_logger",
+        )
+
+    if distributed.is_main_process():
+        # Get SLURM ID or Fallback to Timestamp
+        slurm_id = os.environ.get("SLURM_JOB_ID")
+        if slurm_id:
+            run_id = slurm_id
+        else:
+            run_id = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        
+        run_name = f"dinov3_{run_id}"
+
+        wandb.init(
+            project="Beyond-DinoV3",
+            entity="nicklechtenborger",
+            config=vars(cfg),
+            name=run_name
         )
     meta_arch = {
         "SSLMetaArch": SSLMetaArch,
@@ -630,7 +793,7 @@ def main(argv=None):
             + 1
         )
         return do_test(cfg, model, f"manual_{iteration}")
-    do_train(cfg, model, resume=not args.no_resume)
+    do_train(cfg, model, resume=True)
 
 
 if __name__ == "__main__":

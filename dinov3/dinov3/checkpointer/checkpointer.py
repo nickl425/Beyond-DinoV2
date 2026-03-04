@@ -38,6 +38,8 @@ import torch.distributed.checkpoint as dcp
 import torch.distributed.checkpoint.filesystem as dcpfs
 import torch.distributed.checkpoint.state_dict as dcpsd
 from torch.distributed.checkpoint.stateful import Stateful
+from torch.distributed.tensor import DTensor
+
 
 logger = logging.getLogger("dinov3")
 
@@ -80,6 +82,7 @@ def save_checkpoint(
     optimizer: torch.optim.Optimizer | None = None,
     overwrite: bool = True,
     process_group: dist.ProcessGroup = None,
+    teacher_model: torch.nn.Module | None = None,
     **others: Stateful,
 ):
     """Save a plain/DDP/FSDP/FSDP2 model, its optimizer, an integer iteration and other stateful objects."""
@@ -123,6 +126,16 @@ def save_checkpoint(
         storage_writer=dcpfs.FileSystemWriter(ckpt_dir_tmp),
         process_group=process_group,
     )
+    
+    if teacher_model is not None:
+        # Must be called on ALL ranks — FSDP2 does an all-gather internally
+        teacher_state = dcpsd.get_model_state_dict(
+            teacher_model,
+            options=dcpsd.StateDictOptions(full_state_dict=True, cpu_offload=True),
+        )
+        # Only rank 0 has the full state after the all-gather; others get empty/partial
+        if rank == 0:
+            torch.save(teacher_state, ckpt_dir_tmp / "teacher.pt")
 
     # Rank 0 renames the temporary directory to the final checkpoint directory. All ranks wait for the rename.
     if rank == 0:
@@ -271,12 +284,29 @@ def init_fsdp_model_from_checkpoint(
     skip_load_keys: List[str] | None = None,
     keys_not_sharded: List[str] | None = None,
     process_group: dist.ProcessGroup = None,
-):
+):  
+    print(Path(checkpoint_path).is_dir())
     if not Path(checkpoint_path).is_dir():  # PyTorch standard checkpoint
         logger.info(f"Loading pretrained weights from {checkpoint_path}")
-        chkpt = torch.load(checkpoint_path, map_location="cpu")["teacher"]
-        from torch.distributed.device_mesh import DeviceMesh, init_device_mesh
+        chkpt = torch.load(checkpoint_path, map_location="cpu")
 
+        if isinstance(chkpt, dict) and "model" in chkpt:
+            chkpt = chkpt["model"]
+        elif isinstance(chkpt, dict) and "teacher" in chkpt:
+            chkpt = chkpt["teacher"]
+
+        model_state = model.state_dict()
+
+        uses_ac = any("_checkpoint_wrapped_module" in k for k in model_state.keys())
+
+        remapped = {}
+        for k, v in chkpt.items():
+            if uses_ac:
+                import re
+                k = re.sub(r"(blocks\.\d+\.)", r"\1_checkpoint_wrapped_module.", k)
+            remapped[f"backbone.{k}"] = v
+
+        from torch.distributed.device_mesh import DeviceMesh, init_device_mesh
         if process_group is None:
             world_mesh = init_device_mesh(
                 "cuda",
@@ -285,24 +315,34 @@ def init_fsdp_model_from_checkpoint(
             )
         else:
             world_mesh = DeviceMesh.from_group(process_group, "cuda")
-        chkpt = {
-            key: (
-                torch.distributed.tensor.distribute_tensor(tensor, world_mesh, src_data_rank=None)
-                if not any(key_not_sharded in key for key_not_sharded in keys_not_sharded)
-                else tensor
-            )
-            for key, tensor in chkpt.items()
-        }
-        model.load_state_dict(
-            {
-                key: tensor
-                for key, tensor in chkpt.items()
-                if not any(skip_load_key in key for skip_load_key in skip_load_keys)
-            }
-        )
+
+        distributed = {}
+        for k, v in remapped.items():
+            if k not in model_state:
+                continue
+            if any(skip_key in k for skip_key in (skip_load_keys or [])):
+                continue
+            model_param = model_state[k]
+            if hasattr(model_param, "_spec"):  # it's a DTensor
+                not_sharded = keys_not_sharded and any(ns in k for ns in keys_not_sharded)
+                if not_sharded:
+                    distributed[k] = v
+                else:
+                    distributed[k] = torch.distributed.tensor.distribute_tensor(
+                        v, world_mesh, src_data_rank=None
+                    )
+            else:
+                distributed[k] = v
+
+        missing = set(model_state.keys()) - set(distributed.keys())
+        logger.info(f"Filtered checkpoint: {len(distributed)} matched, {len(missing)} missing")
+        if missing:
+            logger.warning(f"Missing keys (first 5): {list(missing)[:5]}")
+
+        model.load_state_dict(distributed, strict=False)
+
     else:  # DCP checkpoint
         load_checkpoint(ckpt_dir=checkpoint_path, model=model, process_group=process_group)
-
 
 # Initialize a standard non distributed PyTorch model from PyTorch standard checkpoint for evals
 def init_model_from_checkpoint_for_evals(

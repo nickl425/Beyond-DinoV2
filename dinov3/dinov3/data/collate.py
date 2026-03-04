@@ -18,16 +18,16 @@ def collate_data_and_cast(
     random_circular_shift=False,
     local_batch_size=None,
 ):
-    n_global_crops = len(samples_list[0][0]["global_crops"])
-    n_local_crops = len(samples_list[0][0]["local_crops"])
+    n_global_crops = len(samples_list[0]["global_crops"]) # same change as in simdino collate, TODO verify
+    n_local_crops = len(samples_list[0]["local_crops"])
 
     collated_global_crops = torch.stack(
-        [s[0]["global_crops"][i] for i in range(n_global_crops) for s in samples_list]
+        [s["global_crops"][i] for i in range(n_global_crops) for s in samples_list]
     )  # [n_global_crops, B, ...]
-    collated_local_crops = torch.stack([s[0]["local_crops"][i] for i in range(n_local_crops) for s in samples_list])
-    if "gram_teacher_crops" in samples_list[0][0]:
+    collated_local_crops = torch.stack([s["local_crops"][i] for i in range(n_local_crops) for s in samples_list])
+    if "gram_teacher_crops" in samples_list[0]:
         collated_gram_teacher_crops = torch.stack(
-            [s[0]["gram_teacher_crops"][i] for i in range(n_global_crops) for s in samples_list]
+            [s["gram_teacher_crops"][i] for i in range(n_global_crops) for s in samples_list]
         )  # [n_global_crops, B, ...]
     else:
         collated_gram_teacher_crops = None
