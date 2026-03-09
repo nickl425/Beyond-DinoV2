@@ -39,7 +39,7 @@ gram:
   use_loss: false
   compute_stats: false
 train:
-  batch_size_per_gpu: 64  # Increased from 16 (4x) - ViT-L uses less memory
+  batch_size_per_gpu: 98  # Increased from 16 (4x) - ViT-L uses less memory
   dataset_path: /fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data
   aqqua_sampler_type: sequential
   read_multiple: 16

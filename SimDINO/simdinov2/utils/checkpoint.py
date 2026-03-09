@@ -241,77 +241,39 @@ class Checkpointer:
         return torch.load(f, map_location=torch.device("cpu"))
 
     def _load_model(self, checkpoint: Any) -> _IncompatibleKeys:
-        """
-        Load weights from a checkpoint.
+        # Fall back to "model" key if "teacher" not present
+        if "teacher" in checkpoint:
+            checkpoint_state_dict = checkpoint.pop("teacher")
+        elif "model" in checkpoint:
+            checkpoint_state_dict = checkpoint.pop("model")
+        else:
+            raise KeyError(f"Checkpoint has neither 'teacher' nor 'model' key. Keys: {list(checkpoint.keys())}")
 
-        Args:
-            checkpoint (Any): checkpoint contains the weights.
-
-        Returns:
-            ``NamedTuple`` with ``missing_keys``, ``unexpected_keys``,
-                and ``incorrect_shapes`` fields:
-                * **missing_keys** is a list of str containing the missing keys
-                * **unexpected_keys** is a list of str containing the unexpected keys
-                * **incorrect_shapes** is a list of (key, shape in checkpoint, shape in model)
-
-            This is just like the return value of
-            :func:`torch.nn.Module.load_state_dict`, but with extra support
-            for ``incorrect_shapes``.
-        """
-        checkpoint_state_dict = checkpoint.pop("teacher")
         self._convert_ndarray_to_tensor(checkpoint_state_dict)
-
-        # if the state_dict comes from a model that was wrapped in a
-        # DataParallel or DistributedDataParallel during serialization,
-        # remove the "module" prefix before performing the matching.
         _strip_prefix_if_present(checkpoint_state_dict, "module.")
 
-        # workaround https://github.com/pytorch/pytorch/issues/24139
         model_state_dict = self.model.state_dict()
+
+        # Detect if model uses student./teacher. wrapping and remap accordingly
+        needs_remap = (
+            any(k.startswith("student.") for k in model_state_dict)
+            and not any(k.startswith("student.") for k in checkpoint_state_dict)
+        )
+        if needs_remap:
+            checkpoint_state_dict = {
+                **{f"student.{k}": v for k, v in checkpoint_state_dict.items()},
+                **{f"teacher.{k}": v for k, v in checkpoint_state_dict.items()},
+            }
+
         incorrect_shapes = []
         for k in list(checkpoint_state_dict.keys()):
             if k in model_state_dict:
-                model_param = model_state_dict[k]
-                # Allow mismatch for uninitialized parameters
-                if TORCH_VERSION >= (1, 8) and isinstance(
-                    model_param, nn.parameter.UninitializedParameter
-                ):
-                    continue
-                shape_model = tuple(model_param.shape)
+                shape_model = tuple(model_state_dict[k].shape)
                 shape_checkpoint = tuple(checkpoint_state_dict[k].shape)
                 if shape_model != shape_checkpoint:
-
-                    has_observer_base_classes = (
-                        TORCH_VERSION >= (1, 8)
-                        and hasattr(quantization, "ObserverBase")
-                        and hasattr(quantization, "FakeQuantizeBase")
-                    )
-                    if has_observer_base_classes:
-                        # Handle the special case of quantization per channel observers,
-                        # where buffer shape mismatches are expected.
-                        def _get_module_for_key(
-                            model: torch.nn.Module, key: str
-                        ) -> torch.nn.Module:
-                            # foo.bar.param_or_buffer_name -> [foo, bar]
-                            key_parts = key.split(".")[:-1]
-                            cur_module = model
-                            for key_part in key_parts:
-                                cur_module = getattr(cur_module, key_part)
-                            return cur_module
-
-                        cls_to_skip = (
-                            ObserverBase,
-                            FakeQuantizeBase,
-                        )
-                        target_module = _get_module_for_key(self.model, k)
-                        if isinstance(target_module, cls_to_skip):
-                            # Do not remove modules with expected shape mismatches
-                            # them from the state_dict loading. They have special logic
-                            # in _load_from_state_dict to handle the mismatches.
-                            continue
-
                     incorrect_shapes.append((k, shape_checkpoint, shape_model))
                     checkpoint_state_dict.pop(k)
+
         incompatible = self.model.load_state_dict(checkpoint_state_dict, strict=False)
         return _IncompatibleKeys(
             missing_keys=incompatible.missing_keys,

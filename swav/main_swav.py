@@ -20,7 +20,7 @@ import torch.nn.parallel
 import torch.backends.cudnn as cudnn
 import torch.distributed as dist
 import torch.optim
-import wandb  # <--- Added import
+import wandb
 
 from src.utils import (
     bool_flag,
@@ -34,7 +34,7 @@ from src.utils import (
 from src.multicropdataset import MultiCropDataset
 from src.transforms import MultiCropTransform2
 import src.resnet50 as resnet_models
-from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3
 from aqqua_transforms import create_torchvision_compose
 
 logger = getLogger()
@@ -174,14 +174,19 @@ def main():
     )
 
     print("image_folder", args.data_path)
-    lmdb_files = list(Path(args.data_path).rglob("*.lmdb"))
+    # lmdb_files = list(Path(args.data_path).rglob("*.lmdb"))
+    lmdb_files = [
+        p for p in Path(args.data_path).rglob("*.lmdb") 
+        if "EcoTaxa" not in p.parts
+    ]
     print("lmdb_files", lmdb_files)
 
-    dataset = AqQuaDatasetIterable(
+
+    dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
         transform=swav_transform,
-        shuffle=True,
-        #as_pil=True,
+        read_multiple=64,
+        buffer_size=4096,
         normalize=True,
     )
     print("batch_size", args.batch_size)

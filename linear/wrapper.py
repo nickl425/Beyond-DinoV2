@@ -299,8 +299,11 @@ class SwAVWrapper(SSLArchitectureWrapper):
         nmb_prototypes=3000,
         )
         
-        checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
-        state_dict = checkpoint
+        checkpoint = torch.load(self.checkpoint_path, map_location=self.device, weights_only=False)
+        if 'state_dict' in checkpoint:
+            state_dict = checkpoint['state_dict']
+        else:
+            state_dict = checkpoint
         new_state_dict = {}
         for k, v in state_dict.items():
             name = k.replace("module.", "")

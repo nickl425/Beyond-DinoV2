@@ -8,7 +8,7 @@
 #SBATCH --mem=100G
 
 MAIN_REPO_DIR="/home/nick.lechtenboerger/Beyond-DinoV2"
-export PYTHONPATH="${MAIN_REPO_DIR}/dinov3:${MAIN_REPO_DIR}/LeJEPA:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR:${PYTHONPATH}:${MAIN_REPO_DIR}/iJEPA:${PYTHONPATH}:${MAIN_REPO_DIR}/SimDINO:${PYTHONPATH}:${MAIN_REPO_DIR}/swav:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua_DinoV2"
+export PYTHONPATH="${MAIN_REPO_DIR}/dinov3:${MAIN_REPO_DIR}/LeJEPA:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR:${PYTHONPATH}:${MAIN_REPO_DIR}/iJEPA:${PYTHONPATH}:${MAIN_REPO_DIR}/SimDINO:${PYTHONPATH}:${MAIN_REPO_DIR}/swav:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua_DinoV2${PYTHONPATH}:/home/nick.lechtenboerger/AqQua-pytorch-lmdb-dataloader2/src"
 
 cd $MAIN_REPO_DIR
 
@@ -17,7 +17,7 @@ N_GPUS_PER_NODE=1
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 uv run torchrun \
     --nnodes=$N_NODES \
-    --nproc_per_node=$N_GPUS_PER_NODE \
+    --nproc_per_node=$N_GPUS_PER_NODE --rdzv-backend=c10d --rdzv-endpoint=localhost:29502 \
     --standalone \
     /home/nick.lechtenboerger/Beyond-DinoV2/linear/mdc_linear.py \
     --data_path /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits \

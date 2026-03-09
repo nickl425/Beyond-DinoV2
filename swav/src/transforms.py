@@ -77,7 +77,7 @@ class MultiCropTransform2:
                 transforms.Compose(color_transform),
                 transforms.Grayscale(num_output_channels=3),
                 transforms.ToTensor(),
-                transforms.Normalize(mean=mean, std=std),
+                # transforms.Normalize(mean=mean, std=std),
             ])
             # Add this pipeline N times (e.g., 2 times for global, 6 for local)
             self.trans.extend([pipeline] * nmb_crops[i])

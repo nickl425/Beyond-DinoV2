@@ -297,6 +297,8 @@ class PatchEmbed(nn.Module):
     ) -> None:
         super().__init__()
 
+        print(img_size, patch_size)
+        print("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         image_HW = make_2tuple(img_size)
         patch_HW = make_2tuple(patch_size)
         patch_grid_size = (

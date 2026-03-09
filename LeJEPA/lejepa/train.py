@@ -6,7 +6,7 @@ from omegaconf import DictConfig
 from torch.amp import GradScaler, autocast
 from torch.optim.lr_scheduler import LinearLR, CosineAnnealingLR, SequentialLR
 from torchvision.ops import MLP
-from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable
+from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3
 from aqqua_transforms import create_torchvision_compose
 from pathlib import Path
 import os
@@ -102,21 +102,25 @@ def main():
         print(f"World size: {world_size}, Rank: {rank}, Local rank: {local_rank}")
 
     base_transform = v2.Compose([
-        v2.ToTensor(),
+        # v2.ToTensor(),
         v2.RandomResizedCrop(224, scale=(0.08, 1.0)),
         v2.RandomApply([v2.ColorJitter(0.8, 0.8, 0.8, 0.2)], p=0.8),
         v2.RandomGrayscale(p=0.2),
         v2.RandomApply([v2.GaussianBlur(kernel_size=7, sigma=(0.1, 2.0))]),
         v2.RandomHorizontalFlip(),
         v2.ToDtype(torch.float32, scale=True),
-        v2.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        #v2.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ])
 
     transform = MultiViewTransform(base_transform, n_views=cfg["n_views"])
     
-    dataset = AqQuaDatasetIterable(
+    dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
         transform=transform,
+        normalize=True,
+        buffer_size=8192,
+        read_multiple=32,
+        as_tensor=True,
     )
 
     train = make_aqqua_dataloader(

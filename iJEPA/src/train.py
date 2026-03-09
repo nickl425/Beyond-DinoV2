@@ -227,8 +227,11 @@ def main(args, resume_preempt=False):
 
     transform = create_torchvision_compose(use_foreground_crop=True, grayscale=False)
 
-    print("image_folder", image_folder)
-    lmdb_files = list(Path(image_folder).rglob("*.lmdb"))
+    print(f": Searching for LMDB files in {image_folder}")
+    lmdb_files = [
+        p for p in Path(image_folder).rglob("*.lmdb") 
+        if "EcoTaxa" not in p.parts
+    ]
     print("lmdb_files", lmdb_files)
 
     dataset = AqQuaDatasetIterable3(

@@ -76,7 +76,7 @@ class DataAugmentationDINO(object):
         global_transfo2_extra = transforms.Compose(
             [
                 GaussianBlur(p=0.1),
-                transforms.RandomSolarize(threshold=128, p=0.2),
+                transforms.RandomSolarize(threshold=0.5, p=0.2),
             ]
         )
 
@@ -98,8 +98,8 @@ class DataAugmentationDINO(object):
         output = {}
         #image = transforms.ToTensor()(image)
         # global crops:
-        image = transforms.ToPILImage()(image)
-        image = image.convert("RGB") #TODO this is stupid
+        #image = transforms.ToPILImage()(image)
+        #image = image.convert("RGB") #TODO this is stupid
         im1_base = self.geometric_augmentation_global(image)
         global_crop_1 = self.global_transfo1(im1_base)
 

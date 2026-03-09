@@ -210,6 +210,7 @@ def do_train(cfg, model, resume=False):
         transform=data_transform,
         return_img_key=False,
         return_metadata=False,
+        as_tensor=True,
         normalize=cfg.train.normalize,
     )
 
@@ -250,19 +251,19 @@ def do_train(cfg, model, resume=False):
 
     # checkpointer
     checkpointer = FSDPCheckpointer(model, cfg.train.output_dir, optimizer=optimizer, save_to_disk=True)
-    try:
-        start_iter = checkpointer.resume_or_load(cfg.MODEL.WEIGHTS, resume=resume).get("iteration", -1) + 1
-    except Exception as e:
-        print("Failed to load checkpoint", e)
-        traceback.print_exc()
-        start_iter = 0
+    # try:
+    #     start_iter = checkpointer.resume_or_load(cfg.MODEL.WEIGHTS, resume=resume).get("iteration", -1) + 1
+    # except Exception as e:
+    #     print("Failed to load checkpoint", e)
+    #     traceback.print_exc()
+    start_iter = 0
     max_iter = cfg.optim.epochs * OFFICIAL_EPOCH_LENGTH
     eval_period_iterations = cfg.evaluation.eval_period_epochs * OFFICIAL_EPOCH_LENGTH
     freeze_backbone = False
     freeze_backbone_iter  = cfg.student.freeze_backbone_epochs * OFFICIAL_EPOCH_LENGTH
     periodic_checkpointer = PeriodicCheckpointer(
         checkpointer,
-        period=3 * OFFICIAL_EPOCH_LENGTH,
+        period=1 * OFFICIAL_EPOCH_LENGTH,
         max_iter=max_iter,
         # max_to_keep=3,
     )
@@ -447,8 +448,12 @@ def do_train(cfg, model, resume=False):
 from torch.distributed.elastic.multiprocessing.errors import record
 @record
 def main(args):
+
     cfg = setup(args)
-    cfg.debug = args.debug
+    print("Rank:", dist.get_global_rank())
+    print("World size:", dist.get_global_size())
+    print("Device:", torch.cuda.current_device())
+
     if dist.is_main_process():
         if args.debug:
             logger.info("========Debug Mode Enabled==========")
@@ -465,12 +470,18 @@ def main(args):
             )
     logger.info(f"Train with recipe:{cfg.train.recipe}")
     model = SimSSLMetaArch(cfg).to(torch.device("cuda"))
-    logger.info(f"Init last layer weight:{model.student.backbone.blocks[-1][-1].mlp.fc2.state_dict()}")
+    # Load pretrained weights before FSDP wrapping
+    if cfg.MODEL.WEIGHTS:
+        from simdinov2.utils.utils import load_pretrained_weights
+
+        load_pretrained_weights(model.student["backbone"], cfg.MODEL.WEIGHTS, ("model", "teacher"), device=torch.device("cuda"))
+        print("Loaded pretrained weights from", cfg.MODEL.WEIGHTS)
+    #logger.info(f"Init last layer weight:{model.student.backbone.blocks[-1][-1].mlp.fc2.state_dict()}")
     model.prepare_for_distributed_training()
-    logger.info("Model:\n{}".format(model))
+    #logger.info("Model:\n{}".format(model))
     from torch.distributed.checkpoint.state_dict import get_model_state_dict
     wdict= get_model_state_dict(model.student.backbone.module.blocks[-1].module[-1].mlp.fc2)
-    logger.info(f"fsdp last layer state_dict:{wdict}")
+    #logger.info(f"fsdp last layer state_dict:{wdict}")
     if args.eval_only:
         iteration = (
             FSDPCheckpointer(model, save_dir=cfg.train.output_dir)
@@ -482,7 +493,7 @@ def main(args):
     if args.debug and dist.is_main_process():
         torch.cuda.memory._dump_snapshot("before_train.pickle")
         os.system("python _memory_viz.py before_train before_train.pickle")
-    do_train(cfg, model, resume=not args.no_resume)
+    do_train(cfg, model, resume=False)
 
 
 if __name__ == "__main__":
