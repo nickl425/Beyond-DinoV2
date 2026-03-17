@@ -84,7 +84,7 @@ def main():
     
     cfg = {
         "lamb": 0.02,
-        "proj_dim": 124,
+        "proj_dim": 384,
         "epochs": 101,
         "images_per_epoch": 200_000,
         "batch_size": 192,
@@ -95,8 +95,10 @@ def main():
         wandb.init(project="LeJEPA", config=cfg)
     
     torch.manual_seed(0 + rank)  # Different seed per process
-
-    lmdb_files = list(Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data").rglob("*.lmdb"))
+    lmdb_files = [
+        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data").rglob("*.lmdb") 
+        if "EcoTaxa" not in p.parts
+    ]
     if is_main_process:
         print(f"Found {len(lmdb_files)} LMDB files")
         print(f"World size: {world_size}, Rank: {rank}, Local rank: {local_rank}")
@@ -198,7 +200,7 @@ def main():
                 'optimizer_state_dict': opt.state_dict(),
                 'scheduler_state_dict': scheduler.state_dict(),
             }
-            torch.save(checkpoint, f'checkpoint_epoch_run2_{epoch+1}.pt')
+            torch.save(checkpoint, f'checkpoint_epoch_run3_{epoch+1}.pt')
 
     if is_main_process:
         wandb.finish()

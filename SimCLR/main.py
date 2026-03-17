@@ -157,7 +157,8 @@ def main(args):
 
 
     latest_ckpt_path = get_last_checkpoint(args.checkpoint_dir)
-    latest_ckpt_path = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/original/simclr_checkpoint_100.tar"
+    #latest_ckpt_path = None
+    #latest_ckpt_path = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/original/simclr_checkpoint_100.tar"
     if latest_ckpt_path:
         if is_main_process:
             print(f"Found previous checkpoint: {latest_ckpt_path}. Resuming...")
@@ -192,8 +193,11 @@ def main(args):
     elif args.reload and os.path.isfile(args.model_path):
         if is_main_process:
             print(f"No auto-resume checkpoint found. Loading manual: {args.model_path}")
+            print("WATNING")
         map_location = {'cuda:%d' % 0: 'cuda:%d' % args.local_rank}
         model.load_state_dict(torch.load(args.model_path, map_location=map_location))
+    else:
+        print("did not load pretrained weights")
 
     # DDP Wrapping
     model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)

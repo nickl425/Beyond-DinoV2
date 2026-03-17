@@ -47,3 +47,7 @@ SimDino: see Dinov2
 'cend10-24-meggs-summer-northsea': ([0.805750, 0.809000, 0.805325],[0.281697, 0.270231, 0.265940]),
 'cend17-24-peltic-autumn-celticsea': ([0.649709, 0.644232, 0.638603],[0.403604, 0.399700, 0.394237]),
 'cend06-25-herring-south-northsea-spring': ([0.612377, 0.608399, 0.606649],[0.213455, 0.203371, 0.200689])
+
+
+## Main Training
+swav = /home/nick.lechtenboerger/Beyond-DinoV2/swav/logs/swav_log_93695.err

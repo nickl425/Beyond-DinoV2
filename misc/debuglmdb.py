@@ -24,35 +24,35 @@ lmdb_files = [
 testing = True
 
 
-# dataset = AqQuaDatasetMapDebug(
-#     lmdb_files=lmdb_files,
-#     transform=transform,
-#     read_multiple=128,
-# )
-
-# dataloader_map = make_aqqua_dataloader(
-#     dataset=dataset,
-#     sampler_type="sequential",
-#     batch_size=64,
-#     num_workers=0,
-# )
-
-
-iterable3 = AqQuaDatasetIterable3(
+dataset = AqQuaDatasetMapDebug(
     lmdb_files=lmdb_files,
     transform=transform,
-    read_multiple=128,
+    read_multiple=64,
+    max_samples_per_lmdb=64
 )
 
-dataloader_iterable3 = make_aqqua_dataloader(
-    dataset=iterable3,
+dataloader_map = make_aqqua_dataloader(
+    dataset=dataset,
+    sampler_type="sequential",
     batch_size=64,
-    num_workers=8,
+    num_workers=0,
 )
 
-for i, batch in enumerate(tqdm.tqdm(dataloader_iterable3)):
+
+# iterable3 = AqQuaDatasetIterable3(
+#     lmdb_files=lmdb_files,
+#     transform=transform,
+#     read_multiple=8,
+# )
+
+# dataloader_iterable3 = make_aqqua_dataloader(
+#     dataset=iterable3,
+#     batch_size=64,
+#     num_workers=8,
+# )
+
+for i, batch in enumerate(tqdm.tqdm(dataloader_map)):
     # print(f"Batch {i}: {len(batch)} items")
     # print(batch[0].shape)
-    if i >= 1000:
-        break
+    
     pass

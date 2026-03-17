@@ -1,7 +1,7 @@
 MODEL:
   META_ARCHITECTURE: SSLMetaArch
   DEVICE: cuda
-  WEIGHTS: ''
+  WEIGHTS: '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth'
   DTYPE: float32
 compute_precision:
   param_dtype: bf16
@@ -40,7 +40,10 @@ gram:
   compute_stats: false
 train:
   batch_size_per_gpu: 16
-  dataset_path: null
+  dataset_path: /fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/
+  aqqua_sampler_type: sequential
+  read_multiple: 64
+  output_dir: /home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/output
   saveckp_freq: 20
   seed: 0
   num_workers: 10
@@ -64,10 +67,10 @@ student:
   drop_path_rate: 0.4
   layerscale: 1.0e-05
   patch_drop: 0.0
-  pretrained_weights: ''
+  pretrained_weights: '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth'
   ffn_layer: swiglu64
   ffn_ratio: 3
-  resume_from_teacher_chkpt: ''
+  resume_from_teacher_chkpt: '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth'
   qkv_bias: false
   proj_bias: true
   ffn_bias: true
@@ -146,7 +149,7 @@ crops:
   - 0.225
 checkpointing:
   period: 1000
-  max_to_keep: 3
+  max_to_keep: 1000
   keep_every: 50000
 schedules:
   lr:

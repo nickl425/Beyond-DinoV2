@@ -36,7 +36,7 @@ def train_one_epoch(model: torch.nn.Module,
     # determine how many steps define one "epoch"
     steps_per_epoch = args.batches_per_epoch or len(data_loader)
 
-    steps_per_epoch = int(10_000_000 // (args.batch_size*4))  # limit to 10 million images per epoch
+    steps_per_epoch = int(1_500_000 // (args.batch_size*4))  # limit to 10 million images per epoch
 
     optimizer.zero_grad()
 

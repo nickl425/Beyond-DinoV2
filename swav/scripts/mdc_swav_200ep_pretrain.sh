@@ -1,6 +1,6 @@
 #!/bin/bash
-#SBATCH --output=/home/nick.lechtenboerger/Beyond-DinoV2/swav/logs/swav_log_%j.out
-#SBATCH --error=/home/nick.lechtenboerger/Beyond-DinoV2/swav/logs/swav_log_%j.err
+#SBATCH --output=/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/main/logs/swav_log_%j.out
+#SBATCH --error=/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/main/logs/swav_log_%j.err
 #SBATCH --time=24:00:00
 #SBATCH --cpus-per-task=64
 #SBATCH --gpus=4
@@ -8,7 +8,7 @@
 #SBATCH --mem=256G
 
 DATASET_PATH="/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data"
-EXPERIMENT_PATH="/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/testing"
+EXPERIMENT_PATH="/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/main"
 mkdir -p $EXPERIMENT_PATH
 
 MAIN_REPO_DIR="/home/nick.lechtenboerger/Beyond-DinoV2"
@@ -41,6 +41,6 @@ uv run torchrun --nnodes=1 --nproc_per_node=4 --standalone --rdzv-backend=c10d -
 --use_fp16 true \
 --sync_bn pytorch \
 --dump_path $EXPERIMENT_PATH \
---wandb_run_name swav_200ep_pretrain_full \
+--wandb_run_name swav_200ep_pretrain_scratch \
 --checkpoint_freq 10 \
 --pretrained_checkpoint /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/original/swav_800ep_pretrain.pth.tar

@@ -83,7 +83,7 @@ ibot:
   head_normalize: true
 train:
   recipe: sim
-  batch_size_per_gpu: 32 # 128
+  batch_size_per_gpu: 96 # 128
   dataset_path: ImageNet:split=TRAIN:root=/data/datasets/imagenet1k:extra=/public/datasets/imagenet1k_dino_extra
   output_dir: .
   saveckp_freq: 1000

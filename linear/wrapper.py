@@ -120,7 +120,7 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
         args.num_nodes = 1
         args.arch = None
         args.patch_size = None
-        args.output_dir = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing6/"
+        args.output_dir = "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testingbig/"
         args.opts = []
 
         self.model, autocast_dtype = dinov3_setup_and_build_model(

@@ -15,7 +15,7 @@ cd $MAIN_REPO_DIR
 
 
 DATA_PATH="/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data"
-OUTPUT_DIR="/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/testing"
+OUTPUT_DIR="/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main"
 BATCH_SIZE=128 
 EPOCHS=400
 N_NODES=1
@@ -33,7 +33,7 @@ uv run torchrun \
     --epochs $EPOCHS \
     --world_size $WORLD_SIZE \
     --train_dataset="/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data" \
-    --batches_per_epoch=5000 \
+    --batches_per_epoch=500 \
     --model mae_vit_huge_patch14_dec512d8b \
     --start_epoch 0 \
     --encoder_checkpoint /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth

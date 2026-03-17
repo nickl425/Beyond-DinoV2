@@ -255,7 +255,7 @@ def main():
 
     if args.pretrained_checkpoint is not None:
         load_model_weights_only(model, args.pretrained_checkpoint)
-        start_epoch = 0
+    start_epoch = 0
 
 
     # build the queue

@@ -499,7 +499,7 @@ def do_train(cfg, model, resume=False):
             )
             + 1
         )
-    elif cfg.student.pretrained_weights is not None:
+    elif resume and cfg.student.pretrained_weights is not None:
         logger.info(f"Loading pretrained weights from: {cfg.student.pretrained_weights}")
         
         if not Path(cfg.student.pretrained_weights).is_dir():
@@ -793,7 +793,7 @@ def main(argv=None):
             + 1
         )
         return do_test(cfg, model, f"manual_{iteration}")
-    do_train(cfg, model, resume=True)
+    do_train(cfg, model, resume=False)
 
 
 if __name__ == "__main__":

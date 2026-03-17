@@ -148,8 +148,8 @@ crops:
   - 0.224
   - 0.225
 checkpointing:
-  period: 100
-  max_to_keep: 20
+  period: 1000
+  max_to_keep: 1000
   keep_every: 50000
 schedules:
   lr:

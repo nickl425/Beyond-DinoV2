@@ -13,9 +13,9 @@ data:
   use_gaussian_blur: false
   use_horizontal_flip: false
   grayscale: false
-  images_per_epoch: 1000000
+  images_per_epoch: 100000
 logging:
-  folder: /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa
+  folder: /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main_continued
   write_tag: jepa
 mask:
   allow_overlap: false

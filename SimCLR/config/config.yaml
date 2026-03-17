@@ -28,7 +28,7 @@ learning_rate: 3e-4 # only used for AdamW optimizer
 # reload options
 model_path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/original/simclr_checkpoint_100.tar" # set to the directory containing `checkpoint_##.tar` 
 epoch_num: 100 # set to checkpoint number
-checkpoint_dir: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/testing"
+checkpoint_dir: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch"
 reload: True
 
 # logistic regression options

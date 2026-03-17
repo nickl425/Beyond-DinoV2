@@ -292,7 +292,10 @@ def main(args):
         log_writer = None
 
     print("image_folder", args.train_dataset)
-    lmdb_files = list(Path(args.train_dataset).rglob("*.lmdb"))
+    lmdb_files = [
+        p for p in Path(args.train_dataset).rglob("*.lmdb") 
+        if "EcoTaxa" not in p.parts
+    ]
     print("lmdb_files", lmdb_files)
 
     dataset = AqQuaDatasetIterable3(
