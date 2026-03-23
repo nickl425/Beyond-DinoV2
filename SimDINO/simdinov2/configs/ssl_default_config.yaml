@@ -101,7 +101,7 @@ student:
   rescale_weight: 1.0
   layerscale: 1.0e-05
   drop_path_uniform: true
-  pretrained_weights: '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/original/vitl16_reg4_SimDINOv2_100ep.pth'
+  pretrained_weights: ''
   pretrained_img_size: 224
   pretrained_patch_size: 16
   freeze_backbone_epochs: 0

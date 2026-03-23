@@ -18,6 +18,10 @@ def collate_data_and_cast(
     random_circular_shift=False,
     local_batch_size=None,
 ):
+    # Handle case where samples are tuples (data, label) or just data dicts
+    if isinstance(samples_list[0], tuple):
+        samples_list = [s[0] for s in samples_list]
+    
     n_global_crops = len(samples_list[0]["global_crops"]) # same change as in simdino collate, TODO verify
     n_local_crops = len(samples_list[0]["local_crops"])
 

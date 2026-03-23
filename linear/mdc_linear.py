@@ -102,6 +102,27 @@ def get_sorted_checkpoints(eval_dir: str) -> list[dict]:
     return sorted(checkpoints, key=lambda x: x['step'])
 
 
+def load_checkpoints_from_file(checkpoints_file: str) -> Dict[str, List[Dict[str, Union[str, dict]]]]:
+    """Load checkpoints configuration from YAML or JSON file."""
+    ckpt_path = Path(checkpoints_file)
+    if not ckpt_path.exists():
+        raise FileNotFoundError(f"Checkpoints file not found: {checkpoints_file}")
+
+    if ckpt_path.suffix.lower() in ['.yaml', '.yml']:
+        checkpoints_cfg = OmegaConf.to_container(OmegaConf.load(str(ckpt_path)), resolve=True)
+    elif ckpt_path.suffix.lower() == '.json':
+        import json
+        with open(str(ckpt_path), 'r') as f:
+            checkpoints_cfg = json.load(f)
+    else:
+        raise ValueError("Unsupported checkpoints file format. Use .yaml, .yml, or .json")
+
+    if not isinstance(checkpoints_cfg, dict):
+        raise ValueError("Checkpoints config must be a mapping of architecture names to lists of checkpoints")
+
+    return checkpoints_cfg
+
+
 def append_result_to_csv(csv_path, ckpt_path, dataset_path, metrics):
     """
     Append benchmark result to CSV. Creates file + header if it does not exist.
@@ -1010,7 +1031,9 @@ if __name__ == "__main__":
     parser.add_argument("--num_workers", type=int, default=8)
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--cache_dir", type=str, default="/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/ZooCam")
-    
+    parser.add_argument("--checkpoints_file", type=str, default=os.path.join(os.path.dirname(__file__), "checkpoints.yaml"),
+                        help="Path to YAML/JSON file containing checkpoints mapping")
+    parser.add_argument("--csv_path", type=str, default="benchmark_results.csv",)
     args = parser.parse_args()
 
     if not dist.is_initialized():
@@ -1020,237 +1043,18 @@ if __name__ == "__main__":
     world_size = dist.get_world_size()
     local_rank = int(os.environ.get("LOCAL_RANK", 0))
     torch.cuda.set_device(local_rank)
-    csv_path = "benchmark_results.csv"
+    csv_path = args.csv_path
 
     if is_main_process():
         print(f"Current working directory: {os.getcwd()}")
         print(f"Initialized distributed: rank {rank} / world_size {world_size}")
         print(f"Using dataset: {args.dataset_type} at {args.data_path}")
 
- 
-    checkpoints = {
+    checkpoints = load_checkpoints_from_file(args.checkpoints_file)
 
-        # 'simdino': [
-        #     # {
-        #     # 'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/original/vitl16_reg4_SimDINOv2_100ep.pth',
-        #     # 'format': 'rgb',
-        #     # 'kwargs': {'output_dir': '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir', 'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'}
-        #     # },
-        #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/main/eval/training_12499/teacher_checkpoint_12449.pth',
-        #     'format': 'rgb',
-        #     'kwargs': {'output_dir': '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir', 'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'}
-        #     },
-        #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/main/eval/training_24999/teacher_checkpoint_24999.pth',
-        #     'format': 'rgb',
-        #     'kwargs': {'output_dir': '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir', 'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'}
-        #     }
-        # ],
-    
-        # 'barlowtwins': [
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/original/barlow_resnet50.pth',
-        #         'format': 'rgb',
-        #     }
-        # ],
+    if is_main_process():
+        print(f"Loaded checkpoints from {args.checkpoints_file}: {list(checkpoints.keys())}")
 
-        # 'ijepa': [
-        #     # {
-        #     # 'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/original/ijepa-IN1K-vit.h.14-300e.pth.tar',
-        #     # 'format': 'rgb',
-        #     # 'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
-        #     # },
-        #     # {
-        #     # 'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/testing/output/jepa-latest.pth.tar',
-        #     # 'format': 'rgb',
-        #     # 'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
-        #     # },
-        #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main_continued/jepa-ep50.pth.tar',
-        #     'format': 'rgb',
-        #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
-        #     },
-        #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main_continued/jepa-ep250.pth.tar',
-        #     'format': 'rgb',
-        #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
-        #     },
-        #                 {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep50.pth.tar',
-        #     'format': 'rgb',
-        #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
-        #     },
-        #     {
-        #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep250.pth.tar',
-        #     'format': 'rgb',
-        #     'kwargs': {'config': '/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml', "grayscale": False, 'embed_dim': 1280}
-        #     }
-        # ],
-
-        # 'swav': [
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/original/swav_800ep_pretrain.pth.tar',
-        #         'format': 'rgb',
-        #     },
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/main/ckp-60.pth',
-        #         'format': 'rgb',
-        #     },
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-40.pth',
-        #         'format': 'rgb',
-        #     }
-        # ],
-        
-
-        # 'dinov2': [
-        #     # {
-        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/big_imgs/81516_4gpu_pre_25012026_204213_vit_small/my_clean_model.pth',
-        #     #     'format': 'rgb',
-        #     #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-        #     # },
-        #     {
-        #         'path': '/home/nick.lechtenboerger/AqQua_DinoV2/logs/82349_4gpu_pre_27012026_114019_vit_small/model_0001799.rank_3.pth',
-        #         'format': 'rgb',
-        #         'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vits14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-        #     },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_reg4_pretrain.pth',
-            #     'format': 'rgb',
-            #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitl14_pretrain.pth',
-            #     'format': 'rgb',
-            #     'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-            # },
-            # {
-            # 'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth',
-            # 'format': 'rgb',
-            # 'kwargs': {'config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml', 'default_config': '/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml'}
-            # }
-        # ],
-
-        # 'lejepa': [
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/checkpoint_epoch_50.pt',
-        #         'format': 'rgb',
-        #         'kwargs': {'proj_dim': 16, 'img_size': 128}
-        #     },
-        #     {
-        #         'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/checkpoint_epoch_100.pt',
-        #         'format': 'rgb',
-        #         'kwargs': {'proj_dim': 16, 'img_size': 128}
-        #     }
-        # ],
-
-        # 'lejepa': [
-        #     {
-        #         'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run2_50.pt',
-        #         'format': 'rgb',
-        #         'kwargs': {'proj_dim': 1024, 'img_size': 224}
-        #     },
-        #     {
-        #         'path': '/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run2_100.pt',
-        #         'format': 'rgb',
-        #         'kwargs': {'proj_dim': 1024, 'img_size': 224}
-        #     }
-        # ],
-
-
-
-
-        # 'simclr': [
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/original/simclr_checkpoint_100.tar',
-            #     'format': 'rgb'
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/testing/checkpoint_10.tar',
-            #     'format': 'rgb'
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/testing/checkpoint_50.tar',
-            #     'format': 'rgb'
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/testing/checkpoint_99.tar',
-            #     'format': 'rgb'
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_1.tar',
-            #     'format': 'rgb'
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_10.tar',
-            #     'format': 'rgb'
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_50.tar',
-            #     'format': 'rgb'
-            # },
-            # {
-            #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_99.tar',
-            #     'format': 'rgb'
-            # },
-        # ],
-
-        # 'dinov3':
-        #     build_dinov3_checkpoints("/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing7/ckpt/", {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml'}),
-        #     # {
-        #     #     'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth',
-        #     #     'format': 'rgb'
-        #     # },
-        #     # {
-        #     #     'path': Path("/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing2/ckpt/4999"),
-        #     #     'format': 'rgb',
-        #     #     'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/DinoV3/dinov3/configs/train/dinov3_vit7b16_no_weights.yaml'}
-        #     # },
-        #     # {
-        #     #     'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testing6/ckpt/999/teacher.pt",
-        #     #     'format': 'rgb',
-        #     #     'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml'}
-        #     # },
-        #     # {
-        #     #     'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth",
-        #     #     'format': 'rgb',
-        #     #     'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml'}
-        #     # }
-
-        'dinov3': [
-            {
-                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testingbig/ckpt/999/teacher.pt',
-                'format': 'rgb',
-                'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vit7b16_pretrain_main_no_weights.yaml'}
-            },
-            {
-                'path': '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testingbig/ckpt/6999/teacher.pt',
-                'format': 'rgb',
-                'kwargs': {'config_file': '/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vit7b16_pretrain_main_no_weights.yaml'}
-            },
-        ]
-        
-
-        # 'mae':[
-        # # {
-        # #     "path": '/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth',
-        # #     "format": 'rgb',
-        # #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
-        # # },
-        # {
-        #     'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/testing/checkpoint-90696-epoch8.pth",
-        #     'format': 'rgb',
-        #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
-        # },
-        # {
-        #     'path': "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94571-epoch2.pth",
-        #     'format': 'rgb',
-        #     "kwargs": {"arch": 'vit_huge_patch14', "in_chans": 3}
-        # },
-        # ]
-    }
-    
     results = {}
 
 

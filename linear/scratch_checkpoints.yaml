@@ -1,0 +1,66 @@
+# Checkpoints configuration for mdc_linear.py
+# Only entries containing 'original' in the checkpoint path are included.
+
+simclr:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_99.tar"
+    format: "rgb"
+
+simdino:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/original/vitl16_reg4_SimDINOv2_100ep.pth"
+    format: "rgb"
+    kwargs:
+      config_file: '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'
+      output_dir: '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir'
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/scratch/eval/training_24999/teacher_checkpoint.pth"
+    format: "rgb"
+    kwargs:
+      config_file: '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'
+      output_dir: '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir'
+
+barlowtwins:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/50_checkpoint.pth"
+    format: "rgb"
+
+ijepa:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep250.pth.tar"
+    format: "rgb"
+    kwargs:
+      config: "/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml"
+      grayscale: false
+      embed_dim: 1280
+
+swav:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-50.pth"
+    format: "rgb"
+
+dinov3:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testingbigscratch/ckpt/999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vit7b16_pretrain_main_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testingbigscratch/ckpt/6999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vit7b16_pretrain_main_no_weights.yaml"
+
+# dinov2:
+#   -path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth"
+#   format: "rgb"
+#   kwargs:
+#     config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml"
+#     default_config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml"
+
+mae:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch28.pth"
+    format: "rgb"
+    kwargs:
+      arch: "vit_huge_patch14"
+      in_chans: 3
+
+lejepa:
+  path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_50.pt"
+  format: "rgb"
+  kwargs:
+    proj_dim: 384
+    img_size: 224
+

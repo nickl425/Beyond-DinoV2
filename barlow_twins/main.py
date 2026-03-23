@@ -66,7 +66,7 @@ parser.add_argument('--lr-modern', default=1.5e-4, type=float, metavar='LR',
                     help='base learning rate for modern optimizer (scaled by batch_size/256)')
 parser.add_argument('--warmup-epochs', default=10, type=int, metavar='N',
                     help='number of warmup epochs')
-parser.add_argument('--images-per-epoch', default=10_000_000, type=int,
+parser.add_argument('--images-per-epoch', default=1_000_000, type=int,
                     help='number of images to define one epoch (default: 10M)')
 parser.add_argument('--total-images', default=200_000_000, type=int,
                     help='total number of images in dataset (default: 200M)')
@@ -173,8 +173,13 @@ def main_worker(args):
     else:
         start_epoch = 0
     start_epoch = 0
+
+
+    lmdb_files = [
+        p for p in Path(args.data).rglob("*.lmdb") 
+        if "EcoTaxa" not in p.parts
+    ]
     print("image_folder", args.data)
-    lmdb_files = list(Path(args.data).rglob("*.lmdb"))
     print("lmdb_files", lmdb_files)
     
     # dataset = AqQuaDatasetMap(
@@ -276,7 +281,7 @@ def main_worker(args):
                                global_step=global_step + 1,
                                model=model.state_dict(),
                                optimizer=optimizer.state_dict())
-                    torch.save(state, args.checkpoint_dir / 'checkpoint.pth')
+                    torch.save(state, args.checkpoint_dir / f"{logical_epoch + 1}_checkpoint.pth")
                     print(f"Checkpoint saved at logical epoch {logical_epoch + 1}")
             
             global_step += 1

@@ -85,9 +85,9 @@ def main():
     cfg = {
         "lamb": 0.02,
         "proj_dim": 384,
-        "epochs": 101,
-        "images_per_epoch": 200_000,
-        "batch_size": 192,
+        "epochs": 201,
+        "images_per_epoch": 250_000,
+        "batch_size": 150,
         "n_views": 4
     }
     
@@ -120,7 +120,7 @@ def main():
         lmdb_files=lmdb_files,
         transform=transform,
         normalize=True,
-        buffer_size=8192,
+        buffer_size=4096,
         read_multiple=32,
         as_tensor=True,
     )
@@ -200,7 +200,7 @@ def main():
                 'optimizer_state_dict': opt.state_dict(),
                 'scheduler_state_dict': scheduler.state_dict(),
             }
-            torch.save(checkpoint, f'checkpoint_epoch_run3_{epoch+1}.pt')
+            torch.save(checkpoint, f'checkpoint_epoch_run4_{epoch+1}.pt')
 
     if is_main_process:
         wandb.finish()

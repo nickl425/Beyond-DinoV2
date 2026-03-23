@@ -1,11 +1,11 @@
 #!/bin/bash
 #SBATCH --output=/home/nick.lechtenboerger/Beyond-DinoV2/barlow_twins/logs/log_%j.out
 #SBATCH --error=/home/nick.lechtenboerger/Beyond-DinoV2/barlow_twins/logs/log_%j.err
-#SBATCH --time=00:10:00
-#SBATCH --cpus-per-task=32
+#SBATCH --time=24:00:00
+#SBATCH --cpus-per-task=64
 #SBATCH --gpus=4
 #SBATCH --ntasks=1
-#SBATCH --mem=400G
+#SBATCH --mem=900G
 
 MAIN_REPO_DIR="/home/nick.lechtenboerger/Beyond-DinoV2"
 export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua_DinoV2:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua-pytorch-lmdb-dataloader2/src"
@@ -15,7 +15,7 @@ cd $MAIN_REPO_DIR
 
 DATA_PATH="/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/"
 OUTPUT_DIR="/home/nick.lechtenboerger/Beyond-DinoV2/barlow_twins/output"
-BATCH_SIZE=256
+BATCH_SIZE=512
 EPOCHS=1000
 N_NODES=1
 N_GPUS_PER_NODE=4
@@ -29,7 +29,7 @@ uv run torchrun \
     $DATA_PATH \
     --epochs $EPOCHS \
     --batch-size $BATCH_SIZE \
-    --checkpoint-dir /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/original/ \
+    --checkpoint-dir /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/ \
     --print-freq 100 \
-    --workers 16
+    --workers 10
 

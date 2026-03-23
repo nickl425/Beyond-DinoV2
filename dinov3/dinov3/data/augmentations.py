@@ -9,6 +9,9 @@ import numpy as np
 import torch
 from torch import nn
 from torchvision.transforms import v2
+import torchvision.transforms.functional as TF
+from PIL import Image
+
 
 from dinov3.data.transforms import IMAGENET_DEFAULT_MEAN, IMAGENET_DEFAULT_STD, GaussianBlur, make_normalize_transform
 
@@ -63,6 +66,7 @@ class RandomResizedCropForeground(nn.Module):
         self.antialias = antialias
 
     def _sobel_mask(self, img: torch.Tensor) -> torch.Tensor:
+
         if img.ndim == 2:
             img = img.unsqueeze(0)
         if img.ndim == 3:
@@ -98,6 +102,10 @@ class RandomResizedCropForeground(nn.Module):
 
 
     def _get_mask(self, img: torch.Tensor) -> torch.Tensor:
+        # Convert PIL Image to tensor if necessary
+        if isinstance(img, Image.Image):
+            img = TF.pil_to_tensor(img)
+        
         input_img = img if img.ndim >=3 else img.unsqueeze(0)
 
         mask = self._sobel_mask(input_img)
@@ -200,6 +208,11 @@ class RandomResizedCropForeground(nn.Module):
 
 
     def forward(self, img: torch.Tensor) -> torch.Tensor:
+        # Convert PIL Image to tensor if necessary
+        if isinstance(img, Image.Image):
+            img = TF.pil_to_tensor(img)
+            print("img shape after pil_to_tensor:", img.shape)
+        
         mask = self._get_mask(img)
         foreground_pixels = mask.nonzero(as_tuple=True)
 

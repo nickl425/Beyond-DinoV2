@@ -14,7 +14,7 @@ transform = v2.Compose([
 
 
 lmdb_files = [
-        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data_imagesize/50/").rglob("*.lmdb") 
+        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/data_imagesize/50").rglob("*.lmdb") 
         if "EcoTaxa" not in p.parts
     ]
 

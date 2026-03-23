@@ -19,7 +19,7 @@ def filter_and_save_lmdb(
     min_width: int = 50,
     min_height: int = 50,
     initial_map_size: int = 1 << 30,  # default 1 GiB (choose reasonable default)
-    map_size_headroom: float = 1.1,   # allocate 10% headroom over observed bytes
+    map_size_headroom: float = 1.2,   # allocate 10% headroom over observed bytes
     batch_size: int = 1024,           # commit every N puts
 ):
     """
@@ -84,6 +84,7 @@ def filter_and_save_lmdb(
         filtered_count = 0
         output_key = 0
         ops_in_txn = 0
+        txn_start_key = 0
 
         try:
             # We'll iterate input again and write to output in batches.
@@ -91,8 +92,11 @@ def filter_and_save_lmdb(
                 with input_txn.cursor(db=input_db) as cursor:
                     # start a write transaction
                     output_txn = output_env.begin(write=True, db=output_db)
+                    txn_start_key = output_key
                     try:
-                        for _, value in tqdm(cursor, total=total_entries, desc=f"Filtering {lmdb_file.name}"):
+                        for input_key, value in tqdm(cursor, total=total_entries, desc=f"Filtering {lmdb_file.name}"):
+                            # input_key may be sparse (original dataset keys). We ignore it here
+                            # and reindex output to a dense 0..(N-1) range to avoid holes.
                             blosc2_array = blosc2.ndarray_from_cframe(value, copy=False)
         
                             # Convert to numpy to check dimensions (matches your dataloader logic)
@@ -110,26 +114,30 @@ def filter_and_save_lmdb(
                                     kept_count += 1
                                     ops_in_txn += 1
                                 except lmdb.MapFullError:
-                                    # Abort current txn so we can resize
                                     output_txn.abort()
-                                    # Double the map size (or increase to match remaining bytes estimate)
+                                    # Roll back key counter and kept_count to start of this txn
+                                    kept_count -= (output_key - txn_start_key)
+                                    output_key = txn_start_key
+                                    ops_in_txn = 0
+
                                     current_map = output_env.info()['map_size']
                                     new_map = max(current_map * 2, int(current_map + len(value) * batch_size))
-                                    # Align to MiB
                                     new_map = ((new_map + (1 << 20) - 1) // (1 << 20)) * (1 << 20)
                                     logger.warning(f"MapFullError: increasing map_size from {current_map} to {new_map}")
                                     output_env.set_mapsize(new_map)
-                                    # begin a fresh txn and retry this put
+
                                     output_txn = output_env.begin(write=True, db=output_db)
+                                    txn_start_key = output_key  # <-- snapshot the new txn start
                                     output_txn.put(np.uint64(output_key), value, db=output_db)
                                     output_key += 1
                                     kept_count += 1
                                     ops_in_txn = 1
 
-                                # commit periodically to keep txns short (and enable set_mapsize)
+                                # And after each successful commit:
                                 if ops_in_txn >= batch_size:
                                     output_txn.commit()
                                     output_txn = output_env.begin(write=True, db=output_db)
+                                    txn_start_key = output_key   # <-- snapshot after commit
                                     ops_in_txn = 0
                             else:
                                 filtered_count += 1
@@ -157,6 +165,28 @@ def filter_and_save_lmdb(
         input_env.close()
         output_env.close()
 
+        # Validation: output LMDB keys should be dense 0..(kept_count-1)
+        with lmdb.open(
+            str(temp_output_path),
+            readonly=True,
+            readahead=False,
+            max_dbs=2,
+            lock=False,
+        ) as check_env:
+            check_db = check_env.open_db(key=b"image_data", integerkey=True, create=False)
+            with check_env.begin(db=check_db, write=False) as check_txn:
+                with check_txn.cursor(db=check_db) as check_cursor:
+                    if check_cursor.first():
+                        first_key = int.from_bytes(check_cursor.key(), byteorder="little")
+                        check_cursor.last()
+                        last_key = int.from_bytes(check_cursor.key(), byteorder="little")
+                        entries = check_txn.stat(check_db)["entries"]
+
+                        if first_key != 0 or last_key != kept_count - 1 or entries != kept_count:
+                            raise RuntimeError(
+                                f"Filtered LMDB has non-dense keys: first={first_key}, last={last_key}, entries={entries}, kept_count={kept_count}"
+                            )
+
         logger.info(f"Renaming temp file to: {output_lmdb_path}")
         temp_output_path.rename(output_lmdb_path)
 
@@ -182,15 +212,15 @@ def copy_toml_files(input_root: Path, output_root: Path):
 
 
 def main():
-    input_root = Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/IFCB")
+    input_root = Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data")
     output_root = Path(
-        "/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data_imagesize/50/IFCB"
+        "/fast/project/HFMI_AqQua/masterthesis_nick/data_imagesize/50"
     )
 
-    lmdb_files = list(input_root.rglob("*.lmdb"))
-    logger.info(f"Found {len(lmdb_files)} LMDB files")
-    half = len(lmdb_files) // 2
-    lmdb_files = lmdb_files[half:]
+    lmdb_files = [
+        p for p in input_root.rglob("*.lmdb") 
+        if "EcoTaxa" not in p.parts
+    ]
     logger.info(f"Found {len(lmdb_files)} LMDB files")
 
     filter_and_save_lmdb(

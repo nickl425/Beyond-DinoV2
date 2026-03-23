@@ -21,5 +21,5 @@ uv run torchrun \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \
     /home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/train/train.py \
-    --config-file /home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/mdc_simdino_config.yaml \
-    --output-dir /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/main \
+    --config-file /home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/mdc_simdino_config_scratch.yaml \
+    --output-dir /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/scratch \

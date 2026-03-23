@@ -5,7 +5,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --gpus=1
 #SBATCH --ntasks=1
-#SBATCH --mem=100G
+#SBATCH --mem=900G
 
 
-uv run torchrun --rdzv-backend=c10d --rdzv-endpoint=localhost:29509 /home/nick.lechtenboerger/Beyond-DinoV2/misc/filter_img_size.py
+uv run torchrun --rdzv-backend=c10d --rdzv-endpoint=localhost:29507 /home/nick.lechtenboerger/Beyond-DinoV2/misc/filter_img_size.py

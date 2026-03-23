@@ -14,6 +14,8 @@ from functools import partial
 from pathlib import Path
 import wandb
 import datetime
+from torchvision.datasets import ImageFolder
+from torch.utils.data import Dataset, DataLoader, DistributedSampler
 
 import torch
 import torch.distributed
@@ -352,6 +354,20 @@ def do_test(cfg, model, iteration, process_group, do_low_freq=False):
         logger.info("Saved eval checkpoint: %s", ckpt_path)
 
 
+class ImageFolderWithoutLabels(Dataset):
+    """Wrapper around ImageFolder that only returns the augmented image data (no labels)."""
+    def __init__(self, imagefolder_dataset):
+        self.dataset = imagefolder_dataset
+    
+    def __len__(self):
+        return len(self.dataset)
+    
+    def __getitem__(self, idx):
+        # ImageFolder returns (image, label), we only want the augmented image dict
+        augmented_data, _ = self.dataset[idx]
+        return augmented_data
+
+
 def build_data_loader_from_cfg(
     cfg,
     model,
@@ -390,30 +406,53 @@ def build_data_loader_from_cfg(
         random_circular_shift=cfg.ibot.mask_random_circular_shift,
         local_batch_size=local_batch_size,
     )
-    batch_size = dataloader_batch_size_per_gpu
-    num_workers = cfg.train.num_workers
-    lmdb_files = [
-        p for p in Path(cfg.train.dataset_path).rglob("*.lmdb") 
-        if "EcoTaxa" not in p.parts
-    ]
 
-    dataset = AqQuaDatasetIterable3(
+    dataset_type = cfg.train.get("dataset_type", "lmdb")
+
+    if dataset_type == "lmdb":
+        lmdb_files = [
+            p for p in Path(cfg.train.dataset_path).rglob("*.lmdb")
+            if "EcoTaxa" not in p.parts
+        ]
+        dataset = AqQuaDatasetIterable3(
             lmdb_files=lmdb_files,
             read_multiple=cfg.train.read_multiple,
             transform=model.build_data_augmentation_dino(cfg),
             buffer_size=4096,
             as_tensor=True,
             normalize=True,
-            #debug_mode=True,
+        )
+        data_loader = make_aqqua_dataloader(
+            dataset=dataset,
+            batch_size=cfg.train.batch_size_per_gpu,
+            num_workers=cfg.train.num_workers,
+            collate_fn=collate_fn,
         )
 
-    data_loader = make_aqqua_dataloader(
-        dataset=dataset,
-        batch_size=cfg.train.batch_size_per_gpu,
-        num_workers=cfg.train.num_workers,
-        collate_fn=collate_fn,
-    )
-    return data_loader
+    elif dataset_type == "imagefolder":
+        train_dir = os.path.join(cfg.train.image_folder_path, "train")
+        if distributed.is_main_process():
+            print(f"Loading ImageFolder dataset (train only) from {train_dir}")
+
+        imagefolder_dataset = ImageFolder(train_dir, transform=model.build_data_augmentation_dino(cfg))
+        dataset = ImageFolderWithoutLabels(imagefolder_dataset)
+
+        sampler = DistributedSampler(dataset, shuffle=True)
+
+        data_loader = DataLoader(
+            dataset,
+            batch_size=dataloader_batch_size_per_gpu,
+            sampler=sampler,
+            num_workers=cfg.train.num_workers,
+            pin_memory=True,
+            shuffle=False,
+            collate_fn=collate_fn,
+        )
+
+    else:
+        raise ValueError(f"Unknown dataset_type '{dataset_type}'. Expected 'lmdb' or 'imagefolder'.")
+
+    return data_loader, sampler if dataset_type == "imagefolder" else None
 
 
 def build_multi_resolution_data_loader_from_cfg(
@@ -554,7 +593,7 @@ def do_train(cfg, model, resume=False):
         global_batch_size = cfg.train.batch_size_per_gpu * distributed.get_world_size()
 
     # Build data loader
-    data_loader = build_multi_resolution_data_loader_from_cfg(
+    data_loader, imagefolder_sampler = build_multi_resolution_data_loader_from_cfg(
         cfg=cfg,
         model=model,
         start_iter=start_iter,
@@ -595,6 +634,13 @@ def do_train(cfg, model, resume=False):
         data["global_batch_size"] = global_batch_size
         if iteration > max_iter:
             return
+        
+        if imagefolder_sampler is not None:
+            current_epoch = iteration // OFFICIAL_EPOCH_LENGTH
+            prev_epoch = (iteration - 1) // OFFICIAL_EPOCH_LENGTH
+            if iteration == start_iter or current_epoch != prev_epoch:
+                print(f"Setting epoch {current_epoch} for ImageFolder sampler at iteration {iteration}")
+                imagefolder_sampler.set_epoch(current_epoch)
 
         # Garbage collection (trigger manually so it happens on all ranks at the same time)
         if (iteration + 1) % 150 == 0:

@@ -1,0 +1,25 @@
+ijepa:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep10.pth.tar"
+    format: "rgb"
+    kwargs:
+      config: "/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml"
+      grayscale: false
+      embed_dim: 1280
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep20.pth.tar"
+    format: "rgb"
+    kwargs:
+      config: "/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml"
+      grayscale: false
+      embed_dim: 1280
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep25.pth.tar"
+    format: "rgb"
+    kwargs:
+      config: "/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml"
+      grayscale: false
+      embed_dim: 1280
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep50.pth.tar"
+    format: "rgb"
+    kwargs:
+      config: "/home/nick.lechtenboerger/Beyond-DinoV2/iJEPA/configs/in1k_vit_h_14_ep300_mdc.yaml"
+      grayscale: false
+      embed_dim: 1280
