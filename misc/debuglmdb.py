@@ -14,7 +14,7 @@ transform = v2.Compose([
 
 
 lmdb_files = [
-        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/data_imagesize/50").rglob("*.lmdb") 
+        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/data_imagesize/100").rglob("*.lmdb") 
         if "EcoTaxa" not in p.parts
     ]
 
@@ -24,18 +24,25 @@ lmdb_files = [
 testing = True
 
 
-dataset = AqQuaDatasetMapDebug(
+# dataset = AqQuaDatasetMapDebug(
+#     lmdb_files=lmdb_files,
+#     transform=transform,
+#     read_multiple=64,
+#     max_samples_per_lmdb=64
+# )
+
+dataset = AqQuaDatasetIterable3(
     lmdb_files=lmdb_files,
     transform=transform,
-    read_multiple=64,
-    max_samples_per_lmdb=64
+    normalize=True,
+    buffer_size=8192,
+    read_multiple=32,
 )
 
 dataloader_map = make_aqqua_dataloader(
     dataset=dataset,
-    sampler_type="sequential",
     batch_size=64,
-    num_workers=0,
+    num_workers=8,
 )
 
 

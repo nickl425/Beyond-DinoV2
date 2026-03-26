@@ -1,0 +1,16 @@
+mae:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch6.pth"
+    format: "rgb"
+    kwargs:
+      arch: "vit_huge_patch14"
+      in_chans: 3
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch8.pth"
+    format: "rgb"
+    kwargs:
+      arch: "vit_huge_patch14"
+      in_chans: 3
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch10.pth"
+    format: "rgb"
+    kwargs:
+      arch: "vit_huge_patch14"
+      in_chans: 3

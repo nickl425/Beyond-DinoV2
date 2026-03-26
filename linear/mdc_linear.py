@@ -143,6 +143,33 @@ def append_result_to_csv(csv_path, ckpt_path, dataset_path, metrics):
             metrics.get("macro", 0)
         ])
 
+def get_confusion_matrix_path(ckpt_path: str, output_dir: str = "./confusion_matrices") -> str:
+    """
+    Derives a unique .npz filename from the checkpoint path.
+    e.g. /runs/simdino/testingbig/999/teacher.pt
+         -> ./confusion_matrices/simdino_testingbig_999_teacher.npz
+    """
+    ckpt = Path(ckpt_path)
+    parts = list(ckpt.parts)
+    name = "_".join(parts[-4:]).replace("/", "_").replace(".", "_").replace(" ", "_")
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    return str(Path(output_dir) / f"{name}.npz")
+
+
+def save_confusion_matrix_data(ckpt_path: str, y_true: np.ndarray, y_pred: np.ndarray,
+                                class_names: List[str], output_dir: str = "./confusion_matrices"):
+    """Save y_true, y_pred, and class_names needed to build a confusion matrix later."""
+    if not is_main_process():
+        return
+    save_path = get_confusion_matrix_path(ckpt_path, output_dir)
+    np.savez_compressed(
+        save_path,
+        y_true=y_true,
+        y_pred=y_pred,
+        class_names=np.array(class_names, dtype=object)
+    )
+    print(f"Confusion matrix data saved → {save_path}")
+
 class EmbeddingCache:
     """Cache for storing and retrieving pre-computed embeddings."""
     
@@ -457,15 +484,26 @@ def train_linear_probe_from_embeddings(
         train_metrics_dict = pipeline.train_metrics.compute()
         epoch_train_loss = train_loss / num_batches
         
-        val_metrics_dict = evaluate_from_embeddings(pipeline, val_loader)
-        
+        val_metrics_dict, y_true_epoch, y_pred_epoch = evaluate_from_embeddings(pipeline, val_loader)
+
         if val_metrics_dict['f1_macro'] > val_f1_macro:
             val_f1_macro = val_metrics_dict['f1_macro'].item()
+            best_y_true  = y_true_epoch        # track best-epoch arrays
+            best_y_pred  = y_pred_epoch
 
         if val_metrics_dict['f1_micro'] > val_f1_micro:
             val_f1_micro = val_metrics_dict['f1_micro'].item()
-        
+
+
         if is_main_process():
+            save_confusion_matrix_data(
+                ckpt_path   = pipeline.ckpt_path,
+                y_true      = best_y_true,
+                y_pred      = best_y_pred,
+                class_names = list(pipeline.label_mapper.idx_to_label[i]
+                                for i in range(pipeline.label_mapper.num_classes)),
+            )
+
             wandb_log = {
                 "epoch": epoch + 1,
                 "train_loss": epoch_train_loss,
@@ -489,20 +527,30 @@ def train_linear_probe_from_embeddings(
     return val_f1_macro , val_f1_micro
 
 
-def evaluate_from_embeddings(pipeline, dataloader) -> Dict[str, torch.Tensor]:
-    """Evaluate using pre-computed embeddings."""
+def evaluate_from_embeddings(pipeline, dataloader) -> Tuple[Dict[str, torch.Tensor], np.ndarray, np.ndarray]:
+    """Evaluate using pre-computed embeddings. Returns metrics + raw predictions."""
     pipeline.linear_probe.eval()
     pipeline.val_metrics.reset()
-    
+
+    all_preds = []
+    all_true  = []
+
     with torch.no_grad():
         for embeddings, labels in dataloader:
             embeddings = embeddings.to(pipeline.device)
-            labels = labels.to(pipeline.device)
-            
+            labels     = labels.to(pipeline.device)
+
             outputs = pipeline.linear_probe(embeddings)
+            preds   = outputs.argmax(dim=1)
+
             pipeline.val_metrics.update(outputs, labels)
-    
-    return pipeline.val_metrics.compute()
+            all_preds.append(preds.cpu().numpy())
+            all_true.append(labels.cpu().numpy())
+
+    metrics = pipeline.val_metrics.compute()
+    y_pred  = np.concatenate(all_preds)
+    y_true  = np.concatenate(all_true)
+    return metrics, y_true, y_pred
 
 
 def is_main_process():
@@ -814,15 +862,25 @@ class SSLBenchmarkPipeline:
             train_metrics_dict = self.train_metrics.compute()
             epoch_train_loss = train_loss / num_batches
             
-            val_metrics_dict = self.evaluate(val_loader)
-            
+            val_metrics_dict, y_true_epoch, y_pred_epoch = self.evaluate(val_loader)
+
             if val_metrics_dict['accuracy'] > val_f1_macro:
                 val_f1_macro = val_metrics_dict['accuracy'].item()
-            
+                best_y_true  = y_true_epoch
+                best_y_pred  = y_pred_epoch
+
             if val_metrics_dict['f1_micro'] > val_f1_micro:
                 val_f1_micro = val_metrics_dict['f1_micro'].item()
-            
+
             if is_main_process():
+                save_confusion_matrix_data(
+                    ckpt_path   = self.ckpt_path,
+                    y_true      = best_y_true,
+                    y_pred      = best_y_pred,
+                    class_names = list(self.label_mapper.idx_to_label[i]
+                                    for i in range(self.label_mapper.num_classes)),
+                )
+
                 wandb_log = {
                     "epoch": epoch + 1,
                     "train_loss": epoch_train_loss,
@@ -852,23 +910,29 @@ class SSLBenchmarkPipeline:
         
         return {"macro": val_f1_macro * 100, "micro": val_f1_micro * 100}
     
-    def evaluate(self, dataloader) -> Dict[str, torch.Tensor]:
-        """Evaluate the model and return all metrics."""
+    def evaluate(self, dataloader) -> Tuple[Dict[str, torch.Tensor], np.ndarray, np.ndarray]:
+        """Evaluate the model. Returns metrics dict + raw (y_true, y_pred) arrays."""
         self.linear_probe.eval()
         self.val_metrics.reset()
-        
+
+        all_preds = []
+        all_true  = []
+
         with torch.no_grad():
             for batch in dataloader:
                 images, labels_str = unpack_batch(batch, self.device, self.class_names)
                 labels = self.label_mapper.transform(labels_str).to(self.device)
-                
+
                 features = self.wrapper.forward(images)
-                outputs = self.linear_probe(features)
-                
+                outputs  = self.linear_probe(features)
+                preds    = outputs.argmax(dim=1)
+
                 self.val_metrics.update(outputs, labels)
-        
-        metrics_dict = self.val_metrics.compute()
-        return metrics_dict
+                all_preds.append(preds.cpu().numpy())
+                all_true.append(labels.cpu().numpy())
+
+        metrics = self.val_metrics.compute()
+        return metrics, np.concatenate(all_true), np.concatenate(all_preds)
     
     def train_with_cached_embeddings(
         self,
