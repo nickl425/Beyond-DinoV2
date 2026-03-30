@@ -58,6 +58,11 @@
 #       in_chans: 3
 
 lejepa:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_50.pt"
+    format: "rgb"
+    kwargs:
+      proj_dim: 384
+      img_size: 224
   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_200.pt"
     format: "rgb"
     kwargs:

@@ -1,14 +1,78 @@
 dinov3:
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth"
-    format: "rgb"
-    kwargs:
-      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vit7b16_pretrain_main_no_weights.yaml"
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
-    format: "rgb"
-    kwargs:
-      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  # - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth"
+  #   format: "rgb"
+  #   kwargs:
+  #     config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vit7b16_pretrain_main_no_weights.yaml"
+  # - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth"
+  #   format: "rgb"
+  #   kwargs:
+  #     config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/999/teacher.pt"
     format: "rgb"
     kwargs:
       config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
-  
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/1999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/2999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/3999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/4999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/5999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/6999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/7999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/8999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/9999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/10999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/11999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/12999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/13999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/14999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/15999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscan/ckpt/16999/teacher.pt"
+    format: "rgb"
+    kwargs:
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
+

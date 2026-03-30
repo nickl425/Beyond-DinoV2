@@ -97,8 +97,12 @@ def filter_and_save_lmdb(
                         for input_key, value in tqdm(cursor, total=total_entries, desc=f"Filtering {lmdb_file.name}"):
                             # input_key may be sparse (original dataset keys). We ignore it here
                             # and reindex output to a dense 0..(N-1) range to avoid holes.
-                            blosc2_array = blosc2.ndarray_from_cframe(value, copy=False)
-        
+                            # Make a safe copy of the value bytes before decode/write; LMDB buffer views
+                            # can become invalid after the read txn ends.
+                            value_bytes = bytes(value)
+
+                            blosc2_array = blosc2.ndarray_from_cframe(value_bytes, copy=True)
+
                             # Convert to numpy to check dimensions (matches your dataloader logic)
                             image_array = np.asarray(blosc2_array)
                             
@@ -109,7 +113,7 @@ def filter_and_save_lmdb(
                             if width >= min_width and height >= min_height:
                                 # Try to put, if MapFull occurs we'll handle it
                                 try:
-                                    output_txn.put(np.uint64(output_key), value, db=output_db)
+                                    output_txn.put(output_key, value_bytes, db=output_db)
                                     output_key += 1
                                     kept_count += 1
                                     ops_in_txn += 1

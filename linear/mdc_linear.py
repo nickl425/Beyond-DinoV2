@@ -1062,27 +1062,20 @@ class SSLBenchmarkPipeline:
         else:
             raise ValueError(f"Unknown dataset type: {args.dataset_type}")
 
-def build_dinov3_checkpoints(eval_dir: str, kwargs: dict) -> list[dict]:
-    """Builds the checkpoint list for simdino from an eval directory."""
+def build_dinov3_checkpoints(eval_dir: str, kwargs: dict) -> dict:
+    """Builds the checkpoint list for dinov3 from an eval directory."""
 
-    print([
+    ckpt_list = [
         {
             'path': ckpt['path'],
             'format': 'rgb',
-            'step': ckpt['step'],   # carry step through for run_name
-            'kwargs': kwargs
-        }
-        for ckpt in get_sorted_checkpoints(eval_dir)
-    ])
-    return [
-        {
-            'path': ckpt['path'],
-            'format': 'rgb',
-            'step': ckpt['step'],   # carry step through for run_name
+            'step': ckpt['step'],
             'kwargs': kwargs
         }
         for ckpt in get_sorted_checkpoints(eval_dir)
     ]
+    print(ckpt_list)
+    return {'dinov3': ckpt_list}
 
 if __name__ == "__main__":
     # Parse arguments
@@ -1114,11 +1107,13 @@ if __name__ == "__main__":
         print(f"Initialized distributed: rank {rank} / world_size {world_size}")
         print(f"Using dataset: {args.dataset_type} at {args.data_path}")
 
-    checkpoints = load_checkpoints_from_file(args.checkpoints_file)
+    # checkpoints = load_checkpoints_from_file(args.checkpoints_file)
 
-    if is_main_process():
-        print(f"Loaded checkpoints from {args.checkpoints_file}: {list(checkpoints.keys())}")
+    # if is_main_process():
+    #     print(f"Loaded checkpoints from {args.checkpoints_file}: {list(checkpoints.keys())}")
 
+    checkpoints = build_dinov3_checkpoints("/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/big_imgs50/ckpt", kwargs={"config_file": "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"})
+    print(f"Using checkpoints: {checkpoints}")
     results = {}
 
 

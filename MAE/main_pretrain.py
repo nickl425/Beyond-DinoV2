@@ -129,7 +129,7 @@ def get_args_parser():
                         help='Disable Weights & Biases logging')
     parser.add_argument('--visualize_and_exit', action='store_true',
                         help='Load checkpoint, visualize one batch of reconstructions, and exit.')
-    parser.add_argument('--vis_output_file', type=str, default='reconstruction_normalized.png',
+    parser.add_argument('--vis_output_file', type=str, default='reconstruction_normalized2.png',
                         help='File name to save the visualization grid.')
     return parser
 
@@ -175,7 +175,8 @@ def visualize_reconstruction(model, data_loader, device, output_file, args, num_
         print(f"Recon range (after fix): [{recon_img.min().item():.3f}, {recon_img.max().item():.3f}]")
 
         # Save without normalization (as per your original)
-        vutils.save_image(all_images_flat, output_file, nrow=3, normalize=False)
+        out_path = "/home/nick.lechtenboerger/Beyond-DinoV2/MAE/output" + output_file
+        vutils.save_image(all_images_flat, out_path, nrow=3, normalize=False)
 
     print(f"Visualization saved to {output_file}")
 

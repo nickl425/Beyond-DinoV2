@@ -96,7 +96,7 @@ def main():
     
     torch.manual_seed(0 + rank)  # Different seed per process
     lmdb_files = [
-        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data").rglob("*.lmdb") 
+        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/data_imagesize/100").rglob("*.lmdb") 
         if "EcoTaxa" not in p.parts
     ]
     if is_main_process:
@@ -200,7 +200,7 @@ def main():
                 'optimizer_state_dict': opt.state_dict(),
                 'scheduler_state_dict': scheduler.state_dict(),
             }
-            torch.save(checkpoint, f'checkpoint_epoch_run4_{epoch+1}.pt')
+            torch.save(checkpoint, f'checkpoint_epoch_run100_{epoch+1}.pt')
 
     if is_main_process:
         wandb.finish()

@@ -5,10 +5,10 @@
 #SBATCH --cpus-per-task=32
 #SBATCH --gpus=4
 #SBATCH --ntasks-per-node=1
-#SBATCH --mem=900G
+#SBATCH --mem=400G
 
 MAIN_REPO_DIR="/home/nick.lechtenboerger/Beyond-DinoV2"
-export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${PYTHONPATH}"
+export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua_DinoV2:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua-pytorch-lmdb-dataloader2/src"
 
 cd $MAIN_REPO_DIR
 
@@ -31,7 +31,9 @@ uv run torchrun \
     --batch_size $BATCH_SIZE \
     --epochs $EPOCHS \
     --world_size $WORLD_SIZE \
-    --train_dataset="/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data" \
+    --train_dataset $DATA_PATH \
     --batches_per_epoch=5000 \
-    --resume /p/project1/hai_aqqua/lechtenboerger1/Beyond-DinoV2/MAE/output/checkpoint-12814118-epoch20.pth \
+    --model mae_vit_huge_patch14_dec512d8b \
+    --resume /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch20.pth \
     --visualize_and_exit \
+    --vis_output_file main_reconstruction.png

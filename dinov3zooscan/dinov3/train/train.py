@@ -437,7 +437,7 @@ def build_data_loader_from_cfg(
         imagefolder_dataset = ImageFolder(train_dir, transform=model.build_data_augmentation_dino(cfg))
         dataset = ImageFolderWithoutLabels(imagefolder_dataset)
 
-        sampler = DistributedSampler(dataset, shuffle=True)
+        sampler = DistributedSampler(dataset, shuffle=True, seed=cfg.train.seed)
 
         data_loader = DataLoader(
             dataset,
@@ -445,7 +445,6 @@ def build_data_loader_from_cfg(
             sampler=sampler,
             num_workers=cfg.train.num_workers,
             pin_memory=True,
-            shuffle=False,
             collate_fn=collate_fn,
         )
 
@@ -623,8 +622,31 @@ def do_train(cfg, model, resume=False):
         num_gram_updates = math.ceil((start_iter + 1 - cfg.gram.it_first_update) / cfg.gram.update_frequency)
         logger.info(f"Gram was updated {num_gram_updates} times before iteration {start_iter}")
     consecutive_nan_count = 0
-    for data in metric_logger.log_every(
-        data_loader,
+
+    def epoch_cycled_data_loader():
+        data_iter = iter(data_loader)
+        epoch = start_iter // OFFICIAL_EPOCH_LENGTH
+        if imagefolder_sampler is not None:
+            print(f"Setting epoch {epoch} for ImageFolder sampler at iteration {start_iter}")
+            imagefolder_sampler.set_epoch(epoch)
+
+        iter_count = start_iter
+        while iter_count < max_iter:
+            try:
+                data = next(data_iter)
+            except StopIteration:
+                epoch += 1
+                if imagefolder_sampler is not None:
+                    print(f"Setting epoch {epoch} for ImageFolder sampler at iteration {iter_count}")
+                    imagefolder_sampler.set_epoch(epoch)
+                data_iter = iter(data_loader)
+                data = next(data_iter)
+
+            yield data, epoch
+            iter_count += 1
+
+    for data, current_epoch in metric_logger.log_every(
+        epoch_cycled_data_loader(),
         print_freq=10,
         header="Training",
         n_iterations=max_iter,
@@ -634,13 +656,6 @@ def do_train(cfg, model, resume=False):
         data["global_batch_size"] = global_batch_size
         if iteration > max_iter:
             return
-        
-        if imagefolder_sampler is not None:
-            current_epoch = iteration // OFFICIAL_EPOCH_LENGTH
-            prev_epoch = (iteration - 1) // OFFICIAL_EPOCH_LENGTH
-            if iteration == start_iter or current_epoch != prev_epoch:
-                print(f"Setting epoch {current_epoch} for ImageFolder sampler at iteration {iteration}")
-                imagefolder_sampler.set_epoch(current_epoch)
 
         # Garbage collection (trigger manually so it happens on all ranks at the same time)
         if (iteration + 1) % 150 == 0:

@@ -278,7 +278,7 @@ class LeJEPAWrapper(SSLArchitectureWrapper):
         except RuntimeError as e:
             print(f"Error loading weights: {e}, check proj dim")
         
-        self.embed_dim = 512
+        self.embed_dim = self.args['proj_dim'] *2
         self.model.eval()
         self.model.to(self.device)
 
