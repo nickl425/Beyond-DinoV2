@@ -39,16 +39,22 @@
 #     kwargs:
 #       config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
 
-# dinov2:
-#   -path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/dinov2_vitg14_reg4_pretrain.pth"
-#   format: "rgb"
-#   kwargs:
-#     config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml"
-#     default_config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml"
-
-mae:
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth"
+dinov2:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/original/dinov2_vitg14_reg4_pretrain.pth"
     format: "rgb"
     kwargs:
-      arch: "vit_huge_patch14"
-      in_chans: 3
+      config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitg14_reg4_pretrain.yaml"
+      default_config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/original/dinov2_vitl14_reg4_pretrain.pth"
+    format: "rgb"
+    kwargs:
+      config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/eval/vitl14_reg4_pretrain.yaml"
+      default_config: "/home/nick.lechtenboerger/AqQua_DinoV2/dinov2/configs/ssl_default_config.yaml"
+
+
+# mae:
+#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth"
+#     format: "rgb"
+#     kwargs:
+#       arch: "vit_huge_patch14"
+#       in_chans: 3

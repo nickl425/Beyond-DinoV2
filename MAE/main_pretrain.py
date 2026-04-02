@@ -13,6 +13,7 @@ import datetime
 import json
 import numpy as np
 import os
+import random
 import time
 from pathlib import Path
 import torchvision.utils as vutils
@@ -38,7 +39,14 @@ import models_mae
 from engine_pretrain import train_one_epoch
 from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3, AqQuaDatasetIterable2
 from aqqua_transforms import create_torchvision_compose
-
+from PIL import Image as PILImage
+from reportlab.lib.pagesizes import landscape, A3
+from reportlab.lib.units import inch
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER
+from reportlab.platypus import SimpleDocTemplate, Image as RLImage, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib import colors
+import io
 
 
 def get_args_parser():
@@ -131,7 +139,86 @@ def get_args_parser():
                         help='Load checkpoint, visualize one batch of reconstructions, and exit.')
     parser.add_argument('--vis_output_file', type=str, default='reconstruction_normalized2.png',
                         help='File name to save the visualization grid.')
+    parser.add_argument(
+        "--checkpoint1", default="", type=str,
+        help="Path to first model checkpoint for comparison visualisation.",
+    )
+    parser.add_argument(
+        "--checkpoint2", default="", type=str,
+        help="Path to second model checkpoint for comparison visualisation.",
+    )
+    parser.add_argument(
+        "--checkpoint1_label", default="Reconstruction 1", type=str,
+        help="Display label for checkpoint 1 column.",
+    )
+    parser.add_argument(
+        "--checkpoint2_label", default="Reconstruction 2", type=str,
+        help="Display label for checkpoint 2 column.",
+    )
+    parser.add_argument(
+        "--compare_and_exit", action="store_true",
+        help="Run dual-checkpoint comparison, save PDF, and exit.",
+    )
+    parser.add_argument(
+        "--num_vis_images", default=8, type=int,
+        help="Number of images (rows) in the comparison grid.",
+    )
+    parser.add_argument(
+        "--comparison_pdf", default="comparison.pdf", type=str,
+        help="Output path for the comparison PDF.",
+    )
+    parser.add_argument(
+        "--exclude_indices", nargs="*", type=int, default=[],
+        help="Indices in the batch to exclude from visualization (0-based).",
+    )
     return parser
+
+
+def _tensor_to_pil(tensor):
+    """Convert a single CHW float tensor to a PIL image (clamp to [0,1])."""
+    arr = tensor.clamp(0, 1).permute(1, 2, 0).numpy()
+    arr = (arr * 255).astype(np.uint8)
+    if arr.shape[2] == 1:
+        arr = arr[:, :, 0]
+    return PILImage.fromarray(arr)
+
+def _run_model_on_batch(model, samples, mask_ratio, device):
+    """
+    Forward-pass samples through model, return (orig, masked, recon) tensors.
+    All returned tensors are on CPU, shape (N, C, H, W).
+    """
+    model.eval()
+    samples = samples.to(device, non_blocking=True)
+ 
+    with torch.no_grad():
+        loss, y, mask = model(samples, mask_ratio=mask_ratio)
+        model_without_ddp = model.module if hasattr(model, "module") else model
+ 
+        recon_img = model_without_ddp.unpatchify(y)
+        orig_img = samples
+        patches = model_without_ddp.patchify(samples)          # (N, L, P*P*C)
+        mask_broadcast = mask.unsqueeze(-1)                    # (N, L, 1)
+ 
+        # Masked image: zero-out masked patches
+        masked_patches = patches * (1 - mask_broadcast)
+        masked_img = model_without_ddp.unpatchify(masked_patches)
+ 
+        # Composite reconstruction: paste original visible patches back in
+        recon_patches = model_without_ddp.patchify(recon_img)
+        recon_patches = recon_patches * mask_broadcast + patches * (1 - mask_broadcast)
+        recon_img = model_without_ddp.unpatchify(recon_patches)
+ 
+    return orig_img.cpu(), masked_img.cpu(), recon_img.cpu()
+ 
+ 
+def _tensor_to_pil(tensor):
+    """Convert a single CHW float tensor to a PIL image (clamp to [0,1])."""
+    arr = tensor.clamp(0, 1).permute(1, 2, 0).numpy()
+    arr = (arr * 255).astype(np.uint8)
+    if arr.shape[2] == 1:
+        arr = arr[:, :, 0]
+    return PILImage.fromarray(arr)
+
 
 def visualize_reconstruction(model, data_loader, device, output_file, args, num_images=64):
     """
@@ -146,6 +233,15 @@ def visualize_reconstruction(model, data_loader, device, output_file, args, num_
         samples = samples[0]
 
     samples = samples.to(device, non_blocking=True)
+
+    # Exclude specified indices
+    if args.exclude_indices:
+        exclude_indices = [i for i in args.exclude_indices if i < samples.shape[0]]
+        if exclude_indices:
+            mask = torch.ones(samples.shape[0], dtype=torch.bool)
+            mask[exclude_indices] = False
+            samples = samples[mask]
+
     num_images = min(num_images, samples.shape[0])
     samples = samples[:num_images]  # (N, C, H, W)
 
@@ -180,6 +276,190 @@ def visualize_reconstruction(model, data_loader, device, output_file, args, num_
 
     print(f"Visualization saved to {output_file}")
 
+
+def visualize_comparison(
+    model,
+    data_loader,
+    device,
+    checkpoint1_path,
+    checkpoint2_path,
+    output_pdf,
+    args,
+    num_images=8,
+    checkpoint1_label="Checkpoint 1",
+    checkpoint2_label="Checkpoint 2",
+):
+    """
+    Loads two checkpoints, runs inference on one shared batch, and saves a
+    4-column PDF grid:
+        Original | Masked | Reconstruction 1 | Reconstruction 2
+ 
+    Args
+    ----
+    model               : instantiated (but not yet loaded) MAE model
+    data_loader         : iterable data loader
+    device              : torch.device
+    checkpoint1_path    : path to first checkpoint (.pth)
+    checkpoint2_path    : path to second checkpoint (.pth)
+    output_pdf          : output PDF file path (str or Path)
+    args                : argparse namespace (needs mask_ratio, input_size)
+    num_images          : how many images to show (rows in the grid)
+    checkpoint1_label   : display name for checkpoint 1
+    checkpoint2_label   : display name for checkpoint 2
+    """
+    model_without_ddp = model.module if hasattr(model, "module") else model
+ 
+    # ---- grab one shared batch ----------------------------------------
+    samples = next(iter(data_loader))
+    if isinstance(samples, list):
+        samples = samples[0]
+
+    # Exclude specified indices
+    if hasattr(args, 'exclude_indices') and args.exclude_indices:
+        exclude_indices = [i for i in args.exclude_indices if i < samples.shape[0]]
+        if exclude_indices:
+            mask = torch.ones(samples.shape[0], dtype=torch.bool)
+            mask[exclude_indices] = False
+            samples = samples[mask]
+
+    num_images = min(num_images, samples.shape[0])
+    samples = samples[:num_images]
+ 
+    # ---- helper: load checkpoint + forward pass -----------------------
+    def _load_and_forward(ckpt_path):
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        state_dict = ckpt.get("model", ckpt)
+        # strip decoder / mask_token so we can load into the full MAE model
+        filtered = {k: v for k, v in state_dict.items()
+                    if not k.startswith("decoder") and k != "mask_token"}
+        msg = model_without_ddp.load_state_dict(filtered, strict=False)
+        print(f"Loaded {ckpt_path}  |  missing={len(msg.missing_keys)}  unexpected={len(msg.unexpected_keys)}")
+        model.to(device)
+        orig, masked, recon = _run_model_on_batch(model, samples.clone(), args.mask_ratio, device)
+        return orig, masked, recon
+ 
+    print("Running checkpoint 1 …")
+    orig, masked, recon1 = _load_and_forward(checkpoint1_path)
+ 
+    print("Running checkpoint 2 …")
+    _, _, recon2 = _load_and_forward(checkpoint2_path)
+ 
+    # ---- diagnostic ranges -------------------------------------------
+    for name, t in [("orig", orig), ("masked", masked), ("recon1", recon1), ("recon2", recon2)]:
+        print(f"  {name}: [{t.min():.3f}, {t.max():.3f}]")
+ 
+    # ---- build PIL image list ----------------------------------------
+    # Columns: Original | Masked | Recon1 | Recon2
+    col_labels = ["Original", "Masked", checkpoint1_label, checkpoint2_label]
+    tensors = [orig, masked, recon1, recon2]
+ 
+    # Each entry in `rows` is a list of PIL images (one per column)
+    rows = []
+    for i in range(num_images):
+        row = [_tensor_to_pil(t[i]) for t in tensors]
+        rows.append(row)
+ 
+    # ---- export to PDF -----------------------------------------------
+    _save_comparison_pdf(
+        rows=rows,
+        col_labels=col_labels,
+        output_path=str(output_pdf),
+        img_size=args.input_size,
+    )
+    print(f"Comparison PDF saved to: {output_pdf}")
+ 
+ 
+def _save_comparison_pdf(rows, col_labels, output_path, img_size=224):
+    """
+    Builds a ReportLab PDF with a header row of column labels and one image
+    row per sample.
+ 
+    Layout (landscape A3 for comfortable margins):
+        | Original | Masked | Reconstruction 1 | Reconstruction 2 |
+        |  img     |  img   |       img        |       img        |
+        |  ...     |  ...   |       ...        |       ...        |
+    """
+    page_width, page_height = landscape(A3)
+    margin = 0.4 * inch
+ 
+    doc = SimpleDocTemplate(
+        output_path,
+        pagesize=landscape(A3),
+        leftMargin=margin,
+        rightMargin=margin,
+        topMargin=margin,
+        bottomMargin=margin,
+    )
+ 
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        "ColHeader",
+        parent=styles["Heading2"],
+        alignment=TA_CENTER,
+        fontSize=11,
+        spaceAfter=4,
+    )
+ 
+    # # Calculate display size so 4 columns fit across the page
+    # usable_width = page_width - 2 * margin
+    # cell_width = usable_width / len(col_labels)
+    # # Keep aspect ratio square (images are square)
+    # cell_img_size = cell_width - 8  # small inner padding
+    usable_width = page_width - 2 * margin
+    usable_height = page_height - 2 * margin
+
+    n_cols = len(col_labels)
+    n_rows_per_page = 8
+
+    cell_width = usable_width / n_cols
+    cell_height = usable_height / (n_rows_per_page + 1)  # +1 for header row
+
+    # Use the smaller of width/height to keep square images
+    cell_img_size = min(cell_width, cell_height) - 8
+    story = []
+ 
+    # Title
+    story.append(Paragraph("MAE Reconstruction Comparison", styles["Title"]))
+    story.append(Spacer(1, 0.15 * inch))
+ 
+    # Build table data: first row = labels, subsequent rows = images
+    table_data = []
+ 
+    # Header row
+    header_row = [Paragraph(lbl, title_style) for lbl in col_labels]
+    table_data.append(header_row)
+ 
+    # Image rows
+    for row_pils in rows:
+        img_row = []
+        for pil_img in row_pils:
+            # Convert PIL → bytes → ReportLab Image
+            buf = io.BytesIO()
+            pil_img.save(buf, format="PNG")
+            buf.seek(0)
+            rl_img = RLImage(buf, width=cell_img_size, height=cell_img_size)
+            img_row.append(rl_img)
+        table_data.append(img_row)
+ 
+    col_widths = [cell_width] * len(col_labels)
+    tbl = Table(table_data, colWidths=col_widths)
+    tbl.setStyle(TableStyle([
+        ("ALIGN",       (0, 0), (-1, -1), "CENTER"),
+        ("VALIGN",      (0, 0), (-1, -1), "MIDDLE"),
+        ("BACKGROUND",  (0, 0), (-1, 0),  colors.HexColor("#2c3e50")),
+        ("TEXTCOLOR",   (0, 0), (-1, 0),  colors.white),
+        ("FONTNAME",    (0, 0), (-1, 0),  "Helvetica-Bold"),
+        ("FONTSIZE",    (0, 0), (-1, 0),  12),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f0f4f8")]),
+        ("GRID",        (0, 0), (-1, -1), 0.5, colors.HexColor("#cccccc")),
+        ("TOPPADDING",  (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+    ]))
+ 
+    story.append(tbl)
+    doc.build(story)
 
 def load_encoder_only_checkpoint(model_without_ddp, checkpoint_path, args):
     print(f"Loading encoder-only checkpoint from: {checkpoint_path}")
@@ -265,19 +545,24 @@ def main(args):
 
     # fix the seed for reproducibility
     seed = args.seed + misc.get_rank()
-    torch.manual_seed(seed)
+    random.seed(seed)
     np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(seed)
+        torch.cuda.manual_seed_all(seed)
 
-    cudnn.benchmark = True
-
+    # deterministic settings (may affect throughput but improves reproducibility)
+    cudnn.deterministic = True
+    cudnn.benchmark = False
 
     transform_train = create_torchvision_compose(use_foreground_crop=True)    
     # simple augmentation
-    # transform_train = transforms.Compose([
-    #         transforms.ToTensor(),
-    #         transforms.RandomResizedCrop(args.input_size, scale=(0.2, 1.0), interpolation=3),  # 3 is bicubic
+    transform_train = transforms.Compose([
+            transforms.RandomResizedCrop(args.input_size, scale=(0.2, 1.0), interpolation=3),  # 3 is bicubic
     #         transforms.RandomHorizontalFlip(),
-    #         transforms.Normalize(mean=[0.485], std=[0.229])])
+    #         transforms.Normalize(mean=[0.485], std=[0.229])
+    ])
     # #dataset_train = datasets.ImageFolder(os.path.join(args.data_path, 'train'), transform=transform_train)
     args.transform = transform_train
 
@@ -303,6 +588,7 @@ def main(args):
         lmdb_files=lmdb_files,
         transform=transform_train,
         normalize=True,
+        as_tensor=True,
         buffer_size=8192,
         read_multiple=64,
     )
@@ -371,8 +657,25 @@ def main(args):
     else:
         print("Starting training from scratch (randomly initialized)")
 
-
+    print("Data loading and model setup complete.")
+    print(args.visualize_and_exit, args.compare_and_exit, args.checkpoint1, args.checkpoint2)
     if args.visualize_and_exit: # visualize reconstructions and exit
+        if args.compare_and_exit:
+            if not args.checkpoint1 or not args.checkpoint2:
+                raise ValueError("--compare_and_exit requires --checkpoint1 and --checkpoint2")
+            visualize_comparison(
+                model=model,
+                data_loader=loader,
+                device=device,
+                checkpoint1_path=args.checkpoint1,
+                checkpoint2_path=args.checkpoint2,
+                output_pdf=args.comparison_pdf,
+                args=args,
+                num_images=args.num_vis_images,
+                checkpoint1_label=args.checkpoint1_label,
+                checkpoint2_label=args.checkpoint2_label,
+            )
+            return
         if not args.resume and not args.encoder_checkpoint:
             print("Warning: --visualize_and_exit called without --resume or --encoder_checkpoint.")
             print("Visualizing reconstructions from a randomly initialized model.")

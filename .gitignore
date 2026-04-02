@@ -12,3 +12,4 @@ outputs/
 /lmdb_histograms/
 misc/lmdb_histograms/
 *.npz
+results/foreground/

@@ -53,7 +53,7 @@ dataloader_iterable3 = make_aqqua_dataloader(
 )
 
 for i, batch in enumerate(tqdm.tqdm(dataloader_iterable3)):
-    # print(f"Batch {i}: {len(batch)} items")
-    # print(batch[0].shape)
+    print(f"Batch {i}: {len(batch)} items")
+    print(batch[0].shape)
     
     pass

@@ -15,7 +15,7 @@ cd $MAIN_REPO_DIR
 
 
 DATA_PATH="/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data"
-OUTPUT_DIR="/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main"
+OUTPUT_DIR="/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/no_foreground"
 BATCH_SIZE=128 
 EPOCHS=400
 N_NODES=1

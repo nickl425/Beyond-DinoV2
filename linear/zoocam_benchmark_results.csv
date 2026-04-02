@@ -21,3 +21,4 @@ name,dataset_path,f1_micro,f1_macro
 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testingbigscratch/ckpt/999/teacher.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/splits,0.25497955083847046,0.02017134428024292
 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/testingbigscratch/ckpt/6999/teacher.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/splits,0.4434647858142853,0.10932225733995438
 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch28.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/splits,0.5062448382377625,0.13533833622932434
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/splits,0.5941493511199951,0.22585538029670715

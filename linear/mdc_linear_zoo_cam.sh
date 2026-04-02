@@ -23,4 +23,4 @@ uv run torchrun \
     --data_path /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/splits \
     --cache_dir /fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/ZooCam \
     --csv_path /home/nick.lechtenboerger/Beyond-DinoV2/linear/zoocam_benchmark_results.csv \
-    --checkpoints_file /home/nick.lechtenboerger/Beyond-DinoV2/linear/scratch_checkpoints.yaml
+    --checkpoints_file /home/nick.lechtenboerger/Beyond-DinoV2/linear/original_checkpoints.yaml

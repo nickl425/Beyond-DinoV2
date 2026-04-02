@@ -3,9 +3,9 @@
 #SBATCH --error=MAE/output/sim_%j.err
 #SBATCH --time=00:20:00
 #SBATCH --cpus-per-task=32
-#SBATCH --gpus=4
+#SBATCH --gpus=2
 #SBATCH --ntasks-per-node=1
-#SBATCH --mem=400G
+#SBATCH --mem=200G
 
 MAIN_REPO_DIR="/home/nick.lechtenboerger/Beyond-DinoV2"
 export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua_DinoV2:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua-pytorch-lmdb-dataloader2/src"
