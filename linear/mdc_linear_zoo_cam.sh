@@ -17,7 +17,7 @@ N_GPUS_PER_NODE=1
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 uv run torchrun \
     --nnodes=$N_NODES \
-    --nproc_per_node=$N_GPUS_PER_NODE --rdzv-backend=c10d --rdzv-endpoint=localhost:29501 \
+    --nproc_per_node=$N_GPUS_PER_NODE --rdzv-backend=c10d --rdzv-endpoint=localhost:29502 \
     --standalone \
     /home/nick.lechtenboerger/Beyond-DinoV2/linear/mdc_linear.py \
     --data_path /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooCamNet/splits \

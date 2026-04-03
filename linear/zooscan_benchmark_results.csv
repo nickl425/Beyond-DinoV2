@@ -190,3 +190,6 @@ name,dataset_path,f1_micro,f1_macro
 /home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground_100.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.16646696627140045,0.0023785068187862635
 /home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground_150.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.16646696627140045,0.0023785068187862635
 /home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground_200.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.16767896711826324,0.004991668742150068
+/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_50.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.41658976674079895,0.15244556963443756
+/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_100.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.16646696627140045,0.0023785068187862635
+/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_150.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.17141598463058472,0.004247698932886124

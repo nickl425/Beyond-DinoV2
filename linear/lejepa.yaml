@@ -19,22 +19,22 @@ lejepa:
   #   kwargs:
   #     proj_dim: 384
   #     img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground_50.pt"
+  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_50.pt"
     format: "rgb"
     kwargs:
       proj_dim: 384
       img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground_100.pt"
+  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_100.pt"
     format: "rgb"
     kwargs:
       proj_dim: 384
       img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground_150.pt"
+  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_150.pt"
     format: "rgb"
     kwargs:
       proj_dim: 384
       img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground_200.pt"
+  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_200.pt"
     format: "rgb"
     kwargs:
       proj_dim: 384
