@@ -526,7 +526,7 @@ def do_train(cfg, model, resume=False):
     model.init_weights()
     start_iter = 0
 
-    if resume and (last_checkpoint_dir := find_latest_checkpoint(ckpt_dir)):
+    if not resume and (last_checkpoint_dir := find_latest_checkpoint(ckpt_dir)):
         logger.info(f"Checkpoint found {last_checkpoint_dir}")
         start_iter = (
             load_checkpoint(
@@ -568,15 +568,15 @@ def do_train(cfg, model, resume=False):
             msg = model.load_state_dict(filtered, strict=False)
             logger.info(f"Loaded pretrained backbone weights: {msg}")
 
-        else:
-            print("asdasdzfsuzgsuzjfvujsdf")
-            init_fsdp_model_from_checkpoint(
-                model=model,
-                checkpoint_path=cfg.student.pretrained_weights,
-                skip_load_keys=[],
-                keys_not_sharded=[],
-                process_group=process_subgroup,
-            )
+        # else:
+        #     print("asdasdzfsuzgsuzjfvujsdf")
+        #     init_fsdp_model_from_checkpoint(
+        #         model=model,
+        #         checkpoint_path=cfg.student.pretrained_weights,
+        #         skip_load_keys=[],
+        #         keys_not_sharded=[],
+        #         process_group=process_subgroup,
+        #     )
 
         # Sync EMA teacher with loaded weights
         if hasattr(model, 'model_ema'):
@@ -839,7 +839,7 @@ def main(argv=None):
             + 1
         )
         return do_test(cfg, model, f"manual_{iteration}")
-    do_train(cfg, model, resume=False)
+    do_train(cfg, model, resume=args.no_resume)
 
 
 if __name__ == "__main__":

@@ -1084,9 +1084,9 @@ if __name__ == "__main__":
                         help="Path to dataset (folder with lmdb files for aqqua, or root folder for imagefolder)")
     parser.add_argument("--dataset_type", type=str, default="imagefolder", choices=["aqqua", "imagefolder"],
                         help="Type of dataset to use")
-    parser.add_argument("--batch_size", type=int, default=256)
+    parser.add_argument("--batch_size", type=int, default=512)
     parser.add_argument("--num_workers", type=int, default=8)
-    parser.add_argument("--epochs", type=int, default=5)
+    parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--cache_dir", type=str, default="/fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/ZooCam")
     parser.add_argument("--checkpoints_file", type=str, default=os.path.join(os.path.dirname(__file__), "checkpoints.yaml"),
                         help="Path to YAML/JSON file containing checkpoints mapping")

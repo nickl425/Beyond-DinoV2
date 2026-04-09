@@ -123,7 +123,6 @@ class RandomResizedCropForeground(nn.Module):
         Returns None if foreground_pixels is empty.
         """
         C, H, W = get_dimensions(img)
-        #print(f"Image dimensions:C={C}, H={H}, W={W}")
         area = H * W
         ys, xs = foreground_pixels
         num_foreground = len(ys)
@@ -138,27 +137,25 @@ class RandomResizedCropForeground(nn.Module):
 
         h_cand = int(round(math.sqrt(target_area / target_aspect_ratio)))
         w_cand = int(round(math.sqrt(target_area * target_aspect_ratio)))
-        
+
         h_buffer = h_cand // 8
         w_buffer = w_cand // 8
 
         valid_idx = ((ys > h_buffer) & (ys < H - h_buffer) & (xs > w_buffer) & (xs < W - w_buffer)).nonzero(as_tuple=False).squeeze(1)
 
         if len(valid_idx) == 0:
-            #fallback to all pixels
+            # fallback to all pixels
             rand_idx = random.randrange(num_foreground)
         else:
             rand_idx = valid_idx[random.randrange(len(valid_idx))].item()
 
         center_y, center_x = ys[rand_idx].item(), xs[rand_idx].item()
 
-
         i_min = max(0, center_y - h_cand + 1)
         i_max = min(H - h_cand, center_y)
 
         j_min = max(0, center_x - w_cand + 1)
         j_max = min(W - w_cand, center_x)
-
 
         if i_min <= i_max and j_min <= j_max:
             i = center_y - h_cand // 2
@@ -171,7 +168,6 @@ class RandomResizedCropForeground(nn.Module):
         # Executed if:
         # a) w_cand or h_cand were invalid (e.g., 0 or > image dims)
         # b) The valid placement check (i_min <= i_max and j_min <= j_max) failed
-
 
         img_ratio = float(W) / float(H)
 
@@ -187,7 +183,6 @@ class RandomResizedCropForeground(nn.Module):
             if w_fallback > W:
                 w_fallback = W
                 h_fallback = int(round(w_fallback / target_aspect_ratio))
-
 
         i_fallback = max(0, min(H - h_fallback, center_y - h_fallback // 2))
         j_fallback = max(0, min(W - w_fallback, center_x - w_fallback // 2))
@@ -218,6 +213,7 @@ class RandomResizedCropForeground(nn.Module):
         crop = resized_crop(img, i, j, h, w, list(self.size), self.interpolation, antialias=self.antialias)
         return crop
 
+
 class SIGReg(torch.nn.Module):
     def __init__(self, knots=17):
         super().__init__()
@@ -240,14 +236,14 @@ class SIGReg(torch.nn.Module):
 
 
 class ViTEncoder(nn.Module):
-    def __init__(self, proj_dim=128):
+    def __init__(self, proj_dim=128, img_size=224):
         super().__init__()
         self.backbone = timm.create_model(
             "vit_base_patch16_224",
             pretrained=False,
             num_classes=0,
             drop_path_rate=0.1,
-            img_size=224,
+            img_size=img_size,
         )
         self.embed_dim = self.backbone.num_features
         self.proj = MLP(self.embed_dim, [2048, 2048, proj_dim], norm_layer=nn.BatchNorm1d)
@@ -281,26 +277,58 @@ def cleanup_distributed():
     dist.destroy_process_group()
 
 
+def load_checkpoint(path, net, opt, scheduler, scaler, sigreg, device):
+    """
+    Restores all training state from a checkpoint.
+
+    Loads: model weights, projection head, optimizer, scheduler, grad scaler,
+    and SIGReg buffers. Returns (start_epoch, global_step) so the training
+    loop can continue seamlessly from where it left off.
+    
+    Backward compatible: handles checkpoints missing scaler_state_dict and sigreg_state_dict.
+    """
+    ckpt = torch.load(path, map_location=device)
+
+    net.module.load_state_dict(ckpt["model_state_dict"])
+    opt.load_state_dict(ckpt["optimizer_state_dict"])
+    scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+    
+    # Load optional states (backward compatibility with older checkpoints)
+    if "scaler_state_dict" in ckpt:
+        scaler.load_state_dict(ckpt["scaler_state_dict"])
+    if "sigreg_state_dict" in ckpt:
+        sigreg.load_state_dict(ckpt["sigreg_state_dict"])
+
+    # +1 so we resume from the epoch *after* the one that was saved
+    start_epoch = ckpt["epoch"] + 1
+    global_step = ckpt.get("global_step", 0)
+
+    return start_epoch, global_step
+
+
 def main():
     # Setup distributed training
     local_rank, rank, world_size = setup_distributed()
     is_main_process = rank == 0
-    
+
     cfg = {
         "lamb": 0.02,
         "proj_dim": 384,
         "epochs": 201,
         "images_per_epoch": 250_000,
         "batch_size": 150,
-        "n_views": 4
+        "n_views": 4,
+        "img_size": 224,
+        "resume_from": None,
+        "checkpoint_path": None,
     }
-    
+
     if is_main_process:
         wandb.init(project="LeJEPA", config=cfg)
-    
+
     torch.manual_seed(10 + rank)  # Different seed per process
     lmdb_files = [
-        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data").rglob("*.lmdb") 
+        p for p in Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data").rglob("*.lmdb")
         if "EcoTaxa" not in p.parts
     ]
     if is_main_process:
@@ -308,18 +336,16 @@ def main():
         print(f"World size: {world_size}, Rank: {rank}, Local rank: {local_rank}")
 
     base_transform = v2.Compose([
-        # v2.ToTensor(),
-        RandomResizedCropForeground(224, scale=(0.08, 1.0)),
+        v2.RandomResizedCrop(cfg["img_size"], scale=(0.08, 1.0)),
         v2.RandomApply([v2.ColorJitter(0.8, 0.8, 0.8, 0.2)], p=0.8),
         v2.RandomGrayscale(p=0.2),
         v2.RandomApply([v2.GaussianBlur(kernel_size=7, sigma=(0.1, 2.0))]),
         v2.RandomHorizontalFlip(),
         v2.ToDtype(torch.float32, scale=True),
-        #v2.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ])
 
     transform = MultiViewTransform(base_transform, n_views=cfg["n_views"])
-    
+
     dataset = AqQuaDatasetIterable3(
         lmdb_files=lmdb_files,
         transform=transform,
@@ -338,39 +364,53 @@ def main():
     # Calculate steps per epoch based on total images and global batch size
     global_batch_size = cfg["batch_size"] * world_size
     steps_per_epoch = cfg["images_per_epoch"] // global_batch_size
-    
+
     if is_main_process:
         print(f"Global batch size: {global_batch_size}")
         print(f"Steps per epoch: {steps_per_epoch}")
 
     # Create model and move to device
-    net = ViTEncoder(proj_dim=cfg["proj_dim"]).to(local_rank)
-    #net = nn.SyncBatchNorm.convert_sync_batchnorm(net)
+    net = ViTEncoder(proj_dim=cfg["proj_dim"], img_size=cfg["img_size"]).to(local_rank)
     net = DDP(net, device_ids=[local_rank])
     sigreg = SIGReg().to(local_rank)
 
-    
     g1 = {"params": net.parameters(), "lr": 2e-3, "weight_decay": 5e-2}
     opt = torch.optim.AdamW([g1])
 
     warmup_steps = steps_per_epoch
     total_steps = steps_per_epoch * cfg["epochs"]
-    
+
     s1 = LinearLR(opt, start_factor=0.01, total_iters=warmup_steps)
     s2 = CosineAnnealingLR(opt, T_max=total_steps - warmup_steps, eta_min=1e-3)
     scheduler = SequentialLR(opt, schedulers=[s1, s2], milestones=[warmup_steps])
 
     scaler = GradScaler(enabled=True)
 
+    # -------------------------------------------------------------------------
+    # Resume from checkpoint if requested
+    # -------------------------------------------------------------------------
+    start_epoch = 0
+    global_step = 0
+
+    if cfg["resume_from"] is not None:
+        start_epoch, global_step = load_checkpoint(
+            cfg["resume_from"], net, opt, scheduler, scaler, sigreg, local_rank
+        )
+        if is_main_process:
+            print(f"Resumed from '{cfg['resume_from']}' — "
+                  f"starting at epoch {start_epoch}, global step {global_step}")
+
+    # -------------------------------------------------------------------------
     # Training loop
-    for epoch in range(cfg["epochs"]):
+    # -------------------------------------------------------------------------
+    for epoch in range(start_epoch, cfg["epochs"]):
         net.train()
-        
+
         if is_main_process:
             pbar = tqdm.tqdm(enumerate(train), total=steps_per_epoch, desc=f"Epoch {epoch+1}")
         else:
             pbar = enumerate(train)
-        
+
         for step, vs in pbar:
             if step >= steps_per_epoch:
                 break
@@ -387,28 +427,37 @@ def main():
             scaler.step(opt)
             scaler.update()
             scheduler.step()
-            
+
+            global_step += 1
+
             if is_main_process:
                 wandb.log({
                     "train/lejepa": lejepa_loss.item(),
                     "train/sigreg": sigreg_loss.item(),
                     "train/inv": inv_loss.item(),
                     "epoch": epoch,
-                    "step": epoch * steps_per_epoch + step
+                    "step": global_step,
                 })
-        
-        if is_main_process and (epoch + 1) % 50 == 0:
+
+        if is_main_process and (epoch + 1) % 1 == 0:
             checkpoint = {
-                'epoch': epoch,
-                'model_state_dict': net.module.state_dict(),
-                'optimizer_state_dict': opt.state_dict(),
-                'scheduler_state_dict': scheduler.state_dict(),
+                "epoch": epoch,
+                "global_step": global_step,
+                "model_state_dict": net.module.state_dict(),
+                "optimizer_state_dict": opt.state_dict(),
+                "scheduler_state_dict": scheduler.state_dict(),
+                "scaler_state_dict": scaler.state_dict(),
+                "sigreg_state_dict": sigreg.state_dict(),
+                "config": cfg,
             }
-            torch.save(checkpoint, f'checkpoint_epoch_run_foreground2_{epoch+1}.pt')
+            save_path = f"{cfg['checkpoint_path']}_img{cfg['img_size']}_epoch{epoch+1}.pt"
+            torch.save(checkpoint, save_path)
+            if is_main_process:
+                print(f"Checkpoint saved to '{save_path}'")
 
     if is_main_process:
         wandb.finish()
-    
+
     cleanup_distributed()
 
 

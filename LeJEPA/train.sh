@@ -19,4 +19,4 @@ uv run torchrun \
     --nnodes=$N_NODES \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \
-    /home/nick.lechtenboerger/Beyond-DinoV2/LeJEPA/lejepa/train.py
+    /home/nick.lechtenboerger/Beyond-DinoV2/LeJEPA/lejepa/train.py +resume_from=/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_200.pt

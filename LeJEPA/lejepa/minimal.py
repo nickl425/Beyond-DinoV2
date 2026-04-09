@@ -1,3 +1,4 @@
+from distributed import is_main_process
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -83,14 +84,14 @@ class SIGReg(torch.nn.Module):
         return statistic.mean()
 
 class ViTEncoder(nn.Module):
-    def __init__(self, proj_dim=128):
+    def __init__(self, proj_dim=128, img_size=128):
         super().__init__()
         self.backbone = timm.create_model(
             "vit_small_patch8_224",
             pretrained=False,
             num_classes=512,
             drop_path_rate=0.1,
-            img_size=128,
+            img_size=img_size,
         )
         self.proj = MLP(512, [2048, 2048, proj_dim], norm_layer=nn.BatchNorm1d)
 
@@ -100,13 +101,13 @@ class ViTEncoder(nn.Module):
         return emb, self.proj(emb).reshape(N, V, -1).transpose(0, 1)
 
 class AugmentedImageFolder(torch.utils.data.Dataset):
-    def __init__(self, root, is_train=True, V=1):
+    def __init__(self, root, is_train=True, V=1, img_size=128):
         self.ds = ImageFolder(root)
         self.V = V
         self.is_train = is_train
         
         self.aug = v2.Compose([
-            v2.RandomResizedCrop(128, scale=(0.08, 1.0)),
+            v2.RandomResizedCrop(img_size, scale=(0.08, 1.0)),
             v2.RandomApply([v2.ColorJitter(0.8, 0.8, 0.8, 0.2)], p=0.8),
             v2.RandomGrayscale(p=0.2),
             v2.RandomApply([v2.GaussianBlur(kernel_size=7, sigma=(0.1, 2.0))]),
@@ -118,8 +119,8 @@ class AugmentedImageFolder(torch.utils.data.Dataset):
         ])
         
         self.test = v2.Compose([
-            v2.Resize(128),
-            v2.CenterCrop(128),
+            v2.Resize(img_size),
+            v2.CenterCrop(img_size),
             v2.ToImage(),
             v2.ToDtype(torch.float32, scale=True),
             v2.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
@@ -153,6 +154,36 @@ class MetricsTracker:
     
     def compute(self):
         return {k: v / self.counts[k] for k, v in self.metrics.items()}
+    
+
+def load_checkpoint(path, net, opt, scheduler, scaler, sigreg, device):
+    """
+    Restores all training state from a checkpoint.
+
+    Loads: model weights, projection head, optimizer, scheduler, grad scaler,
+    and SIGReg buffers. Returns (start_epoch, global_step) so the training
+    loop can continue seamlessly from where it left off.
+    
+    Backward compatible: handles checkpoints missing scaler_state_dict and sigreg_state_dict.
+    """
+    ckpt = torch.load(path, map_location=device)
+
+    net.module.load_state_dict(ckpt["model_state_dict"])
+    opt.load_state_dict(ckpt["optimizer_state_dict"])
+    scheduler.load_state_dict(ckpt["scheduler_state_dict"])
+    
+    # Load optional states (backward compatibility with older checkpoints)
+    if "scaler_state_dict" in ckpt:
+        scaler.load_state_dict(ckpt["scaler_state_dict"])
+    if "sigreg_state_dict" in ckpt:
+        sigreg.load_state_dict(ckpt["sigreg_state_dict"])
+
+    # +1 so we resume from the epoch *after* the one that was saved
+    start_epoch = ckpt["epoch"] + 1
+    global_step = ckpt.get("global_step", 0)
+
+    return start_epoch, global_step
+
 
 @hydra.main(version_base=None)
 def main(cfg: DictConfig):
@@ -170,8 +201,9 @@ def main(cfg: DictConfig):
     
     torch.manual_seed(0 + global_rank) 
 
-    train_ds = AugmentedImageFolder(cfg.train_path, is_train=True, V=cfg.V)
-    test_ds = AugmentedImageFolder(cfg.val_path, is_train=False, V=1)
+    image_size = cfg.get('image_size', 256)
+    train_ds = AugmentedImageFolder(cfg.train_path, is_train=True, V=cfg.V, img_size=image_size)
+    test_ds = AugmentedImageFolder(cfg.val_path, is_train=False, V=1, img_size=image_size)
 
     IMAGES_PER_EPOCH = 500_000
     
@@ -197,14 +229,14 @@ def main(cfg: DictConfig):
     
     test_loader = DataLoader(
         test_ds, 
-        batch_size=256, 
+        batch_size=cfg.bs, 
         sampler=test_sampler,
         num_workers=8,
         pin_memory=True
     )
 
     # --- Models & DDP Wrapping ---
-    net = ViTEncoder(proj_dim=cfg.proj_dim).to(device)
+    net = ViTEncoder(proj_dim=cfg.proj_dim, img_size=image_size).to(device)
     probe = nn.Sequential(nn.LayerNorm(512), nn.Linear(512, 120)).to(device)
     sigreg = SIGReg().to(device) 
 
@@ -233,12 +265,25 @@ def main(cfg: DictConfig):
     scheduler = SequentialLR(opt, schedulers=[s1, s2], milestones=[warmup_steps])
 
     scaler = GradScaler(enabled=True)
-    
-    # Create an iterator from the infinite loader
-    train_iterator = iter(train_loader)
+
+    start_epoch = 0
     global_step = 0
 
-    for epoch in range(cfg.epochs):
+    if cfg["resume_from"] is not None:
+        start_epoch, global_step = load_checkpoint(
+            cfg["resume_from"], net, opt, scheduler, scaler, sigreg, device
+        )
+        if is_main_process:
+            print(f"Resumed from '{cfg['resume_from']}' — "
+                  f"starting at epoch {start_epoch}, global step {global_step}")
+    else:
+        if is_main_process:
+            print("No checkpoint found, starting from scratch.")
+
+    # Create an iterator from the infinite loader
+    train_iterator = iter(train_loader)
+
+    for epoch in range(start_epoch, cfg.epochs):
         # Update sampler epoch for shuffling entropy
         train_sampler.set_epoch(epoch)
         
@@ -359,7 +404,17 @@ def main(cfg: DictConfig):
                 "test/epoch": epoch,
             })
             print(f"Epoch {epoch} | Test Acc: {test_accuracy:.4f} | F1 Micro: {test_f1_micro_score:.4f} | F1 Macro: {test_f1_macro_score:.4f}")
-            
+        if is_main_process and (epoch + 1) % 1 == 0:
+            checkpoint = {
+                'epoch': epoch,
+                'global_step': global_step,
+                'model_state_dict': net.module.state_dict(),
+                'optimizer_state_dict': opt.state_dict(),
+                'scheduler_state_dict': scheduler.state_dict(),
+                'scaler_state_dict': scaler.state_dict(),
+                'sigreg_state_dict': sigreg.state_dict(),
+            }
+            torch.save(checkpoint, f'/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/testing/lejepa_{cfg["img_size"]}_{cfg["proj_dim"]}_epoch_{epoch+1}.pt')
     if global_rank == 0:
         wandb.finish()
     

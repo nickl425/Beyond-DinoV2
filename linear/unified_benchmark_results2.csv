@@ -1,0 +1,7 @@
+name,dataset_path,f1_micro,f1_macro
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/original/vitl16_reg4_SimDINOv2_100ep.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.3749271333217621,0.12429406493902206
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.6769136190414429,0.605434775352478
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/original/dinov3_vit7b16_pretrain_lvd1689m-a955f4ea.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.7167398929595947,0.656326174736023
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/original/dinov2_vitl14_pretrain.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.6528847217559814,0.5659627914428711
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/original/dinov2_vitg14_reg4_pretrain.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.689396321773529,0.603610634803772
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov2/original/dinov2_vitl14_reg4_pretrain.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.6862699389457703,0.6123946905136108

@@ -46,7 +46,9 @@ class SSLArchitectureWrapper(ABC):
         self.device = device
         self.model = None
         self.embed_dim = None
+        self.use_cls_token_only = kwargs.get("use_cls_token_only", True)
         self.args = kwargs
+
         
     @abstractmethod
     def load_model(self):
@@ -98,17 +100,38 @@ class DINOv2Wrapper(SSLArchitectureWrapper):
         self.model = build_model_for_eval(config, self.checkpoint_path)
 
         if hasattr(self.model, 'embed_dim'):
-            self.embed_dim = self.model.embed_dim
+            self.embed_dim = self.model.embed_dim * 5
         else:
             self.embed_dim = 384
-
+        
+        extraction_mode = "cls_token_only" if self.use_cls_token_only else "current_implementation"
+        print(f"DINOv2 feature extraction mode: {extraction_mode}")
         self.model.eval()
         self.model.to(self.device)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
-            output = self.model(x)
-        return output['x_norm_clstoken'] if isinstance(output, dict) else output
+            if self.use_cls_token_only:
+                output = self.model(x)
+                return output['x_norm_clstoken'] if isinstance(output, dict) else output
+            else:
+                use_n_blocks = 4
+                use_avgpool = True
+                intermediate_output = self.model.get_intermediate_layers(x, n=use_n_blocks, return_class_token=True)
+                output = torch.cat([class_token for _, class_token in intermediate_output], dim=-1)
+                
+                # Optionally add mean-pooled patch tokens from last layer
+                if use_avgpool:
+                    output = torch.cat(
+                        (
+                            output,
+                            torch.mean(intermediate_output[-1][0], dim=1),  # patch tokens
+                        ),
+                        dim=-1,
+                    )
+                    output = output.reshape(output.shape[0], -1)
+                
+                return output.float()
 
 
 class DINOv3Wrapper(SSLArchitectureWrapper):
@@ -129,19 +152,41 @@ class DINOv3Wrapper(SSLArchitectureWrapper):
                 pretrained_weights=args.pretrained_weights
             )
 
-        if hasattr(self.model, 'embed_dim'):
+        if self.use_cls_token_only:
             self.embed_dim = self.model.embed_dim
-        else:
-            print("Warning: model does not have embed_dim attribute")
-            self.embed_dim = 384
+        else:   
+            self.embed_dim = self.model.embed_dim * 5
+
 
         self.model.eval()
         self.model.to(self.device)
+        
+        extraction_mode = "cls_token_only" if self.use_cls_token_only else "current_implementation"
+        print(f"DINOv3 feature extraction mode: {extraction_mode}")
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
-            output = self.model(x)
-        return output['x_norm_clstoken'] if isinstance(output, dict) else output
+            if self.use_cls_token_only:
+                output = self.model(x)
+                return output['x_norm_clstoken'] if isinstance(output, dict) else output
+            else:
+                use_n_blocks = 4
+                use_avgpool = True
+                intermediate_output = self.model.get_intermediate_layers(x, n=use_n_blocks, return_class_token=True)
+                output = torch.cat([class_token for _, class_token in intermediate_output], dim=-1)
+                
+                # Optionally add mean-pooled patch tokens from last layer
+                if use_avgpool:
+                    output = torch.cat(
+                        (
+                            output,
+                            torch.mean(intermediate_output[-1][0], dim=1),  # patch tokens
+                        ),
+                        dim=-1,
+                    )
+                    output = output.reshape(output.shape[0], -1)
+                
+                return output.float()
 
 
 class SimDINOWrapper(SSLArchitectureWrapper):  
@@ -161,17 +206,39 @@ class SimDINOWrapper(SSLArchitectureWrapper):
         self.model, _, _ = simdino_setup_and_build_model(args)
 
         if hasattr(self.model, 'embed_dim'):
-            self.embed_dim = self.model.embed_dim
+            self.embed_dim = self.model.embed_dim * 5
         else:
             self.embed_dim = 384
 
         self.model.eval()
         self.model.to(self.device)
+        
+        extraction_mode = "cls_token_only" if self.use_cls_token_only else "current_implementation"
+        print(f"SimDINO feature extraction mode: {extraction_mode}")
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         with torch.no_grad():
-            output = self.model(x)
-        return output['x_norm_clstoken'] if isinstance(output, dict) else output
+            if self.use_cls_token_only:
+                output = self.model(x)
+                return output['x_norm_clstoken'] if isinstance(output, dict) else output
+            else:
+                use_n_blocks = 4
+                use_avgpool = True
+                intermediate_output = self.model.get_intermediate_layers(x, n=use_n_blocks, return_class_token=True)
+                output = torch.cat([class_token for _, class_token in intermediate_output], dim=-1)
+                
+                # Optionally add mean-pooled patch tokens from last layer
+                if use_avgpool:
+                    output = torch.cat(
+                        (
+                            output,
+                            torch.mean(intermediate_output[-1][0], dim=1),  # patch tokens
+                        ),
+                        dim=-1,
+                    )
+                    output = output.reshape(output.shape[0], -1)
+                
+                return output.float()
 
 class MAEWrapper(SSLArchitectureWrapper):
 

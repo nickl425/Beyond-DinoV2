@@ -1,25 +1,30 @@
 mae:
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch18.pth"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch0.pth"
     format: "rgb"
     kwargs:
       arch: "vit_huge_patch14"
       in_chans: 3
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch20.pth"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch2.pth"
     format: "rgb"
     kwargs:
       arch: "vit_huge_patch14"
       in_chans: 3
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch22.pth"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch4.pth"
     format: "rgb"
     kwargs:
       arch: "vit_huge_patch14"
       in_chans: 3
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch24.pth"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch10.pth"
     format: "rgb"
     kwargs:
       arch: "vit_huge_patch14"
       in_chans: 3
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch22.pth"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch20.pth"
+    format: "rgb"
+    kwargs:
+      arch: "vit_huge_patch14"
+      in_chans: 3
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch28.pth"
     format: "rgb"
     kwargs:
       arch: "vit_huge_patch14"

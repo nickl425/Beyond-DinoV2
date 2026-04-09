@@ -291,16 +291,16 @@ class DataAugmentationDINO(object):
         # random resized crop and flip
         self.geometric_augmentation_global = v2.Compose(
             [   
-                RandomResizedCropForeground(
-                    global_crop_max_size,
-                    scale=global_crops_scale,
-                    interpolation=v2.InterpolationMode.BICUBIC,
-                ),
-                # v2.RandomResizedCrop(
+                # RandomResizedCropForeground(
                 #     global_crop_max_size,
                 #     scale=global_crops_scale,
                 #     interpolation=v2.InterpolationMode.BICUBIC,
                 # ),
+                v2.RandomResizedCrop(
+                    global_crop_max_size,
+                    scale=global_crops_scale,
+                    interpolation=v2.InterpolationMode.BICUBIC,
+                ),
                 v2.RandomHorizontalFlip(p=0.5 if horizontal_flips else 0.0),
             ]
         )
@@ -335,16 +335,16 @@ class DataAugmentationDINO(object):
 
         self.geometric_augmentation_local = v2.Compose(
             [   
-                RandomResizedCropForeground(
-                    local_crops_size,
-                    scale=local_crops_scale,
-                    interpolation=v2.InterpolationMode.BICUBIC,
-                ),
-                # v2.RandomResizedCrop(
+                # RandomResizedCropForeground(
                 #     local_crops_size,
                 #     scale=local_crops_scale,
                 #     interpolation=v2.InterpolationMode.BICUBIC,
                 # ),
+                v2.RandomResizedCrop(
+                    local_crops_size,
+                    scale=local_crops_scale,
+                    interpolation=v2.InterpolationMode.BICUBIC,
+                ),
                 v2.RandomHorizontalFlip(p=0.5 if horizontal_flips else 0.0),
             ]
         )
