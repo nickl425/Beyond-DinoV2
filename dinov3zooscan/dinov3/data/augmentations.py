@@ -296,6 +296,7 @@ class DataAugmentationDINO(object):
                 #     scale=global_crops_scale,
                 #     interpolation=v2.InterpolationMode.BICUBIC,
                 # ),
+                v2.ToImage(), v2.ToDtype(torch.float32, scale=True),
                 v2.RandomResizedCrop(
                     global_crop_max_size,
                     scale=global_crops_scale,
@@ -340,6 +341,7 @@ class DataAugmentationDINO(object):
                 #     scale=local_crops_scale,
                 #     interpolation=v2.InterpolationMode.BICUBIC,
                 # ),
+                v2.ToImage(), v2.ToDtype(torch.float32, scale=True),
                 v2.RandomResizedCrop(
                     local_crops_size,
                     scale=local_crops_scale,

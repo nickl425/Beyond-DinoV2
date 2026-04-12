@@ -1,21 +1,28 @@
-# Checkpoints configuration for mdc_linear.py
-# Only entries containing 'original' in the checkpoint path are included.
+simclr:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_1.tar"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_5.tar"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_10.tar"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_25.tar"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_50.tar"
+    format: "rgb"
 
-# simclr:
-#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simclr/scratch/checkpoint_99.tar"
-#     format: "rgb"
-
-# simdino:
-#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/original/vitl16_reg4_SimDINOv2_100ep.pth"
-#     format: "rgb"
-#     kwargs:
-#       config_file: '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'
-#       output_dir: '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir'
-#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/scratch/eval/training_24999/teacher_checkpoint.pth"
-#     format: "rgb"
-#     kwargs:
-#       config_file: '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'
-#       output_dir: '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir'
+simdino:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/scratch/eval/training_19999/teacher_checkpoint.pth"
+    format: "rgb"
+    kwargs:
+      config_file: '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'
+      output_dir: '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir'
+      use_cls_token_only: True
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/scratch/eval/training_24999/teacher_checkpoint.pth"
+    format: "rgb"
+    kwargs:
+      config_file: '/home/nick.lechtenboerger/Beyond-DinoV2/SimDINO/simdinov2/configs/train/vitl14.yaml'
+      output_dir: '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir'
+      use_cls_token_only: True
 
 # barlowtwins:
 #   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/50_checkpoint.pth"
@@ -57,15 +64,15 @@
 #       arch: "vit_huge_patch14"
 #       in_chans: 3
 
-lejepa:
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_50.pt"
-    format: "rgb"
-    kwargs:
-      proj_dim: 384
-      img_size: 224
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_200.pt"
-    format: "rgb"
-    kwargs:
-      proj_dim: 384
-      img_size: 224
+# lejepa:
+#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_50.pt"
+#     format: "rgb"
+#     kwargs:
+#       proj_dim: 384
+#       img_size: 224
+#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/scratch/checkpoint_epoch_run4_200.pt"
+#     format: "rgb"
+#     kwargs:
+#       proj_dim: 384
+#       img_size: 224
 

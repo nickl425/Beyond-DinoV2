@@ -38,7 +38,7 @@ import numpy as np
 from torch.utils.data import Dataset, DataLoader, DistributedSampler
 from tqdm import tqdm
 
-from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper, BarlowTwinsWrapper, LeJEPAWrapper, SwAVWrapper
+from wrapper import SSLArchitectureWrapper, SimCLRWrapper, DINOv2Wrapper, DINOv3Wrapper, SimDINOWrapper, MAEWrapper, iJEPAWrapper, BarlowTwinsWrapper, LeJEPAWrapper, SwAVWrapper, LeJEPAWrapperSmall
 from utils import count_class_occurrences, is_main_process, analyze_class_imbalance
 
 pwd = os.getcwd()
@@ -641,6 +641,7 @@ class SSLBenchmarkPipeline:
         'ijepa': iJEPAWrapper,
         'barlowtwins': BarlowTwinsWrapper,
         'lejepa': LeJEPAWrapper,
+        'lejepa_small': LeJEPAWrapperSmall,
         'swav': SwAVWrapper,
     }
 

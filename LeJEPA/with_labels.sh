@@ -19,6 +19,5 @@ uv run torchrun \
     --nnodes=$N_NODES \
     --nproc_per_node=$N_GPUS_PER_NODE \
     --standalone \
-    /home/nick.lechtenboerger/Beyond-DinoV2/LeJEPA/lejepa/minimal.py +lamb=0.02 +V=4 +proj_dim=16 +lr=2e-3 +bs=98 +epochs=800 +train_path=/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits/train \
-    +val_path=/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits/valid +img_size=128 +checkpoint_path=/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/zooscan \
-    +resume_from=/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/testing/lejepa_128_16_epoch_210.pt
+    /home/nick.lechtenboerger/Beyond-DinoV2/LeJEPA/lejepa/minimal.py +lamb=0.02 +V=4 +proj_dim=256 +lr=2e-3 +bs=64 +epochs=800 +train_path=/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits/train \
+    +val_path=/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits/valid +image_size=224 +checkpoint_path=/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/zooscanL \

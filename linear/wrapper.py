@@ -31,6 +31,7 @@ from swav.src.resnet50 import resnet50
 from iJEPA.src.helper import init_model
 import MAE.models_vit as models_vit
 from LeJEPA.lejepa.train import ViTEncoder
+from LeJEPA.lejepa.minimal import ViTEncoder as LeJEPA_ViTEncoderSmall
 
 import h5py
 from torch.utils.data import Dataset, DataLoader
@@ -355,6 +356,39 @@ class LeJEPAWrapper(SSLArchitectureWrapper):
             emb, proj = self.model(x)
         return emb
     
+
+class LeJEPAWrapperSmall(SSLArchitectureWrapper):
+
+    def load_model(self):
+        self.model = LeJEPA_ViTEncoderSmall(img_size=self.args['img_size'], proj_dim=self.args['proj_dim'])
+        checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
+        if 'model_state_dict' in checkpoint:
+            state_dict = checkpoint['model_state_dict']
+        else:
+            state_dict = checkpoint 
+
+        new_state_dict = {}
+        for k, v in state_dict.items():
+            name = k.replace("module.", "")
+            new_state_dict[name] = v
+
+        try:
+            self.model.load_state_dict(new_state_dict, strict=True)
+            print("Successfully loaded model weights.")
+        except RuntimeError as e:
+            print(f"Error loading weights: {e}, check proj dim")
+        
+        self.embed_dim = 512
+        self.model.eval()
+        self.model.to(self.device)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        with torch.no_grad():
+            x = x.unsqueeze(1) # only one view
+            emb, proj = self.model(x)
+        return emb
+    
+
 class SwAVWrapper(SSLArchitectureWrapper):
 
     def load_model(self):

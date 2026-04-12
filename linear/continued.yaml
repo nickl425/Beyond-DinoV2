@@ -14,12 +14,22 @@ mae:
     kwargs:
       arch: "vit_huge_patch14"
       in_chans: 3
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch6.pth"
+    format: "rgb"
+    kwargs:
+      arch: "vit_huge_patch14"
+      in_chans: 3
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch8.pth"
+    format: "rgb"
+    kwargs:
+      arch: "vit_huge_patch14"
+      in_chans: 3
   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch10.pth"
     format: "rgb"
     kwargs:
       arch: "vit_huge_patch14"
       in_chans: 3
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch20.pth"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/scratch/checkpoint-94580-epoch16.pth"
     format: "rgb"
     kwargs:
       arch: "vit_huge_patch14"

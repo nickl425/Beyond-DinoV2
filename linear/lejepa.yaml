@@ -1,4 +1,4 @@
-lejepa:
+#lejepa:
   # - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run50_50.pt"
   #   format: "rgb"
   #   kwargs:
@@ -19,23 +19,34 @@ lejepa:
   #   kwargs:
   #     proj_dim: 384
   #     img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_50.pt"
+  # - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_50.pt"
+  #   format: "rgb"
+  #   kwargs:
+  #     proj_dim: 384
+  #     img_size: 224
+  # - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_100.pt"
+  #   format: "rgb"
+  #   kwargs:
+  #     proj_dim: 384
+  #     img_size: 224
+  # - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/outdated/lejepa_224_epoch_100.pt"
+  #   format: "rgb"
+  #   kwargs:
+  #     proj_dim: 384
+  #     img_size: 224
+lejepa_small:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/testing/lejepa_128_256_epoch_400.pt"
     format: "rgb"
     kwargs:
-      proj_dim: 384
-      img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_100.pt"
+      proj_dim: 256
+      img_size: 128
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/testing/lejepa_128_256_epoch_10.pt"
     format: "rgb"
     kwargs:
-      proj_dim: 384
-      img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_150.pt"
+      proj_dim: 256
+      img_size: 128
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/testing/lejepa_128_256_epoch_100.pt"
     format: "rgb"
     kwargs:
-      proj_dim: 384
-      img_size: 224
-  - path: "/home/nick.lechtenboerger/Beyond-DinoV2/checkpoint_epoch_run_foreground2_200.pt"
-    format: "rgb"
-    kwargs:
-      proj_dim: 384
-      img_size: 224
+      proj_dim: 256
+      img_size: 128

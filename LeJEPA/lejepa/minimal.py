@@ -87,7 +87,7 @@ class ViTEncoder(nn.Module):
     def __init__(self, proj_dim=128, img_size=128):
         super().__init__()
         self.backbone = timm.create_model(
-            "vit_small_patch8_224",
+            "vit_small_patch8_224", #"vit_large_patch14_224",
             pretrained=False,
             num_classes=512,
             drop_path_rate=0.1,
@@ -200,7 +200,7 @@ def main(cfg: DictConfig):
         wandb.init(project="LeJEPA", config=dict(cfg))
     
     torch.manual_seed(0 + global_rank) 
-
+    print("image_size:", cfg.get('image_size', 256))
     image_size = cfg.get('image_size', 256)
     train_ds = AugmentedImageFolder(cfg.train_path, is_train=True, V=cfg.V, img_size=image_size)
     test_ds = AugmentedImageFolder(cfg.val_path, is_train=False, V=1, img_size=image_size)
@@ -269,7 +269,7 @@ def main(cfg: DictConfig):
     start_epoch = 0
     global_step = 0
 
-    if cfg["resume_from"] is not None:
+    if cfg.get("resume_from", None) is not None:
         start_epoch, global_step = load_checkpoint(
             cfg["resume_from"], net, opt, scheduler, scaler, sigreg, device
         )
@@ -414,7 +414,7 @@ def main(cfg: DictConfig):
                 'scaler_state_dict': scaler.state_dict(),
                 'sigreg_state_dict': sigreg.state_dict(),
             }
-            torch.save(checkpoint, f'/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/testing/lejepa_{cfg["img_size"]}_{cfg["proj_dim"]}_epoch_{epoch+1}.pt')
+            torch.save(checkpoint, f'/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/leJepa/testing/lejepa_{cfg["image_size"]}_{cfg["proj_dim"]}_epoch_{epoch+1}.pt')
     if global_rank == 0:
         wandb.finish()
     
