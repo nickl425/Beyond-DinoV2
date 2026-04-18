@@ -446,10 +446,10 @@ def _save_comparison_pdf(rows, col_labels, output_path, img_size=224):
     tbl.setStyle(TableStyle([
         ("ALIGN",       (0, 0), (-1, -1), "CENTER"),
         ("VALIGN",      (0, 0), (-1, -1), "MIDDLE"),
-        ("BACKGROUND",  (0, 0), (-1, 0),  colors.HexColor("#2c3e50")),
-        ("TEXTCOLOR",   (0, 0), (-1, 0),  colors.white),
+        ("BACKGROUND",  (0, 0), (-1, 0),  colors.white),
+        ("TEXTCOLOR",   (0, 0), (-1, 0),  colors.black),
         ("FONTNAME",    (0, 0), (-1, 0),  "Helvetica-Bold"),
-        ("FONTSIZE",    (0, 0), (-1, 0),  12),
+        ("FONTSIZE",    (0, 0), (-1, 0),  18),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f0f4f8")]),
         ("GRID",        (0, 0), (-1, -1), 0.5, colors.HexColor("#cccccc")),
         ("TOPPADDING",  (0, 0), (-1, -1), 4),
@@ -530,6 +530,25 @@ def load_encoder_only_checkpoint(model_without_ddp, checkpoint_path, args):
     return msg
 
 
+def _seed_everything(seed):
+    """Seed all random number generators for reproducibility."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    
+    # Ensure deterministic behavior
+    cudnn.deterministic = True
+    cudnn.benchmark = False
+    
+    # Set environment variables for complete reproducibility
+    os.environ['PYTHONHASHSEED'] = str(seed)
+    os.environ['CUBLAS_WORKSPACE_CONFIG'] = ':16:8'  # or ':32:8' for larger workspaces
+    
+    print(f"Seeded everything with seed={seed}")
+
+
 def main(args):
     run_name = f"MAE-{args.model}-bs{args.batch_size*args.accum_iter*misc.get_world_size()}-ep{args.epochs}-{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
     misc.init_distributed_mode(args)
@@ -537,24 +556,14 @@ def main(args):
     print('job dir: {}'.format(os.path.dirname(os.path.realpath(__file__))))
     print("{}".format(args).replace(', ', ',\n'))
 
+    device = torch.device(args.device)
+
+    # Seed everything for reproducibility
+    seed = args.seed + misc.get_rank()
+    _seed_everything(seed)
 
     if misc.is_main_process() and not args.no_wandb:
         wandb.init(project="Beyond-DinoV3", entity="nicklechtenborger", config=args, name=run_name) #settings=wandb.Settings(mode='offline')
-
-    device = torch.device(args.device)
-
-    # fix the seed for reproducibility
-    seed = args.seed + misc.get_rank()
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed(seed)
-        torch.cuda.manual_seed_all(seed)
-
-    # deterministic settings (may affect throughput but improves reproducibility)
-    cudnn.deterministic = True
-    cudnn.benchmark = False
 
     transform_train = create_torchvision_compose(use_foreground_crop=True)    
     # simple augmentation

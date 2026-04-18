@@ -87,7 +87,7 @@ class ViTEncoder(nn.Module):
     def __init__(self, proj_dim=128, img_size=128):
         super().__init__()
         self.backbone = timm.create_model(
-            "vit_small_patch8_224", #"vit_large_patch14_224",
+            "vit_large_patch14_224", #"vit_small_patch8_224", #
             pretrained=False,
             num_classes=512,
             drop_path_rate=0.1,

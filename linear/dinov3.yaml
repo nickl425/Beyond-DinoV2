@@ -59,13 +59,13 @@ dinov3:
   #   kwargs:
   #     config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3zooscan/dinov3/configs/train/dinov3_vits_zooscan.yaml"
   #     use_cls_token_only: True
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscansmall/ckpt/84999/teacher.pt"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/scratch_long/ckpt/275999/teacher.pt"
     format: "rgb"
     kwargs:
-      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3zooscan/dinov3/configs/train/dinov3_vits_zooscan.yaml"
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
       use_cls_token_only: True
-  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/zooscansmall/ckpt/96999/teacher.pt"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/scratch_long/ckpt/249999_keep/teacher.pt"
     format: "rgb"
     kwargs:
-      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3zooscan/dinov3/configs/train/dinov3_vits_zooscan.yaml"
+      config_file: "/home/nick.lechtenboerger/Beyond-DinoV2/dinov3/dinov3/configs/train/dinov3_vitl_pretrain_no_weights.yaml"
       use_cls_token_only: True

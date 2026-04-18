@@ -40,7 +40,7 @@ gram:
   compute_stats: false
 train:
   batch_size_per_gpu: 64  # Increased from 16 (4x) - ViT-L uses less memory
-  dataset_path: /fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data
+  dataset_path: /fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data #/fast/project/HFMI_AqQua/masterthesis_nick/data_imagesize/100
   aqqua_sampler_type: sequential
   read_multiple: 16
   output_dir: /home/nick.lechtenboerger/Beyond-DinoV2/dinov3/output

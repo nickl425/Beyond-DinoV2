@@ -17,10 +17,10 @@ N_GPUS_PER_NODE=1
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 uv run torchrun \
     --nnodes=$N_NODES \
-    --nproc_per_node=$N_GPUS_PER_NODE --rdzv-backend=c10d --rdzv-endpoint=localhost:29508 \
+    --nproc_per_node=$N_GPUS_PER_NODE --rdzv-backend=c10d --rdzv-endpoint=localhost:29509 \
     --standalone \
     /home/nick.lechtenboerger/Beyond-DinoV2/linear/mdc_linear.py \
     --data_path /fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits \
     --cache_dir /fast/project/HFMI_AqQua/masterthesis_nick/embedding_cache/ZooScan \
     --csv_path /home/nick.lechtenboerger/Beyond-DinoV2/linear/zooscan_benchmark_results.csv \
-    --checkpoints_file /home/nick.lechtenboerger/Beyond-DinoV2/linear/scratch_checkpoints.yaml
+    --checkpoints_file /home/nick.lechtenboerger/Beyond-DinoV2/linear/dinov3.yaml
