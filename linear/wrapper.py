@@ -206,10 +206,10 @@ class SimDINOWrapper(SSLArchitectureWrapper):
 
         self.model, _, _ = simdino_setup_and_build_model(args)
 
-        if hasattr(self.model, 'embed_dim'):
+        if self.use_cls_token_only:
+            self.embed_dim = self.model.embed_dim
+        else:   
             self.embed_dim = self.model.embed_dim * 5
-        else:
-            self.embed_dim = 384
 
         self.model.eval()
         self.model.to(self.device)

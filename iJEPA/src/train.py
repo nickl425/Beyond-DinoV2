@@ -23,6 +23,12 @@ import torch.distributed as dist
 import torch.nn.functional as F
 from torch.nn.parallel import DistributedDataParallel
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from matplotlib.backends.backend_pdf import PdfPages
+
 import wandb
 
 from src.masks.multiblock import MaskCollator as MBMaskCollator
@@ -65,6 +71,133 @@ torch.backends.cudnn.benchmark = True
 
 logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 logger = logging.getLogger()
+
+
+# --------------------------------------------------------------------------- #
+#  I-JEPA INPUT VISUALISATION
+# --------------------------------------------------------------------------- #
+
+def _to_numpy_image(tensor):
+    """CHW float tensor → HWC float in [0, 1], handles colour images."""
+    img = tensor.detach().cpu().float()
+    # un-normalise with ImageNet stats (best-effort; harmless if already raw)
+    mean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
+    std  = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+    if img.shape[0] == 3:
+        img = img * std + mean
+    img = img.permute(1, 2, 0).numpy()
+    img = np.clip(img, 0, 1)
+    return img
+
+
+def _patch_indices_to_grid(mask_indices, n_patches_per_row):
+    """Flat patch indices → list of (row, col) tuples."""
+    rows = (mask_indices // n_patches_per_row).cpu().numpy()
+    cols = (mask_indices %  n_patches_per_row).cpu().numpy()
+    return list(zip(rows.tolist(), cols.tolist()))
+
+
+def _draw_mask_overlay(ax, patch_coords, patch_size, color, alpha, label):
+    """Draw coloured semi-transparent rectangles over masked patches."""
+    for (r, c) in patch_coords:
+        rect = mpatches.Rectangle(
+            (c * patch_size, r * patch_size),
+            patch_size, patch_size,
+            linewidth=0,
+            edgecolor="none",
+            facecolor=color,
+            alpha=alpha,
+        )
+        ax.add_patch(rect)
+    return mpatches.Patch(color=color, alpha=alpha, label=label)
+
+
+def visualize_input(
+    imgs,
+    masks_enc,
+    masks_pred,
+    patch_size=16,
+    crop_size=224,
+    out_dir="./ijepa_vis",
+    max_images=10,
+):
+    """
+    Save one PDF per image showing: original | source (context) | target | combined.
+
+    Call this right after load_imgs() in the training loop, then sys.exit(0).
+
+    Parameters
+    ----------
+    imgs        : torch.Tensor  (B, C, H, W)
+    masks_enc   : list[torch.Tensor]  shape (B, n_keep_enc)  – flat patch indices
+    masks_pred  : list[torch.Tensor]  shape (B, n_keep_pred) – flat patch indices
+    patch_size  : int
+    crop_size   : int
+    out_dir     : str   output directory for PDFs
+    max_images  : int   how many images from the batch to visualise (default 10)
+    """
+    os.makedirs(out_dir, exist_ok=True)
+
+    n_patches_per_row = crop_size // patch_size
+    n = min(imgs.shape[0], max_images)
+
+    print(f"[visualize_input] Saving {n} visualisations to '{out_dir}' …")
+
+    for img_idx in range(n):
+        img_np = _to_numpy_image(imgs[img_idx])
+
+        # collect patch coords across all mask sets
+        enc_coords  = list(set(
+            c for mset in masks_enc
+            for c in _patch_indices_to_grid(mset[img_idx], n_patches_per_row)
+        ))
+        pred_coords = list(set(
+            c for mset in masks_pred
+            for c in _patch_indices_to_grid(mset[img_idx], n_patches_per_row)
+        ))
+
+        # 3-panel figure: original | source | target
+        fig, axes = plt.subplots(1, 3, figsize=(14, 5))
+        #fig.suptitle(f"I-JEPA  –  image {img_idx:03d}", fontsize=13, fontweight="bold")
+
+        for ax, title in zip(axes, ["Original", "Context", "Target"]):
+            ax.imshow(img_np)
+            ax.set_title(title, fontsize=16)
+            ax.axis("off")
+
+        lp_src = _draw_mask_overlay(axes[1], enc_coords,  patch_size, "#4fa8f5", 0.55, "Context")
+
+        lp_tgt = _draw_mask_overlay(axes[2], pred_coords, patch_size, "#f5844a", 0.55, "Target")
+
+        # patch grid lines
+        for ax in axes[1:]:
+            for r in range(n_patches_per_row + 1):
+                ax.axhline(r * patch_size - 0.5, color="white", linewidth=0.25, alpha=0.4)
+            for c in range(n_patches_per_row + 1):
+                ax.axvline(c * patch_size - 0.5, color="white", linewidth=0.25, alpha=0.4)
+
+        axes[2].legend(handles=[lp_src, lp_tgt], loc="upper right", fontsize=14, framealpha=0.7)
+
+        # fig.text(
+        #     0.5, 0.01,
+        #     (f"Patch size: {patch_size}×{patch_size}  |  "
+        #      f"Grid: {n_patches_per_row}×{n_patches_per_row}  |  "
+        #      f"Source patches: {len(enc_coords)}  |  "
+        #      f"Target patches: {len(pred_coords)}"),
+        #     ha="center", fontsize=8, color="#444444",
+        # )
+
+        plt.tight_layout(rect=[0, 0.04, 1, 0.96])
+
+        out_path = os.path.join(out_dir, f"ijepa_vis_{img_idx:03d}.pdf")
+        with PdfPages(out_path) as pdf:
+            pdf.savefig(fig, bbox_inches="tight", dpi=300)
+        plt.close(fig)
+        print(f"  saved → {out_path}")
+
+    print("[visualize_input] Done.")
+
+# --------------------------------------------------------------------------- #
 
 
 def infinite_loader(loader):
@@ -112,6 +245,10 @@ def main(args, resume_preempt=False):
     
     # [NEW] Check for custom epoch length
     images_per_epoch = args['data'].get('images_per_epoch', None)
+    
+    # [VIS] Visualisation flag — set to True once to inspect a batch, then set back to False
+    visualize_masks = args['meta'].get('visualize_masks', True)
+    vis_out_dir     = args['meta'].get('vis_out_dir', './ijepa_vis2')
     # --
 
     # -- MASK
@@ -355,6 +492,23 @@ def main(args, resume_preempt=False):
                 masks_2 = [u.to(device, non_blocking=True) for u in masks_pred]
                 return (imgs, masks_1, masks_2)
             imgs, masks_enc, masks_pred = load_imgs()
+
+            # [VIS] Visualise source/target mask overlay and exit — runs on rank 0 only.
+            #       Set visualize_masks=True in your config (meta.visualize_masks) to trigger.
+            #       PDFs are written to vis_out_dir (meta.vis_out_dir, default ./ijepa_vis).
+            if rank == 0:
+                visualize_input(
+                    imgs=imgs,
+                    masks_enc=masks_enc,
+                    masks_pred=masks_pred,
+                    patch_size=patch_size,
+                    crop_size=crop_size,
+                    out_dir=vis_out_dir,
+                    max_images=10,
+                )
+                print("[visualize_input] Exiting after visualisation (set visualize_masks=False to train).")
+                sys.exit(0)
+
             maskA_meter.update(len(masks_enc[0][0]))
             maskB_meter.update(len(masks_pred[0][0]))
 

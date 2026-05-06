@@ -26,9 +26,17 @@
 #       output_dir: '/home/nick.lechtenboerger/Beyond-DinoV2/output_dir'
 #       use_cls_token_only: True
 
-# barlowtwins:
-#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/50_checkpoint.pth"
-#     format: "rgb"
+barlowtwins:
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/1_checkpoint.pth"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/2_checkpoint.pth"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/3_checkpoint.pth"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/4_checkpoint.pth"
+    format: "rgb"
+  - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/5_checkpoint.pth"
+    format: "rgb"
 
 # ijepa:
 #   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/ijepa/main/jepa-ep250.pth.tar"
@@ -39,7 +47,11 @@
 #       embed_dim: 1280
 
 # swav:
-#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-50.pth"
+#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-25.pth"
+#     format: "rgb"
+#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-30.pth"
+#     format: "rgb"
+#   - path: "/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-35.pth"
 #     format: "rgb"
 
 # dinov3:

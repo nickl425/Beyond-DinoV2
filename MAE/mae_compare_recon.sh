@@ -37,10 +37,12 @@ uv run torchrun \
     --resume /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch20.pth \
     --visualize_and_exit \
     --compare_and_exit \
-    --checkpoint1 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/original/mae_pretrain_vit_huge.pth \
+    --checkpoint1 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch2.pth \
     --checkpoint2 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/main/checkpoint-94627-epoch20.pth \
-    --checkpoint1_label "Original Checkpoint" \
-    --checkpoint2_label "Continued Training" \
-    --comparison_pdf comparisonseed3.pdf \
+    --checkpoint1_label "Continued Training Epoch 2" \
+    --checkpoint2_label "Continued Training Epoch 20" \
+    --checkpoint1_model mae_vit_huge_patch14 \
+    --checkpoint2_model mae_vit_huge_patch14 \
+    --comparison_pdf comparisonseeddecoderEpoch2.pdf \
     --num_vis_images 8 \
     --exclude_indices 3 6

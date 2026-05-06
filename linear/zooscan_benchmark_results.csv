@@ -278,3 +278,14 @@ name,dataset_path,f1_micro,f1_macro
 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/scratch_long/ckpt/225999/teacher.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.6194949150085449,0.49336856603622437
 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/scratch_long/ckpt/275999/teacher.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.6147111654281616,0.4771398901939392
 /fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/dinov3/scratch_long/ckpt/249999_keep/teacher.pt,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.6177273988723755,0.48988255858421326
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-50.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.3395081162452698,0.08612937480211258
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-20.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.34628891944885254,0.08990097045898438
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/simdino/scratch/eval/training_19999/teacher_checkpoint.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.3369785249233246,0.0787770226597786
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-25.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.3608834743499756,0.09472756087779999
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/1_checkpoint.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.1610267162322998,0.013714664615690708
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-30.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.354681134223938,0.08952555805444717
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/2_checkpoint.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.2144237756729126,0.01852811872959137
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/swav/scratch/ckp-35.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.3555947244167328,0.09099630266427994
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/3_checkpoint.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.21405190229415894,0.020841147750616074
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/4_checkpoint.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.24176272749900818,0.027507595717906952
+/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/barlow/scratch/5_checkpoint.pth,/fast/project/HFMI_AqQua/masterthesis_nick/labeld/labeld/ZooScanNet/splits,0.18093755841255188,0.01563270017504692

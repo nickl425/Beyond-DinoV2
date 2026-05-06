@@ -1,15 +1,6 @@
-# Copyright (c) Meta Platforms, Inc. and affiliates.
-# All rights reserved.
-
-# This source code is licensed under the license found in the
-# LICENSE file in the root directory of this source tree.
-# --------------------------------------------------------
-# References:
-# DeiT: https://github.com/facebookresearch/deit
-# BEiT: https://github.com/microsoft/unilm/tree/master/beit
-# --------------------------------------------------------
 import argparse
 import datetime
+from html import parser
 import json
 import numpy as np
 import os
@@ -171,8 +162,62 @@ def get_args_parser():
         "--exclude_indices", nargs="*", type=int, default=[],
         help="Indices in the batch to exclude from visualization (0-based).",
     )
+    parser.add_argument(
+    "--checkpoint1_model", default="vit_base_patch16", type=str,
+    help="Model name for checkpoint 1 (e.g. mae_vit_base_patch16). Defaults to --model.",
+)
+    parser.add_argument(
+        "--checkpoint2_model", default="vit_huge_patch14", type=str,
+        help="Model name for checkpoint 2 (e.g. mae_vit_huge_patch16).",
+    )
     return parser
 
+def _build_mae_model(model_name, args):
+    if model_name not in models_mae.__dict__:
+        raise ValueError(f"Unknown MAE model: {model_name}")
+    return models_mae.__dict__[model_name](norm_pix_loss=args.norm_pix_loss)
+
+
+def _load_checkpoint_into_model(model, checkpoint_path):
+    """
+    Load a checkpoint into a model, skipping decoder/mask_token and any keys
+    whose tensor shapes do not match the target model.
+    """
+    model_without_ddp = model.module if hasattr(model, "module") else model
+
+    ckpt = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    state_dict = ckpt.get("model", ckpt)
+
+    model_state = model_without_ddp.state_dict()
+    filtered = {}
+    skipped = []
+
+    for k, v in state_dict.items():
+        if k not in model_state:
+            skipped.append((k, "missing in model"))
+            continue
+        if model_state[k].shape != v.shape:
+            skipped.append((k, f"shape mismatch ckpt={tuple(v.shape)} model={tuple(model_state[k].shape)}"))
+            continue
+        filtered[k] = v
+    print(f"Loading checkpoint from: {checkpoint_path}")
+    print("missing keys in checkpoint that are in model:", [k for k in model_state if k not in state_dict])
+    msg = model_without_ddp.load_state_dict(filtered, strict=False)
+
+    print(f"Loaded checkpoint: {checkpoint_path}")
+    print(f"  loaded keys: {len(filtered)}")
+    print(f"  skipped keys: {len(skipped)}")
+    if skipped[:5]:
+        print("  first skipped keys:")
+        for k, reason in skipped[:5]:
+            print(f"    - {k}: {reason}")
+
+    if msg.missing_keys:
+        print(f"  missing keys after load: {len(msg.missing_keys)}")
+    if msg.unexpected_keys:
+        print(f"  unexpected keys after load: {len(msg.unexpected_keys)}")
+
+    return msg
 
 def _tensor_to_pil(tensor):
     """Convert a single CHW float tensor to a PIL image (clamp to [0,1])."""
@@ -182,103 +227,92 @@ def _tensor_to_pil(tensor):
         arr = arr[:, :, 0]
     return PILImage.fromarray(arr)
 
-def _run_model_on_batch(model, samples, mask_ratio, device):
+def _run_model_on_batch(
+    model,
+    samples,
+    mask_ratio,
+    device,
+    forced_ids_restore=None,
+):
     """
-    Forward-pass samples through model, return (orig, masked, recon) tensors.
-    All returned tensors are on CPU, shape (N, C, H, W).
+    Runs MAE on a batch. If forced_ids_restore is provided, the same masking
+    pattern will be reused (correctly) without reconstructing ids_keep.
     """
     model.eval()
     samples = samples.to(device, non_blocking=True)
- 
+
     with torch.no_grad():
-        loss, y, mask = model(samples, mask_ratio=mask_ratio)
         model_without_ddp = model.module if hasattr(model, "module") else model
- 
+
+        if forced_ids_restore is None:
+            # ✅ NORMAL PATH (generate mask)
+            latent, mask, ids_restore = model_without_ddp.forward_encoder(
+                samples, mask_ratio=mask_ratio
+            )
+        else:
+            x = model_without_ddp.patch_embed(samples)
+            x = x + model_without_ddp.pos_embed[:, 1:, :]
+
+            N, L, D = x.shape
+            ids_restore = forced_ids_restore.to(device)
+
+            # ---- Step 2: derive ids_keep PROPERLY ----
+            len_keep = int(L * (1 - mask_ratio))
+            
+            # FIX: Recover ids_shuffle from ids_restore
+            ids_shuffle = torch.argsort(ids_restore, dim=1)
+            ids_keep = ids_shuffle[:, :len_keep]
+
+            # ---- Step 3: gather visible tokens ----
+            x = torch.gather(
+                x,
+                dim=1,
+                index=ids_keep.unsqueeze(-1).expand(-1, -1, D),
+            )
+
+            # ---- Step 4: add cls token ----
+            cls_token = model_without_ddp.cls_token + model_without_ddp.pos_embed[:, :1, :]
+            cls_tokens = cls_token.expand(N, -1, -1)
+            x = torch.cat((cls_tokens, x), dim=1)
+
+            # ---- Step 5: encoder ----
+            for blk in model_without_ddp.blocks:
+                x = blk(x)
+            x = model_without_ddp.norm(x)
+
+            latent = x
+
+            # ---- Step 6: reconstruct mask from ids_restore (correctly) ----
+            mask = torch.ones(N, L, device=device)
+            mask[:, :len_keep] = 0
+            mask = torch.gather(mask, dim=1, index=ids_restore)
+
+        # ---- Decoder (shared for both paths) ----
+        y = model_without_ddp.forward_decoder(latent, ids_restore)
+
+        # ---- Reconstruct images ----
         recon_img = model_without_ddp.unpatchify(y)
         orig_img = samples
-        patches = model_without_ddp.patchify(samples)          # (N, L, P*P*C)
-        mask_broadcast = mask.unsqueeze(-1)                    # (N, L, 1)
- 
-        # Masked image: zero-out masked patches
-        masked_patches = patches * (1 - mask_broadcast)
-        masked_img = model_without_ddp.unpatchify(masked_patches)
- 
-        # Composite reconstruction: paste original visible patches back in
-        recon_patches = model_without_ddp.patchify(recon_img)
-        recon_patches = recon_patches * mask_broadcast + patches * (1 - mask_broadcast)
-        recon_img = model_without_ddp.unpatchify(recon_patches)
- 
-    return orig_img.cpu(), masked_img.cpu(), recon_img.cpu()
- 
- 
-def _tensor_to_pil(tensor):
-    """Convert a single CHW float tensor to a PIL image (clamp to [0,1])."""
-    arr = tensor.clamp(0, 1).permute(1, 2, 0).numpy()
-    arr = (arr * 255).astype(np.uint8)
-    if arr.shape[2] == 1:
-        arr = arr[:, :, 0]
-    return PILImage.fromarray(arr)
 
+        patches = model_without_ddp.patchify(samples)
+        mask_broadcast = mask.unsqueeze(-1)
 
-def visualize_reconstruction(model, data_loader, device, output_file, args, num_images=64):
-    """
-    Saves a grid of original, masked, and reconstructed images for one batch.
-    Fix: overwrite all unmasked patches in the reconstruction with the original patches.
-    """
-    print("Running visualization...")
-    model.eval()
-
-    samples = next(iter(data_loader))
-    if isinstance(samples, list):
-        samples = samples[0]
-
-    samples = samples.to(device, non_blocking=True)
-
-    # Exclude specified indices
-    if args.exclude_indices:
-        exclude_indices = [i for i in args.exclude_indices if i < samples.shape[0]]
-        if exclude_indices:
-            mask = torch.ones(samples.shape[0], dtype=torch.bool)
-            mask[exclude_indices] = False
-            samples = samples[mask]
-
-    num_images = min(num_images, samples.shape[0])
-    samples = samples[:num_images]  # (N, C, H, W)
-
-    with torch.no_grad():
-        loss, y, mask = model(samples, mask_ratio=args.mask_ratio)
-        model_without_ddp = model.module if hasattr(model, 'module') else model
-
-        recon_img = model_without_ddp.unpatchify(y)
-        orig_img = samples
-        patches = model_without_ddp.patchify(samples)  # (N, L, P*P*C)
-        mask_broadcast = mask.unsqueeze(-1)  # (N, L, 1)
-
+        # Masked input image (for visualization)
         masked_patches = patches * (1 - mask_broadcast)
         masked_img = model_without_ddp.unpatchify(masked_patches)
 
-        # --- FIX: Overwrite unmasked patches in recon_img with original patches ---
+        # Only show reconstructed parts
+        # recon_patches = model_without_ddp.patchify(recon_img)
+        # recon_patches = recon_patches * mask_broadcast
+        # recon_img = model_without_ddp.unpatchify(recon_patches)
+
         recon_patches = model_without_ddp.patchify(recon_img)  # (N, L, P*P*C)
         recon_patches = recon_patches * mask_broadcast + patches * (1 - mask_broadcast)
         recon_img = model_without_ddp.unpatchify(recon_patches)
-        # -------------------------------------------------------------
-        all_images_stacked = torch.stack([orig_img, masked_img, recon_img], dim=1)
-        C = samples.shape[1]
-        all_images_flat = all_images_stacked.view(num_images * 3, C, args.input_size, args.input_size)
 
-        print(f"Input range: [{samples.min().item():.3f}, {samples.max().item():.3f}]")
-        print(f"Masked range: [{masked_img.min().item():.3f}, {masked_img.max().item():.3f}]")
-        print(f"Recon range (after fix): [{recon_img.min().item():.3f}, {recon_img.max().item():.3f}]")
-
-        # Save without normalization (as per your original)
-        out_path = "/home/nick.lechtenboerger/Beyond-DinoV2/MAE/output" + output_file
-        vutils.save_image(all_images_flat, out_path, nrow=3, normalize=False)
-
-    print(f"Visualization saved to {output_file}")
-
+    return orig_img.cpu(), masked_img.cpu(), recon_img.cpu(), ids_restore
 
 def visualize_comparison(
-    model,
     data_loader,
     device,
     checkpoint1_path,
@@ -288,33 +322,38 @@ def visualize_comparison(
     num_images=8,
     checkpoint1_label="Checkpoint 1",
     checkpoint2_label="Checkpoint 2",
+    checkpoint1_model_name=None,
+    checkpoint2_model_name=None,
 ):
     """
-    Loads two checkpoints, runs inference on one shared batch, and saves a
-    4-column PDF grid:
+    Loads two checkpoints with potentially different model sizes, runs inference
+    on one shared batch, and saves a 4-column PDF grid:
         Original | Masked | Reconstruction 1 | Reconstruction 2
- 
-    Args
-    ----
-    model               : instantiated (but not yet loaded) MAE model
-    data_loader         : iterable data loader
-    device              : torch.device
-    checkpoint1_path    : path to first checkpoint (.pth)
-    checkpoint2_path    : path to second checkpoint (.pth)
-    output_pdf          : output PDF file path (str or Path)
-    args                : argparse namespace (needs mask_ratio, input_size)
-    num_images          : how many images to show (rows in the grid)
-    checkpoint1_label   : display name for checkpoint 1
-    checkpoint2_label   : display name for checkpoint 2
     """
-    model_without_ddp = model.module if hasattr(model, "module") else model
- 
-    # ---- grab one shared batch ----------------------------------------
+    ckpt1_model_name = checkpoint1_model_name or args.checkpoint1_model or args.model
+    ckpt2_model_name = checkpoint2_model_name or args.checkpoint2_model or args.model
+
+    # Build separate models for each checkpoint
+    model1 = _build_mae_model(ckpt1_model_name, args).to(device)
+    model2 = _build_mae_model(ckpt2_model_name, args).to(device)
+
+    print(f"\n=== Checkpoint 1 (ViT Base) ===")
+    print(f"  Model: {ckpt1_model_name}")
+    print(f"  Input size: {args.input_size}")
+    print(f"  Mask ratio: {args.mask_ratio}")
+
+    print(f"\n=== Checkpoint 2 (ViT Huge) ===")
+    print(f"  Model: {ckpt2_model_name}")
+    print(f"  Input size: {args.input_size}")
+    print(f"  Mask ratio: {args.mask_ratio}")
+
+    _load_checkpoint_into_model(model1, checkpoint1_path)
+    _load_checkpoint_into_model(model2, checkpoint2_path)
+
     samples = next(iter(data_loader))
     if isinstance(samples, list):
         samples = samples[0]
 
-    # Exclude specified indices
     if hasattr(args, 'exclude_indices') and args.exclude_indices:
         exclude_indices = [i for i in args.exclude_indices if i < samples.shape[0]]
         if exclude_indices:
@@ -324,42 +363,37 @@ def visualize_comparison(
 
     num_images = min(num_images, samples.shape[0])
     samples = samples[:num_images]
- 
-    # ---- helper: load checkpoint + forward pass -----------------------
-    def _load_and_forward(ckpt_path):
-        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-        state_dict = ckpt.get("model", ckpt)
-        # strip decoder / mask_token so we can load into the full MAE model
-        filtered = {k: v for k, v in state_dict.items()
-                    if not k.startswith("decoder") and k != "mask_token"}
-        msg = model_without_ddp.load_state_dict(filtered, strict=False)
-        print(f"Loaded {ckpt_path}  |  missing={len(msg.missing_keys)}  unexpected={len(msg.unexpected_keys)}")
-        model.to(device)
-        orig, masked, recon = _run_model_on_batch(model, samples.clone(), args.mask_ratio, device)
-        return orig, masked, recon
- 
-    print("Running checkpoint 1 …")
-    orig, masked, recon1 = _load_and_forward(checkpoint1_path)
- 
-    print("Running checkpoint 2 …")
-    _, _, recon2 = _load_and_forward(checkpoint2_path)
- 
-    # ---- diagnostic ranges -------------------------------------------
+
+    # print(f"Running checkpoint 1 with model {ckpt1_model_name} …")
+    # orig, masked, recon1 = _run_model_on_batch(model1, samples.clone(), args.mask_ratio, device)
+
+    # print(f"Running checkpoint 2 with model {ckpt2_model_name} …")
+    # _, _, recon2 = _run_model_on_batch(model2, samples.clone(), args.mask_ratio, device)
+
+    FIXED_SEED = 0
+
+    orig, masked, recon1, shared_ids_restore = _run_model_on_batch(
+        model1, samples.clone(), args.mask_ratio, device
+    )
+
+    _, _, recon2, _ = _run_model_on_batch(
+        model2,
+        samples.clone(),
+        args.mask_ratio,
+        device,
+        forced_ids_restore=shared_ids_restore,
+    )
     for name, t in [("orig", orig), ("masked", masked), ("recon1", recon1), ("recon2", recon2)]:
         print(f"  {name}: [{t.min():.3f}, {t.max():.3f}]")
- 
-    # ---- build PIL image list ----------------------------------------
-    # Columns: Original | Masked | Recon1 | Recon2
+
     col_labels = ["Original", "Masked", checkpoint1_label, checkpoint2_label]
     tensors = [orig, masked, recon1, recon2]
- 
-    # Each entry in `rows` is a list of PIL images (one per column)
+
     rows = []
     for i in range(num_images):
         row = [_tensor_to_pil(t[i]) for t in tensors]
         rows.append(row)
- 
-    # ---- export to PDF -----------------------------------------------
+
     _save_comparison_pdf(
         rows=rows,
         col_labels=col_labels,
@@ -367,7 +401,6 @@ def visualize_comparison(
         img_size=args.input_size,
     )
     print(f"Comparison PDF saved to: {output_pdf}")
- 
  
 def _save_comparison_pdf(rows, col_labels, output_path, img_size=224):
     """
@@ -568,9 +601,9 @@ def main(args):
     transform_train = create_torchvision_compose(use_foreground_crop=True)    
     # simple augmentation
     transform_train = transforms.Compose([
-            transforms.RandomResizedCrop(args.input_size, scale=(0.2, 1.0), interpolation=3),  # 3 is bicubic
+            transforms.RandomResizedCrop(args.input_size, scale=(0.7, 1.0), interpolation=3),  # 3 is bicubic
     #         transforms.RandomHorizontalFlip(),
-    #         transforms.Normalize(mean=[0.485], std=[0.229])
+    #     transforms.Normalize(mean=[0.485], std=[0.229])
     ])
     # #dataset_train = datasets.ImageFolder(os.path.join(args.data_path, 'train'), transform=transform_train)
     args.transform = transform_train
@@ -667,14 +700,13 @@ def main(args):
         print("Starting training from scratch (randomly initialized)")
 
     print("Data loading and model setup complete.")
-    print(args.visualize_and_exit, args.compare_and_exit, args.checkpoint1, args.checkpoint2)
-    if args.visualize_and_exit: # visualize reconstructions and exit
+    if args.visualize_and_exit:
         if args.compare_and_exit:
             if not args.checkpoint1 or not args.checkpoint2:
                 raise ValueError("--compare_and_exit requires --checkpoint1 and --checkpoint2")
+
             visualize_comparison(
-                model=model,
-                data_loader=loader,
+                data_loader=loader, 
                 device=device,
                 checkpoint1_path=args.checkpoint1,
                 checkpoint2_path=args.checkpoint2,
@@ -683,15 +715,10 @@ def main(args):
                 num_images=args.num_vis_images,
                 checkpoint1_label=args.checkpoint1_label,
                 checkpoint2_label=args.checkpoint2_label,
+                checkpoint1_model_name=args.checkpoint1_model,
+                checkpoint2_model_name=args.checkpoint2_model,
             )
             return
-        if not args.resume and not args.encoder_checkpoint:
-            print("Warning: --visualize_and_exit called without --resume or --encoder_checkpoint.")
-            print("Visualizing reconstructions from a randomly initialized model.")
-
-        visualize_reconstruction(model, loader, device, args.vis_output_file, args)
-        print(f"Visualization grid saved to {args.vis_output_file}. Exiting.")
-        return
 
     print(f"Start training for {args.epochs} epochs")
     start_time = time.time()
