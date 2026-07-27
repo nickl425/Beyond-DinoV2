@@ -2,6 +2,8 @@ import os
 import torch
 import json
 import numpy as np
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from tqdm import tqdm
 from pathlib import Path
@@ -11,6 +13,12 @@ from aqqua_pytorch_lmdb_dataloader import (
     make_aqqua_dataloader,
     AqQuaDatasetMap,
 )
+
+print("Torch:", torch.__version__)
+print("CUDA:", torch.version.cuda)
+print("GPU:", torch.cuda.get_device_name())
+print("Arch list:", torch.cuda.get_arch_list())
+print("CUDA usable:", torch.cuda.is_available())
 
 # ---------------- Configuration ----------------
 TRANSFORM = v2.Compose([
@@ -30,21 +38,20 @@ TRANSFORM3 = v2.Compose([
     v2.RandomGrayscale(p=0.2),
 ])
 
-# For normalized case (no ToTensor needed)
-# Use None for no transform, or use v2.Identity() if needed
+
 TRANSFORM_NO_TO_TENSOR = lambda x: x
 
 TRANSFORM_NO_TO_TENSOR2 = v2.Compose([
     v2.GaussianBlur(kernel_size=9, sigma=0.1),
-    v2.RandomSolarize(threshold=0.5, p=0.2),
+    v2.RandomSolarize(threshold=0.5, p=0.9),
 ])
 TRANSFORM_NO_TO_TENSOR3 = v2.Compose([
     v2.ToPILImage(),
     v2.ColorJitter(brightness=0.4, contrast=0.4, saturation=0.2, hue=0.1),
-    v2.RandomGrayscale(p=0.2),
+    v2.RandomGrayscale(p=0.9),
 ])
 
-ROOT_DIR = Path("/fast/project/HFMI_AqQua/masterthesis_nick/masterthesis_data/EcoTaxa")
+ROOT_DIR = Path("/home/nick/Downloads/phytodive_data")
 
 BATCH_SIZE = 256
 NUM_WORKERS = 8
@@ -53,7 +60,88 @@ DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 OUT_DIR = Path("lmdb_histograms/ecotaxa")
 OUT_DIR.mkdir(exist_ok=True, parents=True)
 
+
+
 # ---------------- Utils ----------------
+
+
+import torchvision.utils as vutils
+
+
+def plot_pairwise_comparison(orig_unnorm, aug_unnorm, orig_norm, aug_norm, aug_name, stat_type, out_path):
+    """
+    Creates a 2x2 plot:
+    [Original Unnorm vs Aug Unnorm] | [Original Norm vs Aug Norm]
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+    
+    # helper to plot to a specific axis
+    def plot_sub(ax, data_orig, data_aug, title):
+        # Taking mean across channels for simplicity in the 2x2 view, 
+        # or you can plot just the first channel
+        ax.hist(data_orig[:, 0].numpy(), bins=100, alpha=0.5, label="Original", density=True, color='blue')
+        ax.hist(data_aug[:, 0].numpy(), bins=100, alpha=0.5, label=aug_name, density=True, color='orange')
+        ax.set_title(title)
+        ax.legend()
+
+    plot_sub(axes[0, 0], orig_unnorm, aug_unnorm, f"Unnormalized: Original vs {aug_name}")
+    plot_sub(axes[0, 1], orig_norm, aug_norm, f"Normalized: Original vs {aug_name}")
+    
+    # If you want to see the effect on STDs as well, you could use the second row 
+    # for the same comparison but for STDs, or leave it for the second transformation.
+    # To follow your request of 4 plots (2 for ColorJitter, 2 for Solarize), 
+    # we call this function twice.
+
+    plt.suptitle(f"Transformation Impact: {aug_name} ({stat_type})", fontsize=16)
+    plt.tight_layout()
+    plt.savefig(out_path)
+    plt.close()
+
+def visualize_batch_grid_padded(batch, title="Augmentation Preview", target_size=256):
+    """
+    Resizes images to fit within target_size while maintaining aspect ratio,
+    padding the remaining space with black borders.
+    """
+    images = batch[:9]
+    processed_images = []
+
+    for img in images:
+        # 1. Handle Grayscale -> RGB
+        if img.shape[0] == 1:
+            img = img.repeat(3, 1, 1)
+
+        # 2. Calculate aspect ratio and new size
+        # We want the max dimension to be target_size
+        _, h, w = img.shape
+        scale = target_size / max(h, w)
+        new_h, new_w = int(h * scale), int(w * scale)
+        
+        # 3. Resize with aspect ratio preserved
+        img_resized = v2.functional.resize(img, [new_h, new_w], antialias=True)
+
+        # 4. Pad to make it a perfect square (target_size x target_size)
+        pad_h = target_size - new_h
+        pad_w = target_size - new_w
+        
+        # Padding is (left, top, right, bottom)
+        padding = [pad_w // 2, pad_h // 2, pad_w - (pad_w // 2), pad_h - (pad_h // 2)]
+        img_padded = v2.functional.pad(img_resized, padding, fill=0) # fill=0 is black
+        
+        processed_images.append(img_padded)
+
+    # Now all images are target_size x target_size
+    grid = vutils.make_grid(processed_images, nrow=3, padding=5, normalize=True)
+    
+    plt.figure(figsize=(12, 12))
+    plt.imshow(grid.permute(1, 2, 0).cpu().numpy())
+    plt.title(title, fontsize=16)
+    plt.axis("off")
+    
+    save_path = OUT_DIR / f"{title.lower().replace(' ', '_')}.png"
+    plt.savefig(save_path, bbox_inches='tight', pad_inches=0.1)
+    plt.close()
+
+
 def variable_size_collate(batch):
     return [item.clone() for item in batch]
 
@@ -208,7 +296,7 @@ if __name__ == "__main__":
     # We will iterate: [False, True]
     normalization_states = [False, True]
 
-    for lmdb_path in lmdb_files[:10]:
+    for lmdb_path in lmdb_files[:1]:
         print(f"\n=== Processing LMDB: {lmdb_path.name} ===")
         
         lmdb_name = lmdb_path.stem
@@ -246,6 +334,8 @@ if __name__ == "__main__":
                     collate_fn=variable_size_collate,
                 )
 
+                first_batch = next(iter(dataloader))
+                visualize_batch_grid_padded(first_batch, title=f"Padded_Preview_{transform_name}")
                 means, stds = compute_per_image_stats(dataloader, DEVICE)
                 
                 # Store data in appropriate dict based on normalization state
