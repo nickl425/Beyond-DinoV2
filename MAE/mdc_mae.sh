@@ -1,14 +1,14 @@
 #!/bin/bash
 #SBATCH --output=MAE/output/log_%j.out
 #SBATCH --error=MAE/output/log_%j.err
-#SBATCH --time=24:00:00
-#SBATCH --cpus-per-task=96
-#SBATCH --gpus=8
+#SBATCH --time=00:10:00
+#SBATCH --cpus-per-task=16
+#SBATCH --gpus=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --mem=900G
+#SBATCH --mem=100G
 
 MAIN_REPO_DIR="/home/nick.lechtenboerger/Beyond-DinoV2"
-export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua_DinoV2:${PYTHONPATH}:/home/nick.lechtenboerger/AqQua-pytorch-lmdb-dataloader2/src"
+export PYTHONPATH="${MAIN_REPO_DIR}/DinoV3:${MAIN_REPO_DIR}:${MAIN_REPO_DIR}/MAE:${PYTHONPATH}:${MAIN_REPO_DIR}/SimCLR${PYTHONPATH}"
 export TORCH_DISTRIBUTED_DEBUG=DETAIL
 cd $MAIN_REPO_DIR
 
@@ -19,7 +19,7 @@ OUTPUT_DIR="/fast/project/HFMI_AqQua/masterthesis_nick/checkpoints/mae/no_foregr
 BATCH_SIZE=128 
 EPOCHS=400
 N_NODES=1
-N_GPUS_PER_NODE=8
+N_GPUS_PER_NODE=1
 WORLD_SIZE=$((N_NODES * N_GPUS_PER_NODE))
 
 uv run torchrun \

@@ -28,7 +28,7 @@ from util.config import ImageConfig
 import models_mae
 
 from engine_pretrain import train_one_epoch
-from aqqua_pytorch_lmdb_dataloader_dev import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterable3, AqQuaDatasetIterable2
+from aqqua_pytorch_lmdb_dataloader import make_aqqua_dataloader, AqQuaDatasetMap, AqQuaSampler, AqQuaDatasetIterableNew
 from aqqua_transforms import create_torchvision_compose
 from PIL import Image as PILImage
 from reportlab.lib.pagesizes import landscape, A3
@@ -169,6 +169,18 @@ def get_args_parser():
     parser.add_argument(
         "--checkpoint2_model", default="vit_huge_patch14", type=str,
         help="Model name for checkpoint 2 (e.g. mae_vit_huge_patch16).",
+    )
+    parser.add_argument(
+        "--checkpoint3", default="", type=str,
+        help="Path to third model checkpoint for comparison visualisation.",
+    )
+    parser.add_argument(
+        "--checkpoint3_label", default="Reconstruction 3", type=str,
+        help="Display label for checkpoint 3 column.",
+    )
+    parser.add_argument(
+        "--checkpoint3_model", default="mae_vit_base_patch16", type=str,
+        help="Model name for checkpoint 3 (e.g. mae_vit_base_patch16).",
     )
     return parser
 
@@ -317,38 +329,50 @@ def visualize_comparison(
     device,
     checkpoint1_path,
     checkpoint2_path,
+    checkpoint3_path,
     output_pdf,
     args,
     num_images=8,
     checkpoint1_label="Checkpoint 1",
     checkpoint2_label="Checkpoint 2",
+    checkpoint3_label="Checkpoint 3",
     checkpoint1_model_name=None,
     checkpoint2_model_name=None,
+    checkpoint3_model_name=None,
 ):
     """
-    Loads two checkpoints with potentially different model sizes, runs inference
-    on one shared batch, and saves a 4-column PDF grid:
-        Original | Masked | Reconstruction 1 | Reconstruction 2
+    Loads three checkpoints with potentially different model sizes, runs inference
+    on one shared batch, and saves a 5-column PDF grid:
+        Original | Masked | Reconstruction 1 | Reconstruction 2 | Reconstruction 3
     """
     ckpt1_model_name = checkpoint1_model_name or args.checkpoint1_model or args.model
     ckpt2_model_name = checkpoint2_model_name or args.checkpoint2_model or args.model
+    ckpt3_model_name = checkpoint3_model_name or getattr(args, 'checkpoint3_model', args.model)
 
     # Build separate models for each checkpoint
     model1 = _build_mae_model(ckpt1_model_name, args).to(device)
     model2 = _build_mae_model(ckpt2_model_name, args).to(device)
+    model3 = _build_mae_model(ckpt3_model_name, args).to(device)
 
-    print(f"\n=== Checkpoint 1 (ViT Base) ===")
+    print(f"\n=== Checkpoint 1 ===")
     print(f"  Model: {ckpt1_model_name}")
     print(f"  Input size: {args.input_size}")
     print(f"  Mask ratio: {args.mask_ratio}")
 
-    print(f"\n=== Checkpoint 2 (ViT Huge) ===")
+    print(f"\n=== Checkpoint 2 ===")
     print(f"  Model: {ckpt2_model_name}")
+    print(f"  Input size: {args.input_size}")
+    print(f"  Mask ratio: {args.mask_ratio}")
+
+    print(f"\n=== Checkpoint 3 ===")
+    print(f"  Model: {ckpt3_model_name}")
     print(f"  Input size: {args.input_size}")
     print(f"  Mask ratio: {args.mask_ratio}")
 
     _load_checkpoint_into_model(model1, checkpoint1_path)
     _load_checkpoint_into_model(model2, checkpoint2_path)
+    if checkpoint3_path:
+        _load_checkpoint_into_model(model3, checkpoint3_path)
 
     samples = next(iter(data_loader))
     if isinstance(samples, list):
@@ -364,12 +388,6 @@ def visualize_comparison(
     num_images = min(num_images, samples.shape[0])
     samples = samples[:num_images]
 
-    # print(f"Running checkpoint 1 with model {ckpt1_model_name} …")
-    # orig, masked, recon1 = _run_model_on_batch(model1, samples.clone(), args.mask_ratio, device)
-
-    # print(f"Running checkpoint 2 with model {ckpt2_model_name} …")
-    # _, _, recon2 = _run_model_on_batch(model2, samples.clone(), args.mask_ratio, device)
-
     FIXED_SEED = 0
 
     orig, masked, recon1, shared_ids_restore = _run_model_on_batch(
@@ -383,11 +401,20 @@ def visualize_comparison(
         device,
         forced_ids_restore=shared_ids_restore,
     )
-    for name, t in [("orig", orig), ("masked", masked), ("recon1", recon1), ("recon2", recon2)]:
+
+    _, _, recon3, _ = _run_model_on_batch(
+        model3,
+        samples.clone(),
+        args.mask_ratio,
+        device,
+        forced_ids_restore=shared_ids_restore,
+    )
+
+    for name, t in [("orig", orig), ("masked", masked), ("recon1", recon1), ("recon2", recon2), ("recon3", recon3)]:
         print(f"  {name}: [{t.min():.3f}, {t.max():.3f}]")
 
-    col_labels = ["Original", "Masked", checkpoint1_label, checkpoint2_label]
-    tensors = [orig, masked, recon1, recon2]
+    col_labels = ["Original", "Masked", checkpoint1_label, checkpoint2_label, checkpoint3_label]
+    tensors = [orig, masked, recon1, recon2, recon3]
 
     rows = []
     for i in range(num_images):
@@ -592,7 +619,8 @@ def main(args):
     device = torch.device(args.device)
 
     # Seed everything for reproducibility
-    seed = args.seed + misc.get_rank()
+    seed = args.seed + misc.get_rank() + 10
+    print(f"Using seed {seed} (base seed {args.seed} + rank {misc.get_rank()})")
     _seed_everything(seed)
 
     if misc.is_main_process() and not args.no_wandb:
@@ -626,7 +654,7 @@ def main(args):
     ]
     print("lmdb_files", lmdb_files)
 
-    dataset = AqQuaDatasetIterable3(
+    dataset = AqQuaDatasetIterableNew(
         lmdb_files=lmdb_files,
         transform=transform_train,
         normalize=True,
@@ -635,6 +663,7 @@ def main(args):
         read_multiple=64,
     )
     print("batch_size", args.batch_size)
+    
 
     loader = make_aqqua_dataloader(
         dataset=dataset,
@@ -710,13 +739,16 @@ def main(args):
                 device=device,
                 checkpoint1_path=args.checkpoint1,
                 checkpoint2_path=args.checkpoint2,
+                checkpoint3_path=args.checkpoint3,
                 output_pdf=args.comparison_pdf,
                 args=args,
                 num_images=args.num_vis_images,
                 checkpoint1_label=args.checkpoint1_label,
                 checkpoint2_label=args.checkpoint2_label,
+                checkpoint3_label=args.checkpoint3_label,
                 checkpoint1_model_name=args.checkpoint1_model,
                 checkpoint2_model_name=args.checkpoint2_model,
+                checkpoint3_model_name=args.checkpoint3_model,
             )
             return
 
